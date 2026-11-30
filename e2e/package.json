@@ -1,0 +1,17 @@
+{
+  "name": "poc-e2e",
+  "version": "0.1.0",
+  "private": true,
+  "description": "受入条件を Gherkin で書いたブラウザのテスト（Checkly PoC の第 2 回。本採用は未定）",
+  "scripts": {
+    "bddgen": "bddgen",
+    "test": "bddgen && playwright test",
+    "typecheck": "bddgen && tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "22.20.5",
+    "playwright-bdd": "9.2.1",
+    "typescript": "7.0.2"
+  }
+}
