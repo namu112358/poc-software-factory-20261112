@@ -33,7 +33,10 @@ jobs:
       statuses: write
     concurrency:
       group: e2e-preview-${{ github.event.sha || github.event.pull_request.head.sha }}
-      cancel-in-progress: true
+      # 同じコミットに 2 つのきっかけ（Ready と、Vercel の印）が続けて来ることがある。
+      # 先の実行を止めずに待ち、後の実行は「すでに当てた」で飛ばす（下の判定）。
+      # 止める形にすると、止められた実行が「落ちた」の印を付けてしまう。
+      cancel-in-progress: false
     env:
       GH_TOKEN: ${{ github.token }}
       # 出来事の中身は、そのままコマンドに埋めず、環境変数で受ける。
@@ -61,6 +64,10 @@ jobs:
           # このコミットのデプロイが終わっているか（Ready になったときは、まだのことがある。終われば、印で起動し直す）。
           vercel=$(gh api "repos/$GITHUB_REPOSITORY/commits/$PREVIEW_SHA/statuses?per_page=100" --jq '[.[] | select(.context == "Vercel")][0].state // empty')
           [ "$vercel" = "success" ] || skip "PR #$number のデプロイがまだ終わっていない（Vercel の印: ${vercel:-なし}）"
+          # 同じコミットに、すでに当てていれば飛ばす（Checkly の実行の回数を 2 重に使わない）。
+          # 実行を手でやり直したとき（2 回目以降）は、もう一度当てる。
+          done=$(gh api "repos/$GITHUB_REPOSITORY/commits/$PREVIEW_SHA/statuses?per_page=100" --jq '[.[] | select(.context == "e2e-preview")][0].state // empty')
+          if [ -n "$done" ] && [ "$GITHUB_RUN_ATTEMPT" = "1" ]; then skip "PR #$number のこのコミットには、すでに当てた（e2e-preview の印: $done）"; fi
           # プレビューの URL は、Vercel のボットが PR に書くコメントから取る。このプロジェクトのブランチの URL の形だけを通す
           # （e2e/playwright.config.ts が、保護を通す値を送る形と同じ）。
           own='https://poc-software-factory-20261-git-[a-z0-9-]+-namu112358-7723s-projects\.vercel\.app'
