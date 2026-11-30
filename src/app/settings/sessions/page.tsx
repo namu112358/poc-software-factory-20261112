@@ -1,3 +1,5 @@
+import { Badge } from "@ds/components/badge/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@ds/components/table/table";
 import { formatPageTitle } from "@/lib/page-title";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -20,26 +22,34 @@ export default async function SessionsPage() {
     <main id="main-content" tabIndex={-1}>
       <h1>ログイン中の端末</h1>
       <p>身に覚えのない端末があれば、その端末だけを切れます。切った端末では、もう一度ログインが必要になります。</p>
-      <table data-testid="device-sessions">
-        <thead>
-          <tr>
-            <th>ログインした日時（日本時間）</th>
-            <th>最後に使った日時（日本時間）</th>
-            <th>端末の種類</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
+      <Table data-testid="device-sessions" aria-label="ログイン中の端末">
+        <TableHeader>
+          <TableRow>
+            <TableHead>ログインした日時（日本時間）</TableHead>
+            <TableHead>最後に使った日時（日本時間）</TableHead>
+            <TableHead>端末の種類</TableHead>
+            <TableHead></TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {sessions.map((s) => (
-            <tr key={s.id} data-testid="device-session">
-              <td>{formatLoggedInAt(s.loggedInAt)}</td>
-              <td>{formatLastUsedAt(s.lastUsedAt)}</td>
-              <td>{s.device}</td>
-              <td>{s.current ? <strong>この端末</strong> : <RevokeDeviceButton deviceId={s.id} />}</td>
-            </tr>
+            <TableRow key={s.id} data-testid="device-session">
+              <TableCell>{formatLoggedInAt(s.loggedInAt)}</TableCell>
+              <TableCell>{formatLastUsedAt(s.lastUsedAt)}</TableCell>
+              <TableCell>{s.device}</TableCell>
+              <TableCell>
+                {s.current ? (
+                  <Badge variant="ok">
+                    <strong>この端末</strong>
+                  </Badge>
+                ) : (
+                  <RevokeDeviceButton deviceId={s.id} />
+                )}
+              </TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </main>
   );
 }

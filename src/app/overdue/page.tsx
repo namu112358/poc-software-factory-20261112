@@ -1,3 +1,5 @@
+import { Badge } from "@ds/components/badge/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@ds/components/table/table";
 import { formatPageTitle } from "@/lib/page-title";
 import { listOverdueTasks } from "@/lib/overdue";
 import { requireUser } from "@/lib/session";
@@ -14,28 +16,30 @@ export default async function OverduePage() {
       {rows.length === 0 ? (
         <p>期限を過ぎたタスクはありません。</p>
       ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>題名</th>
-              <th>担当者</th>
-              <th>期限</th>
-              <th>超過</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table aria-label="期限切れのタスク">
+          <TableHeader>
+            <TableRow>
+              <TableHead>題名</TableHead>
+              <TableHead>担当者</TableHead>
+              <TableHead>期限</TableHead>
+              <TableHead>超過</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {rows.map((r) => (
-              <tr key={r.id} data-testid="overdue-row">
-                <td>
+              <TableRow key={r.id} data-testid="overdue-row">
+                <TableCell>
                   <a href={`/tasks/${r.id}`}>{r.title}</a>
-                </td>
-                <td>{r.assigneeName}</td>
-                <td>{r.dueDate}</td>
-                <td>{r.label}</td>
-              </tr>
+                </TableCell>
+                <TableCell>{r.assigneeName}</TableCell>
+                <TableCell className="tabular-nums">{r.dueDate}</TableCell>
+                <TableCell>
+                  <Badge variant="err">{r.label}</Badge>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       )}
     </main>
   );

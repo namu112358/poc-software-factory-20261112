@@ -1,6 +1,6 @@
 # トークンと試作のモックの対応表
 
-値の正本は `src/styles/tokens.css`。試作のモック（画面の試作。社外には出していない）の `:root` の CSS 変数を、名前を変えずに写した。Tailwind のクラスは `src/styles/globals.css` の `@theme` で、同じ名前につないでいる。
+値の正本は `src/styles/tokens.css`。試作のモック（画面の試作。社外には出していない）の `:root` の CSS 変数を、名前を変えずに写した。Tailwind のクラスは `src/styles/theme.css` の `@theme` で、同じ名前につないでいる。
 
 ## 色
 

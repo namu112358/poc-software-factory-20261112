@@ -1,3 +1,5 @@
+import { Badge } from "@ds/components/badge/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@ds/components/table/table";
 import { formatPageTitle } from "@/lib/page-title";
 import { formatMonthDay } from "@/lib/absence";
 import { listMemberWorkload, sortMembersByOverdue } from "@/lib/members";
@@ -23,39 +25,44 @@ export default async function MembersPage() {
   return (
     <main id="main-content" tabIndex={-1}>
       <h1>メンバー一覧</h1>
-      <table>
-        <thead>
-          <tr>
-            <th>名前</th>
-            <th>休み</th>
-            <th>未完了のタスク数</th>
-            <th>未完了のタスク</th>
-            <th>ログイン</th>
-            <th>役割</th>
-          </tr>
-        </thead>
-        <tbody>
+      <Table aria-label="メンバー一覧" className="mb-6">
+        <TableHeader>
+          <TableRow>
+            <TableHead>名前</TableHead>
+            <TableHead>休み</TableHead>
+            <TableHead align="right">未完了のタスク数</TableHead>
+            <TableHead>未完了のタスク</TableHead>
+            <TableHead>ログイン</TableHead>
+            <TableHead>役割</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {members.map((m) => {
             const { shown, hiddenCount } = splitVisible(m.tasks, VISIBLE_TASK_LIMIT);
             const roleTo = roleControlFor(viewer, m);
             return (
-            <tr key={m.id} data-testid="member-row" style={m.overdueCount > 0 ? { background: "#fdecea", fontWeight: "bold" } : undefined}>
-              <td>
+            <TableRow
+              key={m.id}
+              data-testid="member-row"
+              tone={m.overdueCount > 0 ? "err" : undefined}
+              className={m.overdueCount > 0 ? "font-semibold" : undefined}
+            >
+              <TableCell className="align-top">
                 {m.name}
                 {m.overdueCount > 0 && (
                   <>
                     {" "}
-                    <span data-testid="member-overdue-flag">期限切れあり（{m.overdueCount} 件）</span>
+                    <Badge variant="err" data-testid="member-overdue-flag">期限切れあり（{m.overdueCount} 件）</Badge>
                   </>
                 )}
-              </td>
-              <td data-testid="member-leave">{m.leaveUntil ? `休み中（${formatMonthDay(m.leaveUntil)} まで）` : "—"}</td>
-              <td data-testid="member-open-count">{m.openCount}</td>
-              <td>
+              </TableCell>
+              <TableCell className="align-top" data-testid="member-leave">{m.leaveUntil ? `休み中（${formatMonthDay(m.leaveUntil)} まで）` : "—"}</TableCell>
+              <TableCell className="align-top" align="right" data-testid="member-open-count">{m.openCount}</TableCell>
+              <TableCell className="align-top">
                 {m.tasks.length === 0 ? (
                   "なし"
                 ) : (
-                  <ul>
+                  <ul className="m-0 pl-5">
                     {shown.map((t) => (
                       <li key={t.id}>
                         <a href={`/tasks/${t.id}`} title={t.title}>{t.label}</a>
@@ -68,11 +75,11 @@ export default async function MembersPage() {
                     <a href={memberMoreHref(m.id)} data-testid="member-more">
                       ほか {hiddenCount} 件
                     </a>
-                    <small>（リンク先は、完了したタスクも含めた {m.name} さんの担当の一覧です）</small>
+                    <small className="text-xs text-muted">（リンク先は、完了したタスクも含めた {m.name} さんの担当の一覧です）</small>
                   </>
                 )}
-              </td>
-              <td data-testid="member-login">
+              </TableCell>
+              <TableCell className="align-top" data-testid="member-login">
                 {m.suspended ? "停止中" : "利用中"}
                 {m.mustChangePassword && (
                   <>
@@ -80,33 +87,28 @@ export default async function MembersPage() {
                     <span data-testid="member-temporary-password-pending">{TEMPORARY_PASSWORD_PENDING_LABEL}</span>
                   </>
                 )}
-                {showSuspensionControl(viewer, m.id) && (
-                  <>
-                    {" "}
-                    <SuspensionButton memberId={m.id} name={m.name} suspended={m.suspended} />
-                  </>
+                {(showSuspensionControl(viewer, m.id) || showReissueControl(viewer, m)) && (
+                  <div className="mt-1 flex flex-wrap items-center gap-2 font-normal">
+                    {showSuspensionControl(viewer, m.id) && (
+                      <SuspensionButton memberId={m.id} name={m.name} suspended={m.suspended} />
+                    )}
+                    {showReissueControl(viewer, m) && <TemporaryPasswordButton memberId={m.id} name={m.name} />}
+                  </div>
                 )}
-                {showReissueControl(viewer, m) && (
-                  <>
-                    {" "}
-                    <TemporaryPasswordButton memberId={m.id} name={m.name} />
-                  </>
-                )}
-              </td>
-              <td data-testid="member-role">
+              </TableCell>
+              <TableCell className="align-top" data-testid="member-role">
                 {roleLabel(m.role)}
                 {roleTo && (
-                  <>
-                    {" "}
+                  <div className="mt-1 font-normal">
                     <RoleButton memberId={m.id} name={m.name} to={roleTo} self={m.id === viewer.id} />
-                  </>
+                  </div>
                 )}
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
             );
           })}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
       {showAddMemberControl(viewer) && <AddMemberForm />}
     </main>
   );

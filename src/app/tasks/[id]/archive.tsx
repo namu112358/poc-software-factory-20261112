@@ -2,6 +2,7 @@
 // 「アーカイブする」「アーカイブを戻す」ボタン。切り替えられたら画面を読み込み直す。失敗したときは表示を変えずにエラーを出す。
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Button } from "@ds/components/button/button";
 import { setTaskArchived } from "@/lib/archive-toggle";
 
 export function ArchiveButton({ taskId, archived, updatedAt }: { taskId: number; archived: boolean; updatedAt: string }) {
@@ -20,10 +21,15 @@ export function ArchiveButton({ taskId, archived, updatedAt }: { taskId: number;
 
   return (
     <>
-      <button type="button" onClick={onClick} disabled={pending} data-testid="archive-toggle">
+      <Button onClick={onClick} disabled={pending} data-testid="archive-toggle">
         {archived ? "アーカイブを戻す" : "アーカイブする"}
-      </button>
-      {error && <span role="alert"> {error}</span>}
+      </Button>
+      {error && (
+        <span role="alert" className="text-err">
+          {" "}
+          {error}
+        </span>
+      )}
     </>
   );
 }

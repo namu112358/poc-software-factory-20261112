@@ -4,19 +4,17 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { TASK_CREATE_FAILED_MESSAGE, buildTaskBody, taskDetailHref, taskFormErrorMessages } from "@/lib/task-form";
-import { fieldErrorId, fieldErrorProps, fieldErrorText, toFormErrorItems, type FormErrorItem, type TaskFormField } from "@/lib/form-errors";
+import { Alert } from "@ds/components/alert/alert";
+import { Button } from "@ds/components/button/button";
+import { Input } from "@ds/components/input/input";
+import { Select } from "@ds/components/select/select";
+import { Textarea } from "@ds/components/textarea/textarea";
+import { fieldErrorText, toFormErrorItems, type FormErrorItem } from "@/lib/form-errors";
 import { isSessionExpired } from "@/lib/session-expired";
 import { SessionExpiredNotice } from "../../session-expired";
 import { MEMO_MAX_LENGTH, PRIORITY_LABELS, STATUS_LABELS, TASK_PRIORITIES, TASK_STATUSES, isTaskPriority, isTaskStatus } from "@/lib/task-types";
 
 const ERROR_PREFIX = "new-task";
-
-function FieldError({ items, field }: { items: FormErrorItem[]; field: TaskFormField }) {
-  const text = fieldErrorText(items, field);
-  return text === "" ? null : (
-    <span id={fieldErrorId(ERROR_PREFIX, field)}> {text}</span>
-  );
-}
 
 type Props = { users: { id: string; name: string; label?: string }[]; defaultAssignee: string };
 
@@ -71,80 +69,74 @@ export function TaskForm({ users, defaultAssignee }: Props) {
   }
 
   return (
-    <form onSubmit={onSubmit} aria-label="タスク作成" noValidate>
+    <form onSubmit={onSubmit} aria-label="タスク作成" noValidate className="flex max-w-120 flex-col gap-4">
       {(errors.length > 0 || expired) && (
-        <ul role="alert" data-testid="form-errors" ref={errorListRef} tabIndex={-1}>
-          {expired && (
-            <li data-testid="new-task-session-expired">
-              <SessionExpiredNotice />
-            </li>
-          )}
-          {errors.map((e) => (
-            <li key={e.message}>{e.message}</li>
-          ))}
-        </ul>
+        <Alert variant="err">
+          <ul data-testid="form-errors" ref={errorListRef} tabIndex={-1} className="m-0 pl-5">
+            {expired && (
+              <li data-testid="new-task-session-expired">
+                <SessionExpiredNotice />
+              </li>
+            )}
+            {errors.map((e) => (
+              <li key={e.message}>{e.message}</li>
+            ))}
+          </ul>
+        </Alert>
       )}
-      <p>
-        <label>
-          タイトル<span aria-hidden="true">（必須）</span>{" "}
-          <input name="title" maxLength={200} required aria-required="true" {...fieldErrorProps(errors, ERROR_PREFIX, "title")} />
-        </label>
-        <FieldError items={errors} field="title" />
-      </p>
-      <p>
-        <label>
-          担当者{" "}
-          <select name="assignee" defaultValue={defaultAssignee}>
-            {users.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.label ?? u.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      </p>
-      <p>
-        <label>
-          期限<span aria-hidden="true">（必須）</span>{" "}
-          <input name="dueDate" type="date" required aria-required="true" {...fieldErrorProps(errors, ERROR_PREFIX, "dueDate")} />
-        </label>
-        <FieldError items={errors} field="dueDate" />
-      </p>
-      <p>
-        <label>
-          ステータス{" "}
-          <select name="status" defaultValue="todo">
-            {TASK_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {STATUS_LABELS[s]}
-              </option>
-            ))}
-          </select>
-        </label>
-      </p>
-      <p>
-        <label>
-          優先度{" "}
-          <select name="priority" defaultValue="medium" {...fieldErrorProps(errors, ERROR_PREFIX, "priority")}>
-            {TASK_PRIORITIES.map((p) => (
-              <option key={p} value={p}>
-                {PRIORITY_LABELS[p]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <FieldError items={errors} field="priority" />
-      </p>
-      <p>
-        <label>
-          メモ{" "}
-          <textarea name="memo" rows={4} cols={50} maxLength={MEMO_MAX_LENGTH} {...fieldErrorProps(errors, ERROR_PREFIX, "memo")} />
-        </label>
-        <FieldError items={errors} field="memo" />
-      </p>
-      <button type="submit" disabled={pending}>
+      <Input
+        label="タイトル"
+        name="title"
+        maxLength={200}
+        required
+        id={`${ERROR_PREFIX}-title`}
+        error={fieldErrorText(errors, "title")}
+      />
+      <Select label="担当者" name="assignee" defaultValue={defaultAssignee}>
+        {users.map((u) => (
+          <option key={u.id} value={u.id}>
+            {u.label ?? u.name}
+          </option>
+        ))}
+      </Select>
+      <Input
+        label="期限"
+        name="dueDate"
+        type="date"
+        required
+        id={`${ERROR_PREFIX}-dueDate`}
+        error={fieldErrorText(errors, "dueDate")}
+      />
+      <Select label="ステータス" name="status" defaultValue="todo">
+        {TASK_STATUSES.map((s) => (
+          <option key={s} value={s}>
+            {STATUS_LABELS[s]}
+          </option>
+        ))}
+      </Select>
+      <Select
+        label="優先度"
+        name="priority"
+        defaultValue="medium"
+        id={`${ERROR_PREFIX}-priority`}
+        error={fieldErrorText(errors, "priority")}
+      >
+        {TASK_PRIORITIES.map((p) => (
+          <option key={p} value={p}>
+            {PRIORITY_LABELS[p]}
+          </option>
+        ))}
+      </Select>
+      <Textarea
+        label="メモ"
+        name="memo"
+        maxLength={MEMO_MAX_LENGTH}
+        id={`${ERROR_PREFIX}-memo`}
+        error={fieldErrorText(errors, "memo")}
+      />
+      <Button type="submit" variant="primary" disabled={pending} className="self-start">
         作成
-      </button>
+      </Button>
     </form>
   );
 }

@@ -18,6 +18,8 @@ import { listExtensions } from "@/lib/extensions";
 import { canRequestExtension, extensionResultLabel, findPendingExtension, pendingExtensionLabel, recentExtensionResults } from "@/lib/task-extension-panel";
 import { ExtensionRequestForm } from "./extension-form";
 import { RemoveTagButton, TagForm } from "./tags";
+import { Badge } from "@ds/components/badge/badge";
+import { DescriptionDetails, DescriptionItem, DescriptionList, DescriptionTerm } from "@ds/components/description-list/description-list";
 
 export async function generateMetadata({ params }: Props) {
   const user = await getCurrentUser();
@@ -52,65 +54,81 @@ export default async function TaskDetailPage({ params }: Props) {
       </p>
       <h1>
         <span data-testid="task-title">{task.title}</span>{" "}
-        <span data-testid="task-number" style={{ color: "#666", fontWeight: "normal" }}>
+        <span data-testid="task-number" className="font-normal text-muted">
           {formatTaskNumber(task.id)}
         </span>
         {task.archived && (
           <>
             {" "}
-            <span data-testid="archived-label" style={{ background: "#e5e5e5", padding: "0 0.4em", borderRadius: "3px", fontSize: "0.6em", fontWeight: "normal" }}>
+            <Badge data-testid="archived-label" className="align-middle">
               アーカイブ済み
-            </span>
+            </Badge>
           </>
         )}
       </h1>
-      <dl>
-        <dt>ステータス</dt>
-        <dd data-testid="task-status">{STATUS_LABELS[task.status]}</dd>
-        <dt>担当者</dt>
-        <dd data-testid="task-assignee">{assignee?.name ?? task.assignee}</dd>
-        <dt>優先度</dt>
-        <dd data-testid="task-priority">{PRIORITY_LABELS[task.priority]}</dd>
-        <dt>期限</dt>
-        <dd data-testid="task-due-date">
+      <DescriptionList className="my-4 max-w-160">
+        <DescriptionItem>
+          <DescriptionTerm>ステータス</DescriptionTerm>
+          <DescriptionDetails data-testid="task-status">{STATUS_LABELS[task.status]}</DescriptionDetails>
+        </DescriptionItem>
+        <DescriptionItem>
+          <DescriptionTerm>担当者</DescriptionTerm>
+          <DescriptionDetails data-testid="task-assignee">{assignee?.name ?? task.assignee}</DescriptionDetails>
+        </DescriptionItem>
+        <DescriptionItem>
+          <DescriptionTerm>優先度</DescriptionTerm>
+          <DescriptionDetails data-testid="task-priority">{PRIORITY_LABELS[task.priority]}</DescriptionDetails>
+        </DescriptionItem>
+        <DescriptionItem>
+          <DescriptionTerm>期限</DescriptionTerm>
+          <DescriptionDetails data-testid="task-due-date" className="tabular-nums">
           {task.dueDate}
           {isOverdue(task, todayInJapan()) && (
             <>
               {" "}
-              <strong data-testid="overdue" style={{ color: "#c00" }}>
+              <Badge variant="err" data-testid="overdue">
                 期限切れ
-              </strong>
+              </Badge>
             </>
           )}
           {isDueSoon(task, todayInJapan()) && (
             <>
               {" "}
-              <span data-testid="due-soon" style={{ background: "#fff3b0", padding: "0 0.4em", borderRadius: "3px" }}>
+              <Badge variant="warn" data-testid="due-soon">
                 期限が近い
-              </span>
+              </Badge>
             </>
           )}
-        </dd>
-        <dt>見積もり時間</dt>
-        <dd data-testid="task-estimate">{formatEstimate(task.estimateMinutes)}</dd>
-        <dt>作成</dt>
-        <dd data-testid="created-at">{formatJstDateTime(task.createdAt)}</dd>
-        <dt>更新</dt>
-        <dd data-testid="updated-at">{formatJstDateTime(task.updatedAt)}</dd>
-        <dt>完了</dt>
-        <dd data-testid="completed-at">{formatCompletedAt(task)}</dd>
-      </dl>
+          </DescriptionDetails>
+        </DescriptionItem>
+        <DescriptionItem>
+          <DescriptionTerm>見積もり時間</DescriptionTerm>
+          <DescriptionDetails data-testid="task-estimate">{formatEstimate(task.estimateMinutes)}</DescriptionDetails>
+        </DescriptionItem>
+        <DescriptionItem>
+          <DescriptionTerm>作成</DescriptionTerm>
+          <DescriptionDetails data-testid="created-at" className="tabular-nums">{formatJstDateTime(task.createdAt)}</DescriptionDetails>
+        </DescriptionItem>
+        <DescriptionItem>
+          <DescriptionTerm>更新</DescriptionTerm>
+          <DescriptionDetails data-testid="updated-at" className="tabular-nums">{formatJstDateTime(task.updatedAt)}</DescriptionDetails>
+        </DescriptionItem>
+        <DescriptionItem>
+          <DescriptionTerm>完了</DescriptionTerm>
+          <DescriptionDetails data-testid="completed-at" className="tabular-nums">{formatCompletedAt(task)}</DescriptionDetails>
+        </DescriptionItem>
+      </DescriptionList>
       <EditTaskForm task={task} users={listAssigneeOptions(undefined, undefined, task.assignee)} />
-      <p>
+      <div className="my-4 flex flex-wrap items-center gap-2">
         <DuplicateButton taskId={task.id} /> <ArchiveButton taskId={task.id} archived={task.archived} updatedAt={task.updatedAt} />{" "}
         <DeleteTaskButton taskId={task.id} title={task.title} />
-      </p>
+      </div>
       <section>
         <h2>メモ</h2>
         {task.memo === "" ? (
           <p>メモはありません。</p>
         ) : (
-          <p data-testid="memo" style={{ whiteSpace: "pre-wrap" }}>
+          <p data-testid="memo" className="whitespace-pre-wrap">
             {task.memo}
           </p>
         )}
@@ -175,7 +193,7 @@ export default async function TaskDetailPage({ params }: Props) {
                   <strong>{c.authorName}</strong> <time dateTime={c.createdAt}>{formatJstDateTime(c.createdAt)}</time>
                   {commentEditedLabel(c)}
                 </p>
-                <p style={{ whiteSpace: "pre-wrap" }}>
+                <p className="whitespace-pre-wrap">
                   {splitCommentBody(c.body).map((part, i) =>
                     part.type === "link" ? (
                       <a key={i} href={part.url} target="_blank" rel="noopener noreferrer">
@@ -193,7 +211,7 @@ export default async function TaskDetailPage({ params }: Props) {
                       {commentRevisions.get(c.id)!.map((r, i) => (
                         <li key={i} data-testid="comment-revision">
                           <time dateTime={r.editedAt}>{formatJstDateTime(r.editedAt)}</time> に編集する前
-                          <p style={{ whiteSpace: "pre-wrap" }}>{r.body}</p>
+                          <p className="whitespace-pre-wrap">{r.body}</p>
                         </li>
                       ))}
                     </ol>

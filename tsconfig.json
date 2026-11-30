@@ -25,6 +25,9 @@
     "paths": {
       "@/*": [
         "./src/*"
+      ],
+      "@ds/*": [
+        "./design-system/src/*"
       ]
     },
     "allowImportingTsExtensions": true

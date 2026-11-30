@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@ds/components/table/table";
 import { formatPageTitle } from "@/lib/page-title";
 import { listTagCounts } from "@/lib/tags";
 import { requireUser } from "@/lib/session";
@@ -14,24 +15,24 @@ export default async function TagsPage() {
       {tags.length === 0 ? (
         <p data-testid="tags-empty">タグはまだありません。</p>
       ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>タグ</th>
-              <th>タスク数</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table aria-label="タグ一覧" className="max-w-120">
+          <TableHeader>
+            <TableRow>
+              <TableHead>タグ</TableHead>
+              <TableHead align="right">タスク数</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {tags.map((t) => (
-              <tr key={t.name} data-testid="tag-row">
-                <td>
+              <TableRow key={t.name} data-testid="tag-row">
+                <TableCell>
                   <a href={`/tasks?tag=${encodeURIComponent(t.name)}`}>{t.name}</a>
-                </td>
-                <td data-testid="tag-count">{t.count}</td>
-              </tr>
+                </TableCell>
+                <TableCell align="right" data-testid="tag-count">{t.count}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       )}
     </main>
   );

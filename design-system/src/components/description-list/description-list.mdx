@@ -1,0 +1,30 @@
+import { Meta, Canvas, Stories } from "@storybook/addon-docs/blocks";
+import * as DescriptionListStories from "./description-list.stories";
+
+<Meta of={DescriptionListStories} />
+
+# DescriptionList
+
+1 つのものの項目と値を、名前と値の組で並べる部品。意味のある HTML（`<dl>`・`<dt>`・`<dd>`）で描く。広い画面では名前と値を横に、狭い画面では縦に並べる。
+
+<Canvas of={DescriptionListStories.Default} />
+
+## 使う場面
+
+- 1 つのもの（1 件のタスク・1 人の利用者など）の詳しい項目を、名前を添えて見せるとき。
+- 値に札（Badge）やリンクなど、短い部品を含めたいとき。
+
+## 使わない場面
+
+- 同じ項目を持つ複数のものを見比べるときには使わない（Table を使う）。
+- 値を入力してもらうときには使わない（Input・Select などのフォームの部品を使う）。
+- 長い文章（メモの本文など）だけを見せるときには使わない。見出しと段落にする。
+
+## 書き方の決まり
+
+- 項目ごとに `DescriptionItem` で包み、中に `DescriptionTerm` と `DescriptionDetails` を 1 つずつ置く。
+- 値が無いときも項目は消さず、「—」などの文言を入れる（項目の並びが毎回同じになるように）。
+
+## すべての状態
+
+<Stories />

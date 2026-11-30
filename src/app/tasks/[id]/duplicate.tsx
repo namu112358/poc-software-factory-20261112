@@ -2,6 +2,7 @@
 // 「複製する」ボタン。複製できたら、新しいタスクの詳細画面に移る。
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Button } from "@ds/components/button/button";
 
 export function DuplicateButton({ taskId }: { taskId: number }) {
   const router = useRouter();
@@ -31,10 +32,15 @@ export function DuplicateButton({ taskId }: { taskId: number }) {
 
   return (
     <>
-      <button type="button" onClick={onClick} disabled={pending}>
+      <Button onClick={onClick} disabled={pending}>
         複製する
-      </button>
-      {error && <p role="alert">{error}</p>}
+      </Button>
+      {/* 並んだボタンの中に出すので、段落（<p>）ではなく行の中の要素にする。 */}
+      {error && (
+        <span role="alert" className="text-err">
+          {error}
+        </span>
+      )}
     </>
   );
 }

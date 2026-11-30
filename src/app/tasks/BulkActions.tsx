@@ -14,6 +14,10 @@ import {
   toggleSelection,
   type BulkChoice,
 } from "@/lib/bulk-select";
+import { Alert } from "@ds/components/alert/alert";
+import { Button } from "@ds/components/button/button";
+import { Checkbox } from "@ds/components/checkbox/checkbox";
+import { InlineSelect } from "@ds/components/inline-select/inline-select";
 import { STATUS_LABELS, TASK_STATUSES } from "@/lib/task-types";
 import { SessionExpiredNotice } from "../session-expired";
 
@@ -50,13 +54,12 @@ export function BulkCheckbox({ id, title }: { id: number; title: string }) {
   const { selected, toggle } = useSelection();
   const checked = selected.includes(id);
   return (
-    <input
-      type="checkbox"
+    <Checkbox
       data-testid="bulk-select"
       aria-label={`「${title}」を選ぶ`}
       checked={checked}
       disabled={!canSelectMore(selected, id)}
-      onChange={(e) => toggle(id, e.target.checked)}
+      onCheckedChange={(next) => toggle(id, next)}
     />
   );
 }
@@ -122,39 +125,40 @@ export function BulkBar({ users }: { users: User[] }) {
   return (
     <>
       {selected.length > 0 && (
-        <div role="group" aria-label="まとめて変更" data-testid="bulk-bar" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", margin: "8px 0" }}>
+        <div role="group" aria-label="まとめて変更" data-testid="bulk-bar" className="my-2 flex flex-wrap items-center gap-2 rounded-md border border-border bg-surface-soft px-3.5 py-2.5">
           <span data-testid="bulk-count">選んだ {selected.length} 件を</span>
           <label>
             担当者を{" "}
-            <select value={choice.assignee} onChange={(e) => setChoice({ ...choice, assignee: e.target.value })} data-testid="bulk-assignee">
+            <InlineSelect value={choice.assignee} onChange={(e) => setChoice({ ...choice, assignee: e.target.value })} data-testid="bulk-assignee">
               <option value="">変えない</option>
               {users.map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.label ?? u.name}
                 </option>
               ))}
-            </select>
+            </InlineSelect>{" "}
             に
           </label>
           <label>
             ステータスを{" "}
-            <select value={choice.status} onChange={(e) => setChoice({ ...choice, status: e.target.value })} data-testid="bulk-status">
+            <InlineSelect value={choice.status} onChange={(e) => setChoice({ ...choice, status: e.target.value })} data-testid="bulk-status">
               <option value="">変えない</option>
               {TASK_STATUSES.map((s) => (
                 <option key={s} value={s}>
                   {STATUS_LABELS[s]}
                 </option>
               ))}
-            </select>
+            </InlineSelect>{" "}
             に
           </label>
-          <button type="button" onClick={onSubmit} disabled={pending || !canSubmitBulk(selected, choice)} data-testid="bulk-submit">
+          <Button variant="primary" size="sm" onClick={onSubmit} disabled={pending || !canSubmitBulk(selected, choice)} data-testid="bulk-submit">
             まとめて変更
-          </button>
+          </Button>
         </div>
       )}
       {result && (
-        <p role={result.kind === "done" ? "status" : "alert"} data-testid="bulk-result">
+        // 完了は role="status"、誤り・ログイン切れは role="alert"（Alert の variant で決まる）。
+        <Alert variant={result.kind === "done" ? "ok" : "err"} data-testid="bulk-result" className="my-2">
           {result.kind === "expired" ? (
             <>
               {result.message} <SessionExpiredNotice />
@@ -165,12 +169,12 @@ export function BulkBar({ users }: { users: User[] }) {
           {undoId !== undefined && (
             <>
               {" "}
-              <button type="button" onClick={onUndo} disabled={pending} data-testid="bulk-undo">
+              <Button size="sm" onClick={onUndo} disabled={pending} data-testid="bulk-undo">
                 元に戻す
-              </button>
+              </Button>
             </>
           )}
-        </p>
+        </Alert>
       )}
     </>
   );

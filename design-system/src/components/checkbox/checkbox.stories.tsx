@@ -1,27 +1,13 @@
-import * as React from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent } from "storybook/test";
 
-import { Label } from "../label/label";
-import { Checkbox } from "./checkbox";
+import { Checkbox, CheckboxField } from "./checkbox";
 
 /**
- * 名前は Label で付ける。箱の `id` は Story ごとに `useId` で変えるので、
+ * 名前は CheckboxField の label で付ける（箱と Label を `useId` の id で結び付ける）。
  * Docs のページに Story が並んでも、名前を押すと同じ Story の箱が切り替わる。
  * axe（アクセシビリティの検査）は、すべての Story に自動でかかる（.storybook/preview.tsx）。
  */
-function Field({ name, ...props }: React.ComponentProps<typeof Checkbox> & { name: string }) {
-  const id = React.useId();
-  return (
-    <div className="flex min-h-6 items-center gap-1.5">
-      <Checkbox id={id} {...props} />
-      <Label htmlFor={id} disabled={props.disabled} className="min-h-6">
-        {name}
-      </Label>
-    </div>
-  );
-}
-
 const meta = {
   title: "部品/Checkbox",
   component: Checkbox,
@@ -29,7 +15,7 @@ const meta = {
   argTypes: {
     disabled: { control: "boolean" },
   },
-  render: (args) => <Field name="通知を受け取る" {...args} />,
+  render: (args) => <CheckboxField label="通知を受け取る" {...args} />,
 } satisfies Meta<typeof Checkbox>;
 
 export default meta;
@@ -73,7 +59,7 @@ export const On: Story = {
 export const Mixed: Story = {
   name: "一部だけ",
   args: { checked: "indeterminate" },
-  render: (args) => <Field name="すべての項目を選ぶ" {...args} />,
+  render: (args) => <CheckboxField label="すべての項目を選ぶ" {...args} />,
   play: async ({ canvas }) => {
     const box = canvas.getByRole("checkbox", { name: "すべての項目を選ぶ" });
     await expect(box).toHaveAttribute("aria-checked", "mixed");
@@ -84,7 +70,7 @@ export const Mixed: Story = {
 export const MixedUncontrolled: Story = {
   name: "一部だけ（状態を部品に任せる）",
   args: { defaultChecked: "indeterminate" },
-  render: (args) => <Field name="すべての項目を選ぶ" {...args} />,
+  render: (args) => <CheckboxField label="すべての項目を選ぶ" {...args} />,
   play: async ({ canvas }) => {
     const box = canvas.getByRole("checkbox", { name: "すべての項目を選ぶ" });
     await expect(box).toHaveAttribute("data-indeterminate");
@@ -104,6 +90,28 @@ export const MixedUncontrolled: Story = {
     await expect(box).not.toHaveAttribute("data-indeterminate");
     await expect(box).toHaveAttribute("aria-checked", "true");
     await expect(getComputedStyle(dash).display).toBe("none");
+  },
+};
+
+/**
+ * フォームで送る。`name` と `value` を渡すと、オンのときだけフォームの値として送られる（ブラウザ標準のチェックボックスと同じ）。
+ * 同じ `name` の箱を並べると、オンの箱の `value` がすべて送られる。
+ */
+export const InForm: Story = {
+  name: "フォームで送る",
+  render: () => (
+    <form aria-label="見本のフォーム" className="flex flex-col gap-2">
+      <CheckboxField label="お知らせ" name="topic" value="news" />
+      <CheckboxField label="報告" name="topic" value="report" defaultChecked />
+    </form>
+  ),
+  play: async ({ canvas }) => {
+    const form = canvas.getByRole("form", { name: "見本のフォーム" }) as HTMLFormElement;
+    await expect(new FormData(form).getAll("topic")).toEqual(["report"]);
+    await userEvent.click(canvas.getByRole("checkbox", { name: "お知らせ" }));
+    await expect(new FormData(form).getAll("topic")).toEqual(["news", "report"]);
+    await userEvent.click(canvas.getByRole("checkbox", { name: "報告" }));
+    await expect(new FormData(form).getAll("topic")).toEqual(["news"]);
   },
 };
 

@@ -4,6 +4,9 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { FormEvent } from "react";
+import { Alert, AlertDescription } from "@ds/components/alert/alert";
+import { Button } from "@ds/components/button/button";
+import { Input } from "@ds/components/input/input";
 import { TEMPORARY_PASSWORD_SHOWN_ONCE, addMember } from "@/lib/member-create";
 
 type Created = { id: string; name: string; temporaryPassword: string };
@@ -37,44 +40,39 @@ export function AddMemberForm() {
   return (
     <section aria-labelledby="add-member-heading">
       <h2 id="add-member-heading">メンバーを加える</h2>
-      <form onSubmit={onSubmit} aria-label="メンバーを加える">
-        <p>
-          <label>
-            ID{" "}
-            <input
-              name="userId"
-              required
-              autoComplete="off"
-              spellCheck={false}
-              aria-describedby="add-member-id-rule"
-            />
-          </label>{" "}
-          <small id="add-member-id-rule">英小文字・数字・「-」・「_」で 3〜32 文字。先頭は英小文字。ログインに使います。</small>
-        </p>
-        <p>
-          <label>
-            名前 <input name="name" required autoComplete="off" aria-describedby="add-member-name-rule" />
-          </label>{" "}
-          <small id="add-member-name-rule">50 文字まで。</small>
-        </p>
-        <button type="submit" disabled={pending} data-testid="add-member-submit">
+      <form onSubmit={onSubmit} aria-label="メンバーを加える" className="flex max-w-120 flex-col gap-4">
+        <Input
+          label="ID"
+          name="userId"
+          required
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          description="英小文字・数字・「-」・「_」で 3〜32 文字。先頭は英小文字。ログインに使います。"
+        />
+        <Input label="名前" name="name" required autoComplete="off" description="50 文字まで。" />
+        <Button type="submit" variant="primary" disabled={pending} data-testid="add-member-submit" className="self-start">
           {pending ? "作成中…" : "アカウントを作る"}
-        </button>
+        </Button>
       </form>
-      {errors.map((message) => (
-        <p key={message} role="alert">
-          {message}
-        </p>
-      ))}
-      {created && (
-        <div role="status" data-testid="add-member-created">
-          <p>
-            {created.name} さん（{created.id}）のアカウントを作りました。仮のパスワード:{" "}
-            <code data-testid="temporary-password">{created.temporaryPassword}</code>
-          </p>
-          <p>{TEMPORARY_PASSWORD_SHOWN_ONCE}</p>
-        </div>
-      )}
+      <div className="mt-4 flex max-w-120 flex-col gap-2">
+        {errors.map((message) => (
+          <Alert key={message} variant="err">
+            {message}
+          </Alert>
+        ))}
+        {created && (
+          <Alert variant="ok" data-testid="add-member-created">
+            <AlertDescription>
+              <p>
+                {created.name} さん（{created.id}）のアカウントを作りました。仮のパスワード:{" "}
+                <code data-testid="temporary-password">{created.temporaryPassword}</code>
+              </p>
+              <p>{TEMPORARY_PASSWORD_SHOWN_ONCE}</p>
+            </AlertDescription>
+          </Alert>
+        )}
+      </div>
     </section>
   );
 }

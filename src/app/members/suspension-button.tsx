@@ -2,6 +2,7 @@
 // メンバーの一覧の「ログインを停止」「ログインを再開」ボタン（#522）。停止は確かめてから行う。切り替えられたら画面を読み込み直す。
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Button } from "@ds/components/button/button";
 import { setMemberSuspended, suspendConfirmMessage, suspendedNotice, memberTasksHref } from "@/lib/member-suspension";
 
 export function SuspensionButton({ memberId, name, suspended }: { memberId: string; name: string; suspended: boolean }) {
@@ -26,10 +27,15 @@ export function SuspensionButton({ memberId, name, suspended }: { memberId: stri
 
   return (
     <>
-      <button type="button" onClick={onClick} disabled={pending} data-testid="member-suspension-toggle">
+      <Button size="sm" onClick={onClick} disabled={pending} data-testid="member-suspension-toggle">
         {suspended ? "ログインを再開" : "ログインを停止"}
-      </button>
-      {error && <span role="alert"> {error}</span>}
+      </Button>
+      {error && (
+        <span role="alert" className="text-err">
+          {" "}
+          {error}
+        </span>
+      )}
       {openTaskCount !== undefined && (
         <span role="status" data-testid="member-suspended-notice">
           {" "}

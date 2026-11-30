@@ -3,6 +3,9 @@
 // ボタンは取りまとめる人にだけ出し、自分の申請の行には出さない。
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Alert } from "@ds/components/alert/alert";
+import { Button } from "@ds/components/button/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@ds/components/table/table";
 import {
   canDecideExtension,
   confirmAndDecideExtension,
@@ -51,84 +54,86 @@ export function PendingExtensionsTable({
   return (
     <>
       {message && (
-        <p data-testid="extensions-message" role={message.error ? "alert" : "status"}>
+        <Alert variant={message.error ? "err" : "ok"} data-testid="extensions-message" className="mb-4">
           {message.text}
-        </p>
+        </Alert>
       )}
       {rows.length === 0 ? (
         <p data-testid="extensions-empty">承認待ちの申請はありません</p>
       ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>タスク</th>
-              <th>申請者</th>
-              <th>今の期限</th>
-              <th>希望の期限</th>
-              <th>理由</th>
-              <th>申請日時</th>
-              <th>判断</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table aria-label="承認待ちの期限延長">
+          <TableHeader>
+            <TableRow>
+              <TableHead>タスク</TableHead>
+              <TableHead>申請者</TableHead>
+              <TableHead>今の期限</TableHead>
+              <TableHead>希望の期限</TableHead>
+              <TableHead>理由</TableHead>
+              <TableHead>申請日時</TableHead>
+              <TableHead>判断</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {rows.map((r) => (
-              <tr
+              <TableRow
                 key={r.id}
                 data-testid="extension-row"
-                style={r.waitDays !== null ? { background: "#ffe5e5", fontWeight: "bold" } : undefined}
+                tone={r.waitDays !== null ? "err" : undefined}
+                className={r.waitDays !== null ? "font-semibold" : undefined}
               >
-                <td>
+                <TableCell className="align-top">
                   <a href={`/tasks/${r.taskId}`}>{r.taskTitle}</a>
-                </td>
-                <td>{r.requesterName}</td>
-                <td>{r.currentDueDate}</td>
-                <td>
+                </TableCell>
+                <TableCell className="align-top">{r.requesterName}</TableCell>
+                <TableCell className="align-top">{r.currentDueDate}</TableCell>
+                <TableCell className="align-top">
                   {r.newDueDate}
                   {r.alreadyExtended && (
-                    <div data-testid="extension-already-extended">
+                    <div data-testid="extension-already-extended" className="text-sm font-normal text-muted">
                       期限はすでに希望の期限以降です。承認しても期限は変わりません
                     </div>
                   )}
-                </td>
-                <td>{r.reason}</td>
-                <td>
+                </TableCell>
+                <TableCell className="align-top">{r.reason}</TableCell>
+                <TableCell className="align-top">
                   {r.requestedAt}
                   {r.waitDays !== null && (
-                    <div data-testid="long-wait" style={{ color: "#a00" }}>
+                    <div data-testid="long-wait" className="text-err">
                       2 日以上待っています（{r.waitDays} 日待ち）
                     </div>
                   )}
-                </td>
-                <td>
+                </TableCell>
+                <TableCell className="align-top">
                   {canDecideExtension(r.requester, userId, isCoordinator) ? (
-                    <>
-                      <button
-                        type="button"
+                    <div className="flex flex-wrap gap-2 font-normal">
+                      <Button
+                        variant="primary"
+                        size="sm"
                         data-testid="extension-approve"
                         disabled={pendingId !== undefined}
                         onClick={() => decide(r, "approve")}
                       >
                         承認
-                      </button>{" "}
-                      <button
-                        type="button"
+                      </Button>
+                      <Button
+                        size="sm"
                         data-testid="extension-reject"
                         disabled={pendingId !== undefined}
                         onClick={() => decide(r, "reject")}
                       >
                         却下
-                      </button>
-                    </>
+                      </Button>
+                    </div>
                   ) : r.requester === userId ? (
                     <span data-testid="extension-own">自分の申請</span>
                   ) : (
                     <span data-testid="extension-coordinator-only">取りまとめる人が判断します</span>
                   )}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       )}
     </>
   );

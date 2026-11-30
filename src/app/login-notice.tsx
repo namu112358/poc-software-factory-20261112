@@ -3,6 +3,8 @@
 // ログイン中の端末の画面では、開いた時点で確かめた扱いになるので出さない。
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
+import { Alert } from "@ds/components/alert/alert";
+import { Button } from "@ds/components/button/button";
 import { acknowledgeLoginNotice } from "@/lib/login-notice-ack";
 
 const SESSIONS_PATH = "/settings/sessions";
@@ -29,31 +31,25 @@ export function LoginNoticeBanner({ throughId, lines }: { throughId: number; lin
   }
 
   return (
-    <div
-      role="status"
-      data-testid="login-notice"
-      style={{
-        margin: "0 0 16px",
-        padding: "8px 12px",
-        border: "1px solid #b91c1c",
-        borderRadius: 4,
-        background: "#fef2f2",
-        color: "#7f1d1d",
-      }}
-    >
+    // 注意の知らせ（role="status"）。誤りではないので、すぐ読み上げる role="alert" にはしない。
+    <Alert variant="warn" data-testid="login-notice" className="mb-4">
       {lines.map((line) => (
-        <p key={line} style={{ margin: "0 0 4px" }}>
+        <p key={line} className="mt-0 mb-1">
           {line}
         </p>
       ))}
-      <p style={{ margin: "4px 0 0", display: "flex", flexWrap: "wrap", gap: "8px 12px", alignItems: "center" }}>
+      <p className="mt-1 mb-0 flex flex-wrap items-center gap-x-3 gap-y-2">
         <span>身に覚えが無ければ、その端末を切り、パスワードを変えてください。</span>
         <a href={SESSIONS_PATH}>ログイン中の端末を見る</a>
-        <button type="button" onClick={onClick} disabled={pending} data-testid="login-notice-ack">
+        <Button size="sm" onClick={onClick} disabled={pending} data-testid="login-notice-ack">
           確かめた
-        </button>
-        {error && <span role="alert">{error}</span>}
+        </Button>
+        {error && (
+          <span role="alert" className="text-err">
+            {error}
+          </span>
+        )}
       </p>
-    </div>
+    </Alert>
   );
 }

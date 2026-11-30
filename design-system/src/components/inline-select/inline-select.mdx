@@ -1,0 +1,31 @@
+import { Meta, Canvas, Controls, Stories } from "@storybook/addon-docs/blocks";
+import * as InlineSelectStories from "./inline-select.stories";
+
+<Meta of={InlineSelectStories} />
+
+# InlineSelect
+
+文の中に置く、小さな選択欄。「担当者を [選ぶ欄] に」のように、文ごと `<label>` で包んで、文を欄の名前にする。
+
+<Canvas of={InlineSelectStories.Default} />
+<Controls of={InlineSelectStories.Default} />
+
+## 使う場面
+
+- 操作の内容を 1 つの文で読ませたいとき（まとめて変える操作の「〇〇を [選ぶ欄] に」など）。
+- 一覧の上の細い帯など、名前を欄の上に置く場所が無いとき。
+
+## 使わない場面
+
+- フォームの 1 つの欄として置くときには使わない（Select を使う。名前・補足・誤りの文言を一緒に出せる）。
+- 文で包まずに単独で置かない。名前が無くなる。どうしても単独で置くときは `aria-label` を付ける。
+- 誤りの文言を出したいときには使わない（Select を使う）。
+
+## 書き方の決まり
+
+- 文ごと `<label>` で包む。文の前後と欄の間には空白を入れる。
+- 選択肢の先頭に「変えない」のような、選ばないときの選択肢を置く。
+
+## すべての状態
+
+<Stories />
