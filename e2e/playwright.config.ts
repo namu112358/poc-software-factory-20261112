@@ -55,11 +55,12 @@ export default defineConfig({
     : [["list"]],
   use: {
     baseURL,
-    // トレースには要求のヘッダーがそのまま残る。保護を通す値を送るとき（プレビュー）は、
-    // 値がトレースのファイルに入らないよう、トレースを取らない。
-    // E2E_PREVIEW_TRACE=1 を渡した実行だけは、プレビューでも落ちたときのトレースを残す
-    // （Checkly がトレースの中の値を伏せるかを確かめるための切り替え。ふだんは渡さない）。
-    trace: previewHeaders && process.env.E2E_PREVIEW_TRACE !== "1" ? "off" : "retain-on-failure",
+    // 落ちたときだけ、トレースを残す（落ちた理由を、人や Checkly の AI の分析が探る材料にする）。
+    // トレースには要求のヘッダーが残る。保護を通す値を送るとき（プレビュー）は、Checkly の上で動くときだけ残す。
+    // Checkly は、秘密の環境変数の値を、トレースの中でも伏せ字にする（docs/results/checkly-poc.md で確かめた）。
+    // Checkly の外（手元など）でプレビューに当てるときは、値がそのままトレースに入るので、取らない。
+    // 値を Checkly の「秘密でない」環境変数に移すと、伏せられなくなる。移さない。
+    trace: previewHeaders && !process.env.CHECKLY ? "off" : "retain-on-failure",
     // 落ちたときだけ、画面の動画を残す（動画には要求のヘッダーは写らない）。
     video: "retain-on-failure",
     locale: "ja-JP",
