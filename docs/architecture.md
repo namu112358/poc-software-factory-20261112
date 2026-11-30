@@ -8,6 +8,12 @@
 - スキーマは `src/lib/db/migrations.ts`（`PRAGMA user_version` で管理）。
 - テストでは `openDb()` で独立したインメモリ DB を作り、`src/lib/` の関数の引数 `db` に渡す。
 
+## 公開先（Vercel）
+
+- リポジトリ直下の `vercel.json` で、1 つの Vercel プロジェクトに 2 つのサービスを載せる。`app`（このアプリ。`/` の下すべて）と `design-system`（Storybook。`/design-system/` の下）。
+- 2 つのサービスは互いを呼ばないので、サービス間のつなぎ（bindings）は無い。
+- DB の既定はメモリ上（`:memory:`）なので、Vercel ではサーバーの立ち上げ直しや台数の増減のたびに初期データへ戻り、ログインも切れる。見せるだけの用途に限る。
+
 ## ログイン
 
 - 初期ユーザーは `sato` / `suzuki` / `tanaka`（パスワードは共通で `password`。PoC の検証用）。`/login` からログインする。

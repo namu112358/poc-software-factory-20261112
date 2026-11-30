@@ -1,0 +1,32 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "app": {
+      "root": ".",
+      "framework": "nextjs"
+    },
+    "design-system": {
+      "root": "design-system",
+      "framework": "storybook",
+      "buildCommand": "npm run build",
+      "outputDirectory": "storybook-static"
+    }
+  },
+  "redirects": [
+    {
+      "source": "/design-system",
+      "destination": "/design-system/",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/design-system/:path*",
+      "destination": { "service": "design-system", "path": "/:path*" }
+    },
+    {
+      "source": "/(.*)",
+      "destination": { "service": "app" }
+    }
+  ]
+}
