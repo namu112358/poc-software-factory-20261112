@@ -1,5 +1,5 @@
-// Factory の Routine が使う判定のスクリプト（GitHub を読むだけ。書き込みはしない）。
-// 使い方（結果は JSON で標準出力に出る。役は decision に従い、ラベルとコメントを GitHub MCP で変える）:
+// Factory の Routine が使う判定のスクリプト（判定は GitHub を読むだけ。書き込むのは rest-write だけ）。
+// 使い方（結果は JSON で標準出力に出る。役は decision に従い、ラベルとコメントを rest-write で変える）:
 //   node scripts/factory/claim.ts pick                                  待っている Issue（status:ready あり・status:in-progress なし）のうち、着手させる候補
 //   node scripts/factory/claim.ts precheck <Issue> --files a.ts,b.ts   候補 1 件を着手させてよいかの確かめ（actions に、そのまま行う操作）
 //   node scripts/factory/claim.ts relabel --minutes 15                  起動しなかった実装の付け直しの対象（付け直す数は budget の残りまで）
@@ -13,6 +13,7 @@
 //   node scripts/factory/claim.ts wait <秒>                              指定の秒数（1〜600）だけ待つ（GitHub は読まない。単独の sleep は Claude Code に断られるため）
 //   node scripts/factory/claim.ts session-id                            このセッションの ID（session_...）と URL（コメントの最後の行・コミットの Claude-Session: に書く）
 //   node scripts/factory/claim.ts rest-get /repos/<repo>/<パス>          このリポジトリの REST を GET で読む（一覧は全ページ。gh api・curl は許可に当たらないため）
+//   node scripts/factory/claim.ts rest-write <種類> [<番号>] [...]       このリポジトリに、手順書が書き込むもの（コメント・ラベル・レビュー・draft/Ready・ブランチ・PR）だけを書き込む（種類と引数は core/rest-write.ts）
 // Node 22.18 以上（型を外して .ts をそのまま動かす）。クラウドのプロキシを通すため、NODE_USE_ENV_PROXY=1 で自分を起動し直す。
 //
 // このファイルは入口だけ（引数を見て、サブコマンドごとのファイル cmd/<名前>.ts の関数を呼ぶ）。判定は core/、GitHub の読み取りは cmd/ にある。
@@ -29,6 +30,7 @@ import { runPick } from "./cmd/pick.ts";
 import { runPrecheck } from "./cmd/precheck.ts";
 import { runRelabel } from "./cmd/relabel.ts";
 import { runRestGet } from "./cmd/rest-get.ts";
+import { runRestWrite } from "./cmd/rest-write.ts";
 import { runReviewStatus } from "./cmd/review-status.ts";
 import { runSessionId } from "./cmd/session-id.ts";
 import { runStalled } from "./cmd/stalled.ts";
@@ -70,10 +72,12 @@ async function main(): Promise<unknown> {
       return runWait(num);
     case "rest-get":
       return runRestGet(num);
+    case "rest-write":
+      return runRestWrite();
     case "session-id":
       return runSessionId();
     default:
-      throw new Error("pick / precheck / relabel / stalled / gate / ci-wait / handled / budget / merge-check / review-status / wait / session-id / rest-get のどれかを指定する");
+      throw new Error("pick / precheck / relabel / stalled / gate / ci-wait / handled / budget / merge-check / review-status / wait / session-id / rest-get / rest-write のどれかを指定する");
   }
 }
 
