@@ -1,4 +1,4 @@
-// GitHub の REST を読む道具と、コマンドの引数・セッションの読み取り（どのサブコマンドも使う。読むだけで、書き込みはしない）。
+// GitHub の REST を読む道具と、コマンドの引数・セッションの読み取り（どのサブコマンドも使う）。書き込み（send）を使うのは rest-write だけ。
 
 import type { HeadRef } from "../core/repo.ts";
 import { sessionIdFromUrl } from "../core/session.ts";
@@ -11,15 +11,36 @@ export type RawComment = { body: string | null; created_at: string; issue_url: s
 export type RawPull = { number: number; draft: boolean; mergeable?: boolean | null; created_at: string; updated_at: string; head: HeadRef & { sha: string }; labels?: { name: string }[] };
 export type RawTrustedComment = { body: string | null; updated_at: string; author_association: string; user?: { login: string } };
 
-export async function get<T>(path: string): Promise<{ status: number; data: T }> {
+function headers(): Record<string, string> {
   const token = process.env.GITHUB_TOKEN;
-  const res = await fetch(`${API}${path}`, {
-    // GitHub Actions の中では GITHUB_TOKEN で読む（クラウドのセッションでは、プロキシが認証を付ける）
-    headers: { Accept: "application/vnd.github+json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-  });
+  // GitHub Actions の中では GITHUB_TOKEN を使う（クラウドのセッションでは、プロキシが認証を付ける）
+  return { Accept: "application/vnd.github+json", ...(token ? { Authorization: `Bearer ${token}` } : {}) };
+}
+
+export async function get<T>(path: string): Promise<{ status: number; data: T }> {
+  const res = await fetch(`${API}${path}`, { headers: headers() });
   if (res.status === 404) return { status: 404, data: [] as T };
   if (!res.ok) throw new Error(`GET ${path} → ${res.status} ${await res.text()}`);
   return { status: res.status, data: (await res.json()) as T };
+}
+
+/** REST に書き込む（rest-write だけが使う）。状態コードと、応答の JSON（JSON でなければ文字列、空なら null）を返す */
+export async function send(method: "POST" | "PATCH" | "DELETE", path: string, body?: unknown): Promise<{ status: number; data: unknown }> {
+  const res = await fetch(`${API}${path}`, {
+    method,
+    headers: { ...headers(), ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const raw = await res.text();
+  let data: unknown = null;
+  if (raw !== "") {
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      data = raw;
+    }
+  }
+  return { status: res.status, data };
 }
 
 export async function getAll<T>(path: string): Promise<T[]> {

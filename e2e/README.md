@@ -40,6 +40,8 @@ npm --prefix e2e test
 
 - `__checks__/e2e.check.ts` が、シナリオを Checkly の上で動かす定義。`npx checkly deploy` で登録すると、本番に 1 日 1 回、読み取りのシナリオが動く。
 - PR のプレビューには、GitHub Actions（`.github/workflows/e2e-preview.yml`）が当てる。Vercel がデプロイの完了を PR のコミットに印（`Vercel`）で付けると、Vercel のボットが PR に書いたプレビューの URL に、main のシナリオを `checkly test` で当て、結果を PR のコミットに `e2e-preview` として付ける。draft でなく、画面か `e2e/` を変えた PR だけ（Checkly の実行の回数を使うため）。draft のあいだにデプロイされた PR は、Ready にしたときに当てる。
+  - 当たるのは main のシナリオなので、PR で足した・直したシナリオは、プレビューには当たらない（その PR の中では、`e2e-local` が確かめる）。
+  - `e2e-preview` が落ちたときは、印のリンクから GitHub Actions の実行を開く。まとめに、Checkly の結果の表と、テストセッション（落ちたシナリオ・動画・画面の写し）へのリンクが出る。
 - 手で当てるときは、登録したチェックを、環境変数 `ENVIRONMENT_URL` にプレビューの URL を渡して起動する（`npx checkly trigger`）。
 - プレビューは Vercel の保護の内側にある。保護を通す値（Checkly の秘密の環境変数）は、ホスト名が Vercel の付けるこのプロジェクトのプレビューの形のときだけ送る（`playwright.config.ts`）。
 - main の `e2e/` が変わると、GitHub Actions（`.github/workflows/e2e.yml` の `e2e-monitoring`）が `checkly deploy` で本番の監視を同じシナリオに合わせる。

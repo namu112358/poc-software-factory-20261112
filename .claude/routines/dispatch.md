@@ -15,7 +15,7 @@
 `pick` の Issue ごとに、順に次を行う。2 件目からは、前の 1 件にラベルを付けてから 30 秒あける（`node scripts/factory/claim.ts wait 30` を実行する。単独の `sleep` は Claude Code に断られる）。
 
 1. ラベルを読み直し、`status:ready` が無いか、`status:in-progress`・`status:blocked-question`・`status:needs-human`・`kind:epic`・`kind:kaizen` が付いていれば、次へ。
-2. `status:ready` を付けた人が書き込み権限を持つかを確かめる（Issue のイベントの最後の `labeled status:ready` の人を、GitHub MCP の `list_repository_collaborators` で見る）。持たなければ `status:ready` を外して `status:needs-human` を付け、理由をコメントして次へ。
+2. `status:ready` を付けた人が読めるかを確かめる（`rest-get` で Issue のイベント `/issues/<番号>/events` を読み、最後の `labeled status:ready` の `actor`）。読めれば、書き込み権限があるものとする（権限を読む REST はプロキシが断る。扱いの理由は `README.md` の「どの役にも共通の決まり」）。読めなければ `status:ready` を外して `status:needs-human` を付け、理由をコメントして次へ。
 3. Issue の受入条件と補足に、決まっていない点（「未決」「決めていない」「どちらにするか」「要確認」など、選び方で受入条件の結果が変わるもの）が残っていれば、着手させない。`status:ready` を外して `status:blocked-question` を付け、決めてほしいことを選択肢つきでコメント（先頭に `<!-- factory:<役> action=undecided -->`）して次へ（実装を起動しても、質問だけで止まるため）。Issue の後のコメントで答えが出ていれば、決まったものとして扱う。
 4. 変えるファイル（テストを除く）を決める。受入条件から、変える画面・API・表を挙げ、`main` の最新を検索する（`src/lib/db/migrations.ts` も含める）。
 5. 難易度を判定する。次の 1 つでも当たれば「難しい」。
