@@ -41,6 +41,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       # 出来事の中身は、そのままコマンドに埋めず、環境変数で受ける。
       PREVIEW_SHA: ${{ github.event.sha || github.event.pull_request.head.sha }}
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
       HAS_CHECKLY_KEY: ${{ secrets.CHECKLY_API_KEY != '' && secrets.CHECKLY_ACCOUNT_ID != '' }}
     steps:
       # Checkly の実行の回数（無料の枠は月 1,000 回）を使うので、回す PR を絞る。
@@ -61,6 +62,12 @@ jobs:
           [ "$(printf '%s' "$pr" | jq -r '.head.repo.full_name')" = "$GITHUB_REPOSITORY" ] || skip "PR #$number は fork から"
           touched=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$number/files?per_page=100" --paginate --jq '.[].filename' | grep -Ec '^(src/|e2e/|design-system/src/)' || true)
           [ "$touched" != "0" ] || skip "PR #$number は画面も e2e/ も変えていない"
+          # 土台が古い PR には当てない。当てるのは main のシナリオなので、PR が分かれた後に main の画面かシナリオが
+          # 変わっていると、PR の変更と関係のない理由で落ちる（古い画面に、新しい画面向けのシナリオを当てることになる）。
+          # main を取り込めば、新しいコミットのデプロイで当たる（マージのキューも、取り込んでから確かめる）。
+          # 比べた結果の一覧は 300 ファイルまでなので、ちょうど 300 のときは、古いものとして扱う。
+          stale=$(gh api "repos/$GITHUB_REPOSITORY/compare/$PREVIEW_SHA...$DEFAULT_BRANCH" --jq '([.files[].filename | select(test("^(src/|e2e/|design-system/src/)"))] | length) + (if (.files | length) >= 300 then 1 else 0 end)')
+          if [ "$stale" != "0" ]; then echo "::notice::PR #$number は土台が古い（分かれた後に、main の画面かシナリオが変わっている）ので、プレビューへの実行を飛ばした。main を取り込むと当たる"; skip "PR #$number は土台が古い"; fi
           # このコミットのデプロイが終わっているか（Ready になったときは、まだのことがある。終われば、印で起動し直す）。
           vercel=$(gh api "repos/$GITHUB_REPOSITORY/commits/$PREVIEW_SHA/statuses?per_page=100" --jq '[.[] | select(.context == "Vercel")][0].state // empty')
           [ "$vercel" = "success" ] || skip "PR #$number のデプロイがまだ終わっていない（Vercel の印: ${vercel:-なし}）"
