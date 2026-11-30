@@ -35,7 +35,9 @@ export default defineConfig({
   reporter: [["list"]],
   use: {
     baseURL,
-    trace: "retain-on-failure",
+    // トレースには要求のヘッダーがそのまま残る。保護を通す値を送るとき（プレビュー）は、
+    // 値がトレースのファイルに入らないよう、トレースを取らない。
+    trace: previewHeaders ? "off" : "retain-on-failure",
     locale: "ja-JP",
     extraHTTPHeaders: previewHeaders,
   },
