@@ -49,6 +49,17 @@ export const Disabled: Story = {
   },
 };
 
+/** 狭い画面（スマートフォン）。指で押せる 44px 以上の高さになり、文字は 16px になる。 */
+export const Narrow: Story = {
+  name: "狭い画面",
+  globals: { viewport: { value: "mobile1" } },
+  play: async ({ canvas }) => {
+    const select = canvas.getByRole("combobox", { name: /状態を/ });
+    await expect(select.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    await expect(getComputedStyle(select).fontSize).toBe("16px");
+  },
+};
+
 /** 暗い表示。文字と背景のコントラストを axe で確かめるために置く。 */
 export const Dark: Story = {
   name: "暗い表示",

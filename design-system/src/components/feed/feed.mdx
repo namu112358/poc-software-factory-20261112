@@ -1,0 +1,32 @@
+import { Meta, Canvas, Stories } from "@storybook/addon-docs/blocks";
+import * as FeedStories from "./feed.stories";
+
+<Meta of={FeedStories} />
+
+# Feed
+
+出来事を時間の順に並べる一覧。コメントや変更の履歴のように、「だれが・いつ・何を」を 1 件ずつ見せる。`Feed`・`FeedItem`・`FeedMeta`・`FeedAuthor`・`FeedBody`・`FeedActions` に分けてある。
+
+<Canvas of={FeedStories.Comments} />
+
+## 使う場面
+
+- コメント・メモのように、書いた人と日時が付いた文章を並べるとき。
+- 担当の変更・申請の結果のような、出来事の履歴を並べるとき（起きた順に意味があれば `as="ol"`）。
+- 1 件ずつに、編集・削除などの操作を添えたいとき（`FeedActions`）。
+
+## 使わない場面
+
+- 同じ項目を持つものを見比べるときには使わない（Table を使う）。
+- 1 つのものの項目と値を並べるときには使わない（DescriptionList を使う）。
+- 画面の骨組みやカードの並びには使わない。
+
+## 書き方の決まり
+
+- 一覧には名前を付ける（見出しの下に置くか、`aria-label`）。
+- 日時は `<time dateTime="...">` で包む。書いた人の名前は `FeedAuthor` で包む。
+- 出来事が 1 件も無いときは、一覧を出さずに「まだありません」などの文を出す。
+
+## すべての状態
+
+<Stories />
