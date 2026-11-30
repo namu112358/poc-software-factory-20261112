@@ -3,8 +3,19 @@ import { defineBddConfig } from "playwright-bdd";
 
 // 当てる先。Vercel のデプロイから Checkly が動かすときは ENVIRONMENT_URL（プレビューか本番の URL）が入る。
 // 無ければ、手元か CI で起動したアプリ（http://localhost:3000）に当てる。
-const remoteUrl = process.env.ENVIRONMENT_URL ?? process.env.BASE_URL;
+// Checkly の上で動くとき（CHECKLY=1）に当てる先が無ければ、本番に当てる（定期の実行）。
+const PRODUCTION_URL = "https://poc-software-factory-20261112.vercel.app";
+const remoteUrl = process.env.ENVIRONMENT_URL ?? process.env.BASE_URL ?? (process.env.CHECKLY ? PRODUCTION_URL : undefined);
 const baseURL = (remoteUrl ?? "http://localhost:3000").replace(/\/$/, "");
+
+// プレビューは Vercel の保護の内側にあるので、Protection Bypass for Automation の値（Checkly の秘密の環境変数）を
+// ヘッダーで送る。x-vercel-skip-toolbar は、プレビューに差し込まれる Vercel のツールバーを止める
+// （ツールバーの通信が失敗として数えられるのと、値をツールバーのホストへ送らないため）。
+const bypass = process.env.VERCEL_BYPASS_POC_SOFTWARE_FACTORY;
+const previewHeaders =
+  remoteUrl && remoteUrl !== PRODUCTION_URL && bypass
+    ? { "x-vercel-protection-bypass": bypass, "x-vercel-skip-toolbar": "1" }
+    : undefined;
 
 // 公開先（Vercel）は DB がサーバーごとに別なので、書き込みのシナリオ（@write）は動かさない。
 // 手元と CI は DB が 1 つなので、すべて動かす。
@@ -26,6 +37,7 @@ export default defineConfig({
     baseURL,
     trace: "retain-on-failure",
     locale: "ja-JP",
+    extraHTTPHeaders: previewHeaders,
   },
   // 手元と CI では、ビルド済みのアプリを起動して当てる（先にリポジトリの直下で npm run build）。
   webServer: remoteUrl
