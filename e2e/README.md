@@ -11,6 +11,8 @@
 | `features/*.feature` | 受入条件。「前提・もし・ならば」で、使う人の言葉で書く |
 | `steps/steps.ts` | 文と、ブラウザの操作の対応 |
 | `playwright.config.ts` | 当てる先と、動かすシナリオの選び方 |
+| `__checks__/e2e.check.ts` | シナリオを Checkly の上で動かす定義（Playwright Check Suite） |
+| `checkly.config.ts` | Checkly の CLI の設定（本番への定期の実行の間隔と場所） |
 
 ## 動かし方（リポジトリの直下から）
 
