@@ -145,7 +145,6 @@
       "mcp__Checkly__list-test-session-result-assets",
       "mcp__Checkly__get-root-cause-analysis",
       "mcp__Checkly__get-error-group-root-cause-analyses",
-      "mcp__Checkly__trigger-checks",
       "mcp__Vercel__list_teams",
       "mcp__Vercel__list_projects",
       "mcp__Vercel__get_project",
@@ -211,7 +210,9 @@
       "Bash(rm -rf:*)",
       "mcp__github__merge_pull_request",
       "mcp__github__delete_file",
-      "mcp__github__create_repository"
+      "mcp__github__create_repository",
+      "mcp__Checkly__trigger-checks",
+      "mcp__eced911c-520b-4a5c-a629-efa64f15ba7a__trigger-checks"
     ]
   },
   "hooks": {
