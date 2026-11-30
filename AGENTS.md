@@ -43,7 +43,7 @@ GitHub のイベントで起動する Claude Code の Routines（scheduled tasks
 
 Storybook で部品を作るデザインシステムの見本（本採用は未定）。React + Vite + Tailwind v4、部品は shadcn/ui の作り方（`cva`・`cn`・`data-slot`、振る舞いのある部品は Base UI の `@base-ui/react` を包む）。アプリとは別の npm プロジェクト。手本の部品は `design-system/src/components/button/`。
 
-アプリの画面からは、`@ds/components/<名前>/<名前>` で部品を読んで使える（いまはログインの画面だけ）。アプリは Tailwind の初期化（preflight）を読まず、トークンとテーマ（`design-system/src/styles/tokens.css`・`theme.css`）と、部品に使われたクラスだけを `src/app/design-system.css` で生成する。そのため、部品に置き換えていない画面の見た目は変わらない。アプリは明るい表示だけ（`<html data-theme="light">`）。
+アプリの画面からは、`@ds/components/<名前>/<名前>` で部品を読んで使える（どの画面で使っているかは `docs/architecture.md` の「画面の部品」）。アプリは Tailwind の初期化（preflight）を読まず、トークンとテーマ（`design-system/src/styles/tokens.css`・`theme.css`）と、部品に使われたクラスだけを `src/app/design-system.css` で生成する。そのため、部品に置き換えていない画面の見た目は変わらない。アプリは明るい表示だけ（`<html data-theme="light">`）。
 
 ### コマンド（`design-system/` で実行する）
 

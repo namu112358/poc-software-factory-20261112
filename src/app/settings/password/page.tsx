@@ -1,3 +1,4 @@
+import { Alert } from "@ds/components/alert/alert";
 import { formatPageTitle } from "@/lib/page-title";
 import { requireUser } from "@/lib/session";
 import { latestPendingReissue, mustChangePassword } from "@/lib/users";
@@ -19,9 +20,9 @@ export default async function PasswordPage() {
     <main id="main-content" tabIndex={-1}>
       <h1>パスワード変更</h1>
       {pending && (
-        <p role="status" data-testid="password-change-required">
+        <Alert variant="warn" data-testid="password-change-required" className="max-w-160">
           {TEMPORARY_PASSWORD_NOTICE}
-        </p>
+        </Alert>
       )}
       {reissue && (
         <p data-testid="password-reissued-by">{reissueNoticeFor(reissue.issuedBy.name, reissue.issuedAt)}</p>

@@ -4,6 +4,9 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { FormEvent } from "react";
+import { Alert } from "@ds/components/alert/alert";
+import { Button } from "@ds/components/button/button";
+import { Input } from "@ds/components/input/input";
 import type { Absence } from "@/lib/absence";
 import { readFormFailure } from "@/lib/session-expired";
 import { SessionExpiredNotice } from "../../session-expired";
@@ -59,37 +62,33 @@ export function AbsenceForm({ absence, onLeave }: { absence: Absence | null; onL
           ? `登録中の休み: ${absence.startDate} 〜 ${absence.endDate}${onLeave ? "（今日は休み中）" : ""}`
           : "登録中の休みはありません"}
       </p>
-      <form onSubmit={onSubmit} aria-label="休みの登録" noValidate>
-        <p>
-          <label>
-            開始日 <input name="startDate" type="date" required defaultValue={absence?.startDate} key={absence?.startDate ?? "none"} />
-          </label>
-        </p>
-        <p>
-          <label>
-            終了日 <input name="endDate" type="date" required defaultValue={absence?.endDate} key={absence?.endDate ?? "none"} />
-          </label>
-        </p>
-        <button type="submit" disabled={pending}>
-          登録
-        </button>{" "}
-        {absence && (
-          <button type="button" disabled={pending} onClick={() => void send({ method: "DELETE" }, "休みの登録を取り消しました")}>
-            登録を取り消す
-          </button>
-        )}
+      <form onSubmit={onSubmit} aria-label="休みの登録" noValidate className="flex max-w-80 flex-col gap-4">
+        <Input label="開始日" name="startDate" type="date" required defaultValue={absence?.startDate} key={`start-${absence?.startDate ?? "none"}`} />
+        <Input label="終了日" name="endDate" type="date" required defaultValue={absence?.endDate} key={`end-${absence?.endDate ?? "none"}`} />
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" variant="primary" disabled={pending}>
+            登録
+          </Button>
+          {absence && (
+            <Button disabled={pending} onClick={() => void send({ method: "DELETE" }, "休みの登録を取り消しました")}>
+              登録を取り消す
+            </Button>
+          )}
+        </div>
       </form>
-      {message && <p role="status">{message}</p>}
-      {expired && (
-        <p role="alert" data-testid="absence-session-expired">
-          <SessionExpiredNotice />
-        </p>
-      )}
-      {errors.map((e) => (
-        <p key={e} role="alert">
-          {e}
-        </p>
-      ))}
+      <div className="mt-4 flex max-w-80 flex-col gap-2">
+        {message && <Alert variant="ok">{message}</Alert>}
+        {expired && (
+          <Alert variant="err" data-testid="absence-session-expired">
+            <SessionExpiredNotice />
+          </Alert>
+        )}
+        {errors.map((e) => (
+          <Alert key={e} variant="err">
+            {e}
+          </Alert>
+        ))}
+      </div>
     </>
   );
 }

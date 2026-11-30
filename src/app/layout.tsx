@@ -13,22 +13,14 @@ import {
 import { TOUCH_CSS } from "@/lib/touch-css";
 import { LoginNoticeBanner } from "./login-notice";
 import { getUserRole, USER_ROLE_LABELS } from "@/lib/users";
+import { Alert } from "@ds/components/alert/alert";
+import { Button } from "@ds/components/button/button";
 import "./design-system.css";
 
 export const metadata = { title: `PoC ${APP_TITLE}` };
 
 // 「本文へ移動」は、フォーカスが当たったときだけ見せる。
 const SKIP_LINK_CSS = `.skip-link{position:absolute;left:-9999px;top:0}.skip-link:focus{position:static;display:inline-block;margin-bottom:8px}`;
-
-// ログイン後の注意の知らせ（パスワードの誤り・ロック）の見た目。
-const NOTICE_STYLE = {
-  margin: "0 0 16px",
-  padding: "8px 12px",
-  border: "1px solid #d97706",
-  borderRadius: 4,
-  background: "#fffbeb",
-  color: "#78350f",
-} as const;
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const user = await getCurrentUser();
@@ -63,26 +55,26 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             {role && <span data-testid="header-role">役割: {USER_ROLE_LABELS[role]}</span>}
             <span data-testid="previous-login">{formatPreviousLogin(previousLogin ?? null)}</span>
             <form method="post" action="/api/logout">
-              <button type="submit">ログアウト</button>
+              <Button type="submit" size="sm">
+                ログアウト
+              </Button>
             </form>
             <form method="post" action="/api/logout-all">
-              <button type="submit">すべての端末からログアウト</button>
+              <Button type="submit" size="sm">
+                すべての端末からログアウト
+              </Button>
             </form>
           </header>
         )}
         {user && failedLoginNotice && (
-          <p
-            role="status"
-            data-testid="failed-login-notice"
-            style={NOTICE_STYLE}
-          >
+          <Alert variant="warn" data-testid="failed-login-notice" className="mb-4">
             {failedLoginNotice}
-          </p>
+          </Alert>
         )}
         {user && lockNotice && (
-          <p role="status" data-testid="lock-notice" style={NOTICE_STYLE}>
+          <Alert variant="warn" data-testid="lock-notice" className="mb-4">
             {lockNotice}
-          </p>
+          </Alert>
         )}
         {user && loginNotice && <LoginNoticeBanner throughId={loginNotice.throughId} lines={formatLoginNotice(loginNotice)} />}
         {children}

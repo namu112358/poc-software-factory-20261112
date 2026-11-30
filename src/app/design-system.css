@@ -14,7 +14,7 @@
 @source "./";
 
 /*
- * 初期化（preflight）のうち、部品の寸法と文字に要るものだけを、部品（data-slot の付いた要素）に限って当てる。
+ * 初期化（preflight）のうち、部品の寸法・文字・余白に要るものだけを、部品（data-slot の付いた要素）に限って当てる。
  * 無いと、min-h-9 の欄が枠と余白のぶん高くなり、w-full の欄が親からはみ出す。
  */
 @layer base {
@@ -26,5 +26,10 @@
 
   [data-slot]:is(button, input, select, textarea) {
     font: inherit;
+  }
+
+  /* 欄の補足・誤りの文言（<p>）に、ブラウザの既定の上下の余白が付かないようにする。 */
+  [data-slot] p {
+    margin: 0;
   }
 }
