@@ -13,7 +13,7 @@
 //   node scripts/factory/claim.ts wait <秒>                              指定の秒数（1〜600）だけ待つ（GitHub は読まない。単独の sleep は Claude Code に断られるため）
 //   node scripts/factory/claim.ts session-id                            このセッションの ID（session_...）と URL（コメントの最後の行・コミットの Claude-Session: に書く）
 //   node scripts/factory/claim.ts rest-get /repos/<repo>/<パス>          このリポジトリの REST を GET で読む（一覧は全ページ。gh api・curl は許可に当たらないため）
-//   node scripts/factory/claim.ts rest-write <種類> [<番号>] [...]       このリポジトリに、手順書が書き込むもの（コメント・ラベル・レビュー・draft/Ready・ブランチ・PR）だけを書き込む（種類と引数は core/rest-write.ts）
+//   node scripts/factory/claim.ts rest-write <種類> [<番号>] [...]       このリポジトリに、手順書が書き込むもの（コメント・ラベル・レビュー・draft/Ready・PR）だけを書き込む（種類と引数は core/rest-write.ts）
 // Node 22.18 以上（型を外して .ts をそのまま動かす）。クラウドのプロキシを通すため、NODE_USE_ENV_PROXY=1 で自分を起動し直す。
 //
 // このファイルは入口だけ（引数を見て、サブコマンドごとのファイル cmd/<名前>.ts の関数を呼ぶ）。判定は core/、GitHub の読み取りは cmd/ にある。

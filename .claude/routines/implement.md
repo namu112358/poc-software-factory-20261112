@@ -7,9 +7,9 @@ Issue に `status:in-progress` か `status:in-progress-hard` が付いたとき�
 `node scripts/factory/claim.ts gate --role implement --number <番号>` を実行し、`decision` のとおりにする。
 
 - `stop`: 何もせず終える（コメントもしない）。
-- `takeover`・`lock` の前に、`labeler` が GitHub MCP の `list_repository_collaborators` で `write`・`maintain`・`admin` を持つかを確かめる。持たない・調べられない（`labeler` が null を含む）なら、起動のラベルを外して `status:needs-human` を付け、理由をコメントして終える。
+- `takeover`・`lock` の前に、`labeler`（起動のラベルを付けた人）が読めているかを確かめる。null なら、起動のラベルを外して `status:needs-human` を付け、理由をコメントして終える。読めていれば、書き込み権限があるものとする（権限を読む REST はプロキシが断る。扱いの理由は `README.md` の「どの役にも共通の決まり」）。
 - `takeover`: 「残った PR を引き継ぐ」へ。
-- `lock`: GitHub MCP の `create_branch` で、`main` から `branch` を作る。作れなければ（もうある）何もせずに終える（同じ起動で重ねて着手した別のセッションが先に作った）。作れたら「2.」へ。
+- `lock`: `main` から `branch` を git で作り、push する（これが着手の鍵）。`git fetch origin main` の後に `git switch -c <branch> origin/main`、空のコミットを作り（`git commit --allow-empty -F <ファイル>`。本文は「着手の印」と、`node scripts/factory/claim.ts session-id` の `url`。セッションごとに違うコミットにして、ほかのセッションの鍵と重ならないようにする）、`git push origin <branch>` する。push が断られたら（もうある）何もせずに終える（同じ起動で重ねて着手した別のセッションが先に作った）。通ったら「2.」へ。
 
 ### 残った PR を引き継ぐ
 
@@ -32,14 +32,14 @@ Issue に `<!-- factory:implement action=start -->` で始まるコメントを�
 
 ## 4. PR を出す
 
-1. コミットして push し、draft の PR を出す。PR には Issue と同じ `type:` のラベルを付ける（Issue に無ければ、変更の中身から 1 つ選ぶ）。本文は `.github/pull_request_template.md` の見出しに沿い、「関連 Issue」に `Closes #<番号>`、「検証結果」に実行したコマンドと結果と、受入条件ごとの確かめ方（1 条件 1 行。テストの名前か、`npm start` で起動して画面・API を見た結果。表示の位置・見た目など、テストで確かめられない条件は起動して確かめる。`design-system/` の変更は、Story の名前か、書き出した Storybook でその Story を開いた結果）、「注意事項・残課題」に当てはめた `AGENTS.md` の「罠」を 1 行ずつ（無ければ「当てはめた罠: なし」）書く。
+1. コミットして push し、draft の PR を出す（`rest-write create-pr`）。PR には Issue と同じ `type:` のラベルを付ける（`rest-write labels <PR> --add type:<種類>`。Issue に無ければ、変更の中身から 1 つ選ぶ）。本文は `.github/pull_request_template.md` の見出しに沿い、「関連 Issue」に `Closes #<番号>`、「検証結果」に実行したコマンドと結果と、受入条件ごとの確かめ方（1 条件 1 行。テストの名前か、`npm start` で起動して画面・API を見た結果。表示の位置・見た目など、テストで確かめられない条件は起動して確かめる。`design-system/` の変更は、Story の名前か、書き出した Storybook でその Story を開いた結果）、「注意事項・残課題」に当てはめた `AGENTS.md` の「罠」を 1 行ずつ（無ければ「当てはめた罠: なし」）書く。
 2. `node scripts/factory/claim.ts ci-wait --pr <PR>` をバックグラウンドで実行して終わるのを待ち（15 分。1 回の実行は 16 分ほどかかる）、`result` のとおりにする。`design-system/` を変えたときは、`success` の後に `design-system-check` も通っていることを確かめる。
    - `success`: 4 へ。`failure`: 3 へ。
    - `conflict`: `main` を取り込んで解消し、push して、もう一度待つ。`head-changed`: PR を読み直してから、もう一度待つ。
    - `timeout`: `comment` を Issue に書き、`status:in-progress` を外して終える（PR は draft のまま）。
    - `error`: `status:needs-human` を付け、理由をコメントして終える。
 3. CI（`app-check`）が落ちたら直して push する（draft の間に PR 本文の検査 `pr-body-check` が赤くなっても、ここでは数えない）。同じ失敗の修正は 3 回まで。超えたとき、または `main` の不具合など、この Issue の変更では直せない失敗のときは、`status:in-progress` を外して `status:needs-human` を付け、調べたことをコメントして終える。CI の失敗で終えるときは、何も残さずに終えない（#351 は黙って止まり、52 分気づかれなかった）。
-4. CI が通ったら PR を Ready にし（レビューの合図）、`status:in-progress` を外す。
+4. CI が通ったら PR を Ready にし（`rest-write ready <PR>`。レビューの合図）、`status:in-progress` を外す。
 
 ## 5. 終える
 

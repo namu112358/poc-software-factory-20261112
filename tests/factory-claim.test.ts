@@ -96,7 +96,6 @@ describe("待つ（wait）とセッションの ID（session-id）", () => {
 
 describe("REST での書き込み（rest-write）", () => {
   const repo = "o/r";
-  const sha = "a".repeat(40);
   it("コメントは、渡したファイルの中身をそのまま本文にして、このリポジトリの Issue・PR に書く", () => {
     assert.deepEqual(planWrite({ op: "comment", target: "12", body: "<!-- factory:fix -->\n直した。" }, repo), [
       { method: "POST", path: "/repos/o/r/issues/12/comments", body: { body: "<!-- factory:fix -->\n直した。" } },
@@ -124,20 +123,13 @@ describe("REST での書き込み（rest-write）", () => {
     assert.deepEqual(planWrite({ op: "draft", target: "3" }, repo), [{ method: "POST", path: "/repos/o/r/pulls/3/ccr/convert_to_draft" }]);
     assert.deepEqual(planWrite({ op: "ready", target: "3" }, repo), [{ method: "POST", path: "/repos/o/r/pulls/3/ccr/ready_for_review" }]);
   });
-  it("ブランチは claude/ で始まるものだけを main から作り、もうあれば「作れなかった」として返す", () => {
-    assert.deepEqual(planWrite({ op: "create-branch", target: "claude/issue-12", mainSha: sha }, repo), [
-      { method: "POST", path: "/repos/o/r/git/refs", body: { ref: "refs/heads/claude/issue-12", sha }, existsOk: true },
-    ]);
-    for (const bad of [undefined, "main", "feature/x", "claude/", "claude/../main", "claude/x.lock", "claude/x/.hidden", "claude/a b"]) {
-      assert.throws(() => planWrite({ op: "create-branch", target: bad, mainSha: sha }, repo), /claude\/ で始まるブランチ名/, String(bad));
-    }
-    assert.throws(() => planWrite({ op: "create-branch", target: "claude/issue-12" }, repo), /main の最新のコミット/);
-  });
-  it("PR は必ず draft で、main に向けて作る。更新できるのは題名と本文だけ", () => {
+  it("PR は claude/ のブランチから、必ず draft で main に向けて作る。更新できるのは題名と本文だけ", () => {
     assert.deepEqual(planWrite({ op: "create-pr", head: "claude/issue-12", title: "一覧で期限を並べ替える", body: "本文" }, repo), [
       { method: "POST", path: "/repos/o/r/pulls", body: { title: "一覧で期限を並べ替える", head: "claude/issue-12", base: "main", body: "本文", draft: true } },
     ]);
-    assert.throws(() => planWrite({ op: "create-pr", head: "main", title: "t", body: "b" }, repo), /claude\/ で始まる/);
+    for (const head of [undefined, "main", "feature/x", "claude/", "claude/../main", "claude/x.lock", "claude/x/.hidden", "claude/a b"]) {
+      assert.throws(() => planWrite({ op: "create-pr", head, title: "t", body: "b" }, repo), /claude\/ で始まるブランチ名/, String(head));
+    }
     assert.throws(() => planWrite({ op: "create-pr", head: "claude/x", title: "1 行目\n2 行目", body: "b" }, repo), /題名を 1 行/);
     assert.deepEqual(planWrite({ op: "update-pr", target: "5", body: "新しい本文" }, repo), [{ method: "PATCH", path: "/repos/o/r/pulls/5", body: { body: "新しい本文" } }]);
     assert.throws(() => planWrite({ op: "update-pr", target: "5" }, repo), /--title か --body-file/);
@@ -148,7 +140,8 @@ describe("REST での書き込み（rest-write）", () => {
     }
     assert.throws(() => planWrite({ op: "comment", target: "1", body: "  \n" }, repo), /空は不可/);
     assert.throws(() => planWrite({ op: "review", target: "1" }, repo), /--body-file/);
-    for (const op of [undefined, "merge", "approve", "delete-branch", "close"]) {
+    // ブランチは作らない（プロキシが断る。着手の鍵は git push で作る）
+    for (const op of [undefined, "merge", "approve", "delete-branch", "close", "create-branch"]) {
       assert.throws(() => planWrite({ op, target: "1", body: "x" }, repo), /書き込みの種類を/, String(op));
     }
   });

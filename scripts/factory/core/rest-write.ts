@@ -1,15 +1,16 @@
 // `claim.ts rest-write` の確かめと、送る REST の組み立て（GitHub は読まない・書かない純粋な関数）。
-// 役が GitHub に書き込むのはこのサブコマンドだけで行う（GitHub MCP は、つながらないと役が止まった。2026-11-30 のレビュー）。
+// 役が GitHub の Issue・PR に書き込むのは、このサブコマンドだけで行う（クラウドの環境が GitHub MCP を用意しなくなり、役が書き込めずに止まった。2026-11-30 のレビュー）。
 // できるのは、手順書が書き込むものだけ。マージ・Approve・削除・設定の変更・merge:requested を付けることはできない（人がする）。
+// ブランチは作らない（プロキシが REST でのブランチの作成を断る。実装の着手の鍵は git push で作る）。
 
 import { LABEL } from "./labels.ts";
 
-export const WRITE_OPS = ["comment", "labels", "review", "draft", "ready", "create-branch", "create-pr", "update-pr"] as const;
+export const WRITE_OPS = ["comment", "labels", "review", "draft", "ready", "create-pr", "update-pr"] as const;
 
 /** rest-write の引数（--body-file は読んだ中身を body に入れて渡す） */
 export type WriteInput = {
   op: string | undefined;
-  /** Issue・PR の番号。create-branch ではブランチ名（create-pr では使わない） */
+  /** Issue・PR の番号（create-pr では使わない） */
   target?: string;
   /** labels: 付けるラベル・外すラベル（カンマ区切り） */
   add?: string;
@@ -19,8 +20,6 @@ export type WriteInput = {
   head?: string;
   /** --body-file の中身 */
   body?: string;
-  /** create-branch: main の最新のコミット（cmd が読んで渡す） */
-  mainSha?: string;
 };
 
 export type WriteRequest = {
@@ -29,8 +28,6 @@ export type WriteRequest = {
   body?: Record<string, unknown>;
   /** 404 を「もう無い」として成功に数える（外すラベルが付いていなかったとき） */
   missingOk?: boolean;
-  /** 422 の「already exists」を「もうある」として成功に数える（create-branch の鍵を、別のセッションが先に作ったとき） */
-  existsOk?: boolean;
 };
 
 const USAGE = [
@@ -38,7 +35,6 @@ const USAGE = [
   "node scripts/factory/claim.ts rest-write labels <番号> [--remove a,b] [--add c,d]",
   "node scripts/factory/claim.ts rest-write review <PR> --body-file <ファイル>",
   "node scripts/factory/claim.ts rest-write draft <PR>（ready <PR>）",
-  "node scripts/factory/claim.ts rest-write create-branch claude/<名前>",
   "node scripts/factory/claim.ts rest-write create-pr --head claude/<名前> --title <題名> --body-file <ファイル>",
   "node scripts/factory/claim.ts rest-write update-pr <PR> [--title <題名>] [--body-file <ファイル>]",
 ].join(" / ");
@@ -58,7 +54,7 @@ function labelNames(value: string | undefined): string[] {
   return names;
 }
 
-/** このリポジトリで役が作ってよいブランチ（`claude/` で始まる、git の名前として正しいもの） */
+/** 役が PR を出してよいブランチ（`claude/` で始まる、git の名前として正しいもの） */
 function claudeBranch(value: string | undefined): string {
   const v = value ?? "";
   const ok = /^claude\/[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)*$/.test(v) && !v.includes("..") && !/(\.lock|\.)$/.test(v) && !/\/\./.test(v);
@@ -105,11 +101,6 @@ export function planWrite(input: WriteInput, repo: string): WriteRequest[] {
       return [{ method: "POST", path: `${base}/pulls/${number(input.target)}/ccr/convert_to_draft` }];
     case "ready":
       return [{ method: "POST", path: `${base}/pulls/${number(input.target)}/ccr/ready_for_review` }];
-    case "create-branch": {
-      const branch = claudeBranch(input.target);
-      if (!input.mainSha || !/^[0-9a-f]{40}$/.test(input.mainSha)) fail("main の最新のコミットが読めない");
-      return [{ method: "POST", path: `${base}/git/refs`, body: { ref: `refs/heads/${branch}`, sha: input.mainSha }, existsOk: true }];
-    }
     case "create-pr":
       return [{
         method: "POST",
