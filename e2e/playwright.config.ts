@@ -1,4 +1,5 @@
 import { defineConfig } from "@playwright/test";
+import { createChecklyReporter } from "@checkly/playwright-reporter";
 import { defineBddConfig } from "playwright-bdd";
 
 // 当てる先。Vercel のデプロイから Checkly が動かすときは ENVIRONMENT_URL（プレビューか本番の URL）が入る。
@@ -32,7 +33,11 @@ export default defineConfig({
   retries: 0,
   // 書き込みのシナリオが同じ DB を触るので、1 つずつ動かす。
   workers: 1,
-  reporter: [["list"]],
+  // CHECKLY_REPORT=1 のときだけ、手元や CI の実行の結果を Checkly のテストセッションへ送る
+  // （CHECKLY_API_KEY と CHECKLY_ACCOUNT_ID が要る）。保護を通す値は、送る前に伏せる。
+  reporter: process.env.CHECKLY_REPORT
+    ? [["list"], createChecklyReporter({ sessionName: "e2e（手元・CI の実行）", scrubbing: { envVars: ["VERCEL_BYPASS_POC_SOFTWARE_FACTORY"] } })]
+    : [["list"]],
   use: {
     baseURL,
     // トレースには要求のヘッダーがそのまま残る。保護を通す値を送るとき（プレビュー）は、
