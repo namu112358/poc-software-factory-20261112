@@ -43,7 +43,7 @@ export default async function TasksPage({ searchParams }: Props) {
   const user = await requireUser();
   const rawParams = await searchParams;
   const params = resolveTaskViewQuery(user.id, rawParams, rawParams.reset === "1") as typeof rawParams;
-  const status = isTaskStatus(params.status) ? params.status : undefined;
+  const status = isTaskStatus(params.status) ? params.status : "done";
   const selectedAssignees = parseAssignees(params.assignee);
   const tags = parseTagFilters(params.tag);
   const allTags = listTagCounts();
