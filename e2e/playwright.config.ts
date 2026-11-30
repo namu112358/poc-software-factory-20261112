@@ -12,9 +12,12 @@ const baseURL = (remoteUrl ?? "http://localhost:3000").replace(/\/$/, "");
 // プレビューは Vercel の保護の内側にあるので、Protection Bypass for Automation の値（Checkly の秘密の環境変数）を
 // ヘッダーで送る。x-vercel-skip-toolbar は、プレビューに差し込まれる Vercel のツールバーを止める
 // （ツールバーの通信が失敗として数えられるのと、値をツールバーのホストへ送らないため）。
+// 値を送るのは、このプロジェクトの Vercel のプレビューのホストにだけ。当てる先は実行のときに外から渡せるので、
+// ほかのホストを渡されても値を送らないようにする。
 const bypass = process.env.VERCEL_BYPASS_POC_SOFTWARE_FACTORY;
+const isOwnPreview = remoteUrl !== undefined && /^poc-software-factory-20261[a-z0-9-]*\.vercel\.app$/.test(new URL(baseURL).hostname);
 const previewHeaders =
-  remoteUrl && remoteUrl !== PRODUCTION_URL && bypass
+  isOwnPreview && remoteUrl !== PRODUCTION_URL && bypass
     ? { "x-vercel-protection-bypass": bypass, "x-vercel-skip-toolbar": "1" }
     : undefined;
 
