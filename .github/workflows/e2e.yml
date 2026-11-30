@@ -27,7 +27,9 @@ jobs:
   e2e-local:
     name: e2e-local
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
+    # e2e/ の Playwright（1.58.2。Checkly のランタイムと同じ版）は、Ubuntu 26.04 にブラウザを入れられない。
+    # 24.04 に留める。Playwright を上げるときに、ubuntu-latest に戻す。
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -84,7 +86,8 @@ jobs:
     name: e2e-report
     # 秘密の値を使うので、main のブランチで起動したときだけ動かす（ほかのブランチのコードに値を渡さない）。
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    # e2e-local と同じ理由で、24.04 に留める。
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
