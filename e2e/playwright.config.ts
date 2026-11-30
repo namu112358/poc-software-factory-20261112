@@ -15,7 +15,8 @@ const baseURL = (remoteUrl ?? "http://localhost:3000").replace(/\/$/, "");
 // 値を送るのは、このプロジェクトの Vercel のプレビューのホストにだけ。当てる先は実行のときに外から渡せるので、
 // ほかのホストを渡されても値を送らないようにする。Vercel のプロジェクト名はだれでも取れるので、
 // Vercel が付ける 2 つの形だけを通す。
-//   - デプロイごとの URL: poc-software-factory-20261112-<9 文字>.vercel.app（末尾にチームの名前が付くこともある）
+//   - デプロイごとの URL: poc-software-factory-20261112-<9 文字>.vercel.app
+//     （名前が長いので、Vercel がチームの名前を落とした短い形になる。チームの名前を必須にはできない）
 //   - ブランチの URL:     poc-software-factory-20261-git-<…>-namu112358-7723s-projects.vercel.app
 // ふだんは、URL は Vercel が決める（.github/workflows/e2e.yml が、Vercel の知らせから受け取る）。
 // 残る弱み: 同じ形の名前を Vercel で取られた場合までは防げない。

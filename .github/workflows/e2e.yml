@@ -81,7 +81,9 @@ jobs:
         run: |
           set -euo pipefail
           if ! printf '%s' "$PREVIEW_SHA" | grep -Eq '^[0-9a-f]{40}$'; then echo "コミットの形でない"; echo "run=false" >> "$GITHUB_OUTPUT"; exit 0; fi
-          if ! printf '%s' "$PREVIEW_URL" | grep -Eq '^(https://)?[a-z0-9.-]+\.vercel\.app/?$'; then echo "Vercel の URL の形でない"; echo "run=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # このプロジェクトのプレビューの形（e2e/playwright.config.ts と同じ 2 つ）だけを通す。
+          own='^(https://)?(poc-software-factory-20261112-[a-z0-9]{9}(-namu112358-7723s-projects)?|poc-software-factory-20261-git-[a-z0-9-]+-namu112358-7723s-projects)\.vercel\.app/?$'
+          if ! printf '%s' "$PREVIEW_URL" | grep -Eq "$own"; then echo "このプロジェクトのプレビューの URL の形でない"; echo "run=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           pr=$(gh api "repos/$GITHUB_REPOSITORY/commits/$PREVIEW_SHA/pulls" --jq '[.[] | select(.state == "open")][0] // empty')
           if [ -z "$pr" ]; then echo "開いている PR が無い"; echo "run=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           number=$(printf '%s' "$pr" | jq -r '.number')
