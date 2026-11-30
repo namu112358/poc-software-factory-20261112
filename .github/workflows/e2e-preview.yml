@@ -1,0 +1,113 @@
+name: e2e-preview
+
+# PR のプレビュー（Vercel）に、受入条件のシナリオ（e2e/）を Checkly の上で当てる。
+# 結果と考え方は docs/results/checkly-poc.md の「第 2 回」。PR ごとの e2e-local と、本番の監視の更新は e2e.yml。
+#
+# 起動のきっかけは 2 つ。
+#   - Vercel が、デプロイの完了を PR のコミットに「Vercel」の印（成功）で付けたとき。
+#     （Vercel の repository_dispatch の知らせは、このリポジトリには届かなかったので、使っていない。）
+#   - PR が draft から Ready になったとき（デプロイのときに draft で、飛ばされたものを拾う）。
+# どちらも main にあるこのファイルで動き、main のコードだけを取り出す。
+# 秘密の値（Checkly の API キー）を、PR のコードに渡さないため。
+
+on:
+  status:
+  pull_request_target:
+    types: [ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  e2e-preview:
+    name: e2e-preview
+    # 印は、ほかの役（レビューの状態など）も付ける。Vercel の成功の印だけを拾う。
+    if: >-
+      github.event_name == 'pull_request_target' ||
+      (github.event.context == 'Vercel' && github.event.state == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: write
+    concurrency:
+      group: e2e-preview-${{ github.event.sha || github.event.pull_request.head.sha }}
+      cancel-in-progress: true
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # 出来事の中身は、そのままコマンドに埋めず、環境変数で受ける。
+      PREVIEW_SHA: ${{ github.event.sha || github.event.pull_request.head.sha }}
+      HAS_CHECKLY_KEY: ${{ secrets.CHECKLY_API_KEY != '' && secrets.CHECKLY_ACCOUNT_ID != '' }}
+    steps:
+      # Checkly の実行の回数（無料の枠は月 1,000 回）を使うので、回す PR を絞る。
+      # draft でなく、このリポジトリのブランチからの PR で、画面か e2e/ を変えたものだけ。
+      - name: 回すかどうかを決める
+        id: gate
+        run: |
+          set -euo pipefail
+          skip() { echo "$1"; echo "run=false" >> "$GITHUB_OUTPUT"; exit 0; }
+          # Secrets が無いときは、落とさずに飛ばす（入れ忘れに気づけるよう、警告は出す）。
+          if [ "$HAS_CHECKLY_KEY" != "true" ]; then echo "::warning::Secrets の CHECKLY_API_KEY・CHECKLY_ACCOUNT_ID が無いので、プレビューへの実行を飛ばした"; skip "Secrets が無い"; fi
+          printf '%s' "$PREVIEW_SHA" | grep -Eq '^[0-9a-f]{40}$' || skip "コミットの形でない"
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/commits/$PREVIEW_SHA/pulls" --jq '[.[] | select(.state == "open")][0] // empty')
+          [ -n "$pr" ] || skip "開いている PR が無い"
+          number=$(printf '%s' "$pr" | jq -r '.number')
+          [ "$(printf '%s' "$pr" | jq -r '.head.sha')" = "$PREVIEW_SHA" ] || skip "PR #$number の最新のコミットではない"
+          [ "$(printf '%s' "$pr" | jq -r '.draft')" != "true" ] || skip "PR #$number は draft"
+          [ "$(printf '%s' "$pr" | jq -r '.head.repo.full_name')" = "$GITHUB_REPOSITORY" ] || skip "PR #$number は fork から"
+          touched=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$number/files?per_page=100" --paginate --jq '.[].filename' | grep -Ec '^(src/|e2e/|design-system/src/)' || true)
+          [ "$touched" != "0" ] || skip "PR #$number は画面も e2e/ も変えていない"
+          # このコミットのデプロイが終わっているか（Ready になったときは、まだのことがある。終われば、印で起動し直す）。
+          vercel=$(gh api "repos/$GITHUB_REPOSITORY/commits/$PREVIEW_SHA/statuses?per_page=100" --jq '[.[] | select(.context == "Vercel")][0].state // empty')
+          [ "$vercel" = "success" ] || skip "PR #$number のデプロイがまだ終わっていない（Vercel の印: ${vercel:-なし}）"
+          # プレビューの URL は、Vercel のボットが PR に書くコメントから取る。このプロジェクトのブランチの URL の形だけを通す
+          # （e2e/playwright.config.ts が、保護を通す値を送る形と同じ）。
+          own='https://poc-software-factory-20261-git-[a-z0-9-]+-namu112358-7723s-projects\.vercel\.app'
+          url=$(gh api "repos/$GITHUB_REPOSITORY/issues/$number/comments?per_page=100" --paginate --jq '.[] | select(.user.login == "vercel[bot]" and .user.type == "Bot") | .body' | grep -Eo "$own" | tail -n 1 || true)
+          if [ -z "$url" ]; then echo "::warning::PR #$number に、Vercel のボットのコメントからプレビューの URL が取れなかった"; skip "URL が取れない"; fi
+          echo "PR #$number のプレビュー $url に当てる"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "run=true" >> "$GITHUB_OUTPUT"
+
+      - name: PR のコミットに「実行中」を付ける
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$PREVIEW_SHA" -f state=pending -f context=e2e-preview -f description="プレビューにシナリオを当てている" -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+
+      # ここから下は秘密の値を使う。main のコードだけを取り出す（PR のコードは取り出さない）。
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.run == 'true'
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.run == 'true'
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - run: npm --prefix e2e ci
+        if: steps.gate.outputs.run == 'true'
+
+      - name: Checkly の上で、プレビューにシナリオを当てる
+        if: steps.gate.outputs.run == 'true'
+        working-directory: e2e
+        env:
+          CHECKLY_API_KEY: ${{ secrets.CHECKLY_API_KEY }}
+          CHECKLY_ACCOUNT_ID: ${{ secrets.CHECKLY_ACCOUNT_ID }}
+          PREVIEW_URL: ${{ steps.gate.outputs.url }}
+        run: npx checkly test --record --reporter=github --test-session-name "PR のプレビュー（$PREVIEW_SHA）" -e ENVIRONMENT_URL="$PREVIEW_URL"
+
+      - name: 結果をまとめに出す
+        if: always() && steps.gate.outputs.run == 'true'
+        working-directory: e2e
+        run: |
+          if [ -f checkly-github-report.md ]; then cat checkly-github-report.md >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: PR のコミットに結果を付ける
+        if: always() && steps.gate.outputs.run == 'true'
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          if [ "$JOB_STATUS" = "success" ]; then state=success; description="プレビューでシナリオが通った"; else state=failure; description="プレビューでシナリオが落ちた（または動かせなかった）"; fi
+          gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$PREVIEW_SHA" -f state="$state" -f context=e2e-preview -f description="$description" -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

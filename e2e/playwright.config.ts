@@ -18,7 +18,7 @@ const baseURL = (remoteUrl ?? "http://localhost:3000").replace(/\/$/, "");
 //   - デプロイごとの URL: poc-software-factory-20261112-<9 文字>.vercel.app
 //     （名前が長いので、Vercel がチームの名前を落とした短い形になる。チームの名前を必須にはできない）
 //   - ブランチの URL:     poc-software-factory-20261-git-<…>-namu112358-7723s-projects.vercel.app
-// ふだんは、URL は Vercel が決める（.github/workflows/e2e.yml が、Vercel の知らせから受け取る）。
+// ふだんは、URL は Vercel が決める（.github/workflows/e2e-preview.yml が、Vercel のボットが PR に書いたブランチの URL を使う）。
 // 残る弱み: 同じ形の名前を Vercel で取られた場合までは防げない。
 //          extraHTTPHeaders は、ページが出すすべての要求（ほかのホストへの要求も）に付く。
 const bypass = process.env.VERCEL_BYPASS_POC_SOFTWARE_FACTORY;
