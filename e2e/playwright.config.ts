@@ -13,9 +13,12 @@ const baseURL = (remoteUrl ?? "http://localhost:3000").replace(/\/$/, "");
 // ヘッダーで送る。x-vercel-skip-toolbar は、プレビューに差し込まれる Vercel のツールバーを止める
 // （ツールバーの通信が失敗として数えられるのと、値をツールバーのホストへ送らないため）。
 // 値を送るのは、このプロジェクトの Vercel のプレビューのホストにだけ。当てる先は実行のときに外から渡せるので、
-// ほかのホストを渡されても値を送らないようにする。
+// ほかのホストを渡されても値を送らないようにする。Vercel のプロジェクト名はだれでも取れるので、
+// 末尾のチームの名前まで含めて判定する（当てる先には、末尾にチームの名前が付く形の URL を渡す）。
+// 残る弱み: extraHTTPHeaders は、ページが出すすべての要求（ほかのホストへの要求も）に付く。
 const bypass = process.env.VERCEL_BYPASS_POC_SOFTWARE_FACTORY;
-const isOwnPreview = remoteUrl !== undefined && /^poc-software-factory-20261[a-z0-9-]*\.vercel\.app$/.test(new URL(baseURL).hostname);
+const isOwnPreview =
+  remoteUrl !== undefined && /^poc-software-factory-20261[a-z0-9-]*-namu112358-7723s-projects\.vercel\.app$/.test(new URL(baseURL).hostname);
 const previewHeaders =
   isOwnPreview && remoteUrl !== PRODUCTION_URL && bypass
     ? { "x-vercel-protection-bypass": bypass, "x-vercel-skip-toolbar": "1" }

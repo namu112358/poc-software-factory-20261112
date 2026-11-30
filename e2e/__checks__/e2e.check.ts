@@ -1,7 +1,7 @@
 import { PlaywrightCheck } from "checkly/constructs";
 
 // Gherkin で書いたシナリオを、Checkly の上でそのまま動かす（Playwright Check Suite）。
-// - PR ごと: `checkly test -e ENVIRONMENT_URL=<プレビューの URL>` で、プレビューに当てる。
+// - PR ごと: 登録したチェックを、`checkly trigger -e ENVIRONMENT_URL=<プレビューの URL>` で起動して、プレビューに当てる。
 // - マージの後: `checkly deploy` で、本番への定期の実行になる。
 // どちらも、書き込みのシナリオ（@write）は playwright.config.ts が外す。
 new PlaywrightCheck("e2e-gherkin", {
