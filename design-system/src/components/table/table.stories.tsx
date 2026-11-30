@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 
 import { Table, TableBody, TableCaption, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from "./table";
 
@@ -108,6 +108,43 @@ export const Empty: Story = {
     await expect(within(table).getByText("該当するものはありません")).toBeVisible();
     // 見出し行 + 案内の 1 行だけ
     await expect(within(table).getAllByRole("row")).toHaveLength(2);
+  },
+};
+
+/** 気にかけてほしい行（tone="err"）。薄い赤の地で、マウスを重ねても強調が消えない。理由は札の文言でも書く。 */
+export const Highlighted: Story = {
+  name: "強調した行",
+  render: () => (
+    <Table aria-label="強調した行のある一覧">
+      <Head />
+      <TableBody>
+        {items.map((item, i) => (
+          <TableRow key={item.name} tone={i === 1 ? "err" : undefined}>
+            <TableCell>
+              {item.name}
+              {i === 1 && <span className="ml-2 text-xs font-semibold text-err">要確認</span>}
+            </TableCell>
+            <TableCell>{item.kind}</TableCell>
+            <TableCell align="right">{item.count.toLocaleString("ja-JP")}</TableCell>
+            <TableCell align="right">{item.price.toLocaleString("ja-JP")}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  ),
+  play: async ({ canvas }) => {
+    const row = canvas.getByRole("row", { name: /サンプル B/ });
+    await expect(row).toHaveAttribute("data-tone", "err");
+    // トークン --color-err-soft の値を、同じ描画で背景色にして比べる。
+    const probe = document.createElement("span");
+    probe.className = "bg-err-soft";
+    row.parentElement!.appendChild(probe);
+    const errSoft = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    await expect(getComputedStyle(row).backgroundColor).toBe(errSoft);
+    await userEvent.hover(row);
+    await expect(getComputedStyle(row).backgroundColor).toBe(errSoft);
+    await expect(canvas.getByRole("row", { name: /サンプル A/ })).not.toHaveAttribute("data-tone");
   },
 };
 

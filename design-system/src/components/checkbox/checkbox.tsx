@@ -4,6 +4,7 @@ import * as React from "react";
 import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox";
 
 import { cn } from "../../lib/utils";
+import { Label } from "../label/label";
 
 /** オン・オフに加えて、「一部だけ」を `"indeterminate"` で表す。 */
 type CheckedState = boolean | "indeterminate";
@@ -63,4 +64,26 @@ function Checkbox({ className, checked, defaultChecked = false, onCheckedChange,
   );
 }
 
-export { Checkbox };
+type CheckboxFieldProps = CheckboxProps & {
+  /** 箱の名前。箱の右に出し、押しても切り替わる。必ず渡す。 */
+  label: React.ReactNode;
+};
+
+/**
+ * 箱と名前（Label）の組。`id` を渡さなければ、箱ごとに別の `id` を付けて名前と結び付ける。
+ * フォームで送るときは `name` と `value` を渡す（オンのときだけ送られる）。
+ */
+function CheckboxField({ label, id, disabled, className, ...props }: CheckboxFieldProps) {
+  const autoId = React.useId();
+  const boxId = id ?? autoId;
+  return (
+    <span data-slot="checkbox-field" className="inline-flex min-h-6 items-center gap-1.5">
+      <Checkbox id={boxId} disabled={disabled} className={className} {...props} />
+      <Label htmlFor={boxId} disabled={disabled} className="min-h-6 font-normal text-fg">
+        {label}
+      </Label>
+    </span>
+  );
+}
+
+export { Checkbox, CheckboxField };

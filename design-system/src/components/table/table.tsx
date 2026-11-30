@@ -34,11 +34,20 @@ function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
   return <tbody data-slot="table-body" className={className} {...props} />;
 }
 
-function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
+type TableRowProps = React.ComponentProps<"tr"> & {
+  /**
+   * 気にかけてほしい行の強調。`"err"` は薄い赤の地で、マウスを重ねても強調を保つ。
+   * 色だけに頼らず、行の中に理由を文言（Badge など）でも書く。
+   */
+  tone?: "err";
+};
+
+function TableRow({ className, tone, ...props }: TableRowProps) {
   return (
     <tr
       data-slot="table-row"
-      className={cn("border-b border-border hover:bg-hover", className)}
+      data-tone={tone}
+      className={cn("border-b border-border", tone === "err" ? "bg-err-soft" : "hover:bg-hover", className)}
       {...props}
     />
   );

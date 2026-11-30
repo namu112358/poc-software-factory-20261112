@@ -16,6 +16,8 @@ import {
 } from "@/lib/bulk-select";
 import { Alert } from "@ds/components/alert/alert";
 import { Button } from "@ds/components/button/button";
+import { Checkbox } from "@ds/components/checkbox/checkbox";
+import { InlineSelect } from "@ds/components/inline-select/inline-select";
 import { STATUS_LABELS, TASK_STATUSES } from "@/lib/task-types";
 import { SessionExpiredNotice } from "../session-expired";
 
@@ -52,13 +54,12 @@ export function BulkCheckbox({ id, title }: { id: number; title: string }) {
   const { selected, toggle } = useSelection();
   const checked = selected.includes(id);
   return (
-    <input
-      type="checkbox"
+    <Checkbox
       data-testid="bulk-select"
       aria-label={`「${title}」を選ぶ`}
       checked={checked}
       disabled={!canSelectMore(selected, id)}
-      onChange={(e) => toggle(id, e.target.checked)}
+      onCheckedChange={(next) => toggle(id, next)}
     />
   );
 }
@@ -128,26 +129,26 @@ export function BulkBar({ users }: { users: User[] }) {
           <span data-testid="bulk-count">選んだ {selected.length} 件を</span>
           <label>
             担当者を{" "}
-            <select value={choice.assignee} onChange={(e) => setChoice({ ...choice, assignee: e.target.value })} data-testid="bulk-assignee">
+            <InlineSelect value={choice.assignee} onChange={(e) => setChoice({ ...choice, assignee: e.target.value })} data-testid="bulk-assignee">
               <option value="">変えない</option>
               {users.map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.label ?? u.name}
                 </option>
               ))}
-            </select>
+            </InlineSelect>{" "}
             に
           </label>
           <label>
             ステータスを{" "}
-            <select value={choice.status} onChange={(e) => setChoice({ ...choice, status: e.target.value })} data-testid="bulk-status">
+            <InlineSelect value={choice.status} onChange={(e) => setChoice({ ...choice, status: e.target.value })} data-testid="bulk-status">
               <option value="">変えない</option>
               {TASK_STATUSES.map((s) => (
                 <option key={s} value={s}>
                   {STATUS_LABELS[s]}
                 </option>
               ))}
-            </select>
+            </InlineSelect>{" "}
             に
           </label>
           <Button variant="primary" size="sm" onClick={onSubmit} disabled={pending || !canSubmitBulk(selected, choice)} data-testid="bulk-submit">

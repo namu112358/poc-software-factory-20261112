@@ -1,5 +1,6 @@
 import { Badge } from "@ds/components/badge/badge";
 import { Button } from "@ds/components/button/button";
+import { CheckboxField } from "@ds/components/checkbox/checkbox";
 import { Input } from "@ds/components/input/input";
 import { Select } from "@ds/components/select/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@ds/components/table/table";
@@ -34,7 +35,7 @@ const TASK_LIST_CSS = `@media (max-width:599px){
 .task-list tbody tr{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;padding:6px 0 6px 32px;border-bottom:1px solid var(--border)}
 .task-list td{display:block;padding:0}
 .task-list td.c-select{flex:0 0 20px;margin-left:-32px;margin-right:-12px;align-self:center;line-height:0}
-.task-list td.c-select input{display:block}
+.task-list td.c-select [data-slot=checkbox]{display:flex}
 .task-list td.c-title{flex:1 1 calc(100% - 44px);min-width:0;overflow-wrap:anywhere}
 .task-list td.c-tags{flex:1 0 100%}
 .task-list td.c-tags:empty,.task-list td.c-created,.task-list td.c-estimate,.task-list td.c-commenters{display:none}
@@ -183,10 +184,8 @@ export default async function TasksPage({ searchParams }: Props) {
         </div>
         <fieldset data-testid="assignee-filter" className="m-0 flex flex-wrap gap-x-4 gap-y-1 rounded-md border border-border px-3 py-2">
           <legend className="px-1 text-sm font-medium text-fg-2">担当者（選んだだれかが担当のタスクが出ます）</legend>
-          {buildAssigneeFilterOptions(selectedAssignees).map((o) => (
-            <label key={o.value} className="inline-flex items-center gap-1.5">
-              <input type="checkbox" name="assignee" value={o.value} defaultChecked={o.checked} /> {o.label}{" "}
-            </label>
+          {buildAssigneeFilterOptions(selectedAssignees).map((o, i) => (
+            <CheckboxField key={o.value} id={`filter-assignee-${i}`} label={o.label} name="assignee" value={o.value} defaultChecked={o.checked} />
           ))}
         </fieldset>
         <div className="flex flex-wrap items-end gap-3">
@@ -210,16 +209,12 @@ export default async function TasksPage({ searchParams }: Props) {
             </Select>
           </div>
         </div>
-        <label className="inline-flex items-center gap-1.5">
-          <input type="checkbox" name="archived" value="include" defaultChecked={includeArchived} data-testid="include-archived" /> アーカイブ済みも表示
-        </label>
+        <CheckboxField id="filter-archived" label="アーカイブ済みも表示" name="archived" value="include" defaultChecked={includeArchived} data-testid="include-archived" />
         {allTags.length > 0 && (
           <fieldset data-testid="tag-filter-options" className="m-0 flex flex-wrap gap-x-4 gap-y-1 rounded-md border border-border px-3 py-2">
             <legend className="px-1 text-sm font-medium text-fg-2">タグ（5 つまで・すべてが付いたタスクだけ）</legend>
-            {buildCheckboxOptions(allTags.map((t) => ({ value: t.name, label: t.name })), tags).map((o) => (
-              <label key={o.value} className="inline-flex items-center gap-1.5">
-                <input type="checkbox" name="tag" value={o.value} defaultChecked={o.checked} /> {o.label}{" "}
-              </label>
+            {buildCheckboxOptions(allTags.map((t) => ({ value: t.name, label: t.name })), tags).map((o, i) => (
+              <CheckboxField key={o.value} id={`filter-tag-${i}`} label={o.label} name="tag" value={o.value} defaultChecked={o.checked} />
             ))}
           </fieldset>
         )}

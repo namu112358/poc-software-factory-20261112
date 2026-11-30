@@ -44,7 +44,8 @@ export default async function MembersPage() {
             <TableRow
               key={m.id}
               data-testid="member-row"
-              className={m.overdueCount > 0 ? "bg-err-soft font-semibold" : undefined}
+              tone={m.overdueCount > 0 ? "err" : undefined}
+              className={m.overdueCount > 0 ? "font-semibold" : undefined}
             >
               <TableCell className="align-top">
                 {m.name}
