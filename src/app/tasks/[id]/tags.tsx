@@ -3,6 +3,9 @@
 // 追加でログインが切れていたら（401）、入力を残したまま、ログインし直す案内を出す（#491）。
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { Alert } from "@ds/components/alert/alert";
+import { Button } from "@ds/components/button/button";
+import { Input } from "@ds/components/input/input";
 import { readFormFailure } from "@/lib/session-expired";
 import { TAG_MAX_LENGTH, formatTagLimitHint } from "@/lib/tag-limits";
 import { SessionExpiredNotice } from "../../session-expired";
@@ -42,25 +45,29 @@ export function TagForm({ taskId, suggestions = [] }: { taskId: number; suggesti
   }
 
   return (
-    <form aria-label="タグの追加" onSubmit={onSubmit}>
-      <p>
-        <input name="name" aria-label="タグの名前" maxLength={TAG_MAX_LENGTH} list={`tag-suggestions-${taskId}`} aria-describedby={`tag-limit-${taskId}`} />
-        <span id={`tag-limit-${taskId}`}> {formatTagLimitHint()}</span>
-        <datalist id={`tag-suggestions-${taskId}`}>
-          {suggestions.map((name) => (
-            <option key={name} value={name} />
-          ))}
-        </datalist>
-      </p>
-      {error && <p role="alert">{error}</p>}
+    <form aria-label="タグの追加" onSubmit={onSubmit} className="mt-4 flex max-w-80 flex-col gap-2">
+      <Input
+        name="name"
+        label="タグの名前"
+        id={`tag-name-${taskId}`}
+        maxLength={TAG_MAX_LENGTH}
+        list={`tag-suggestions-${taskId}`}
+        description={formatTagLimitHint()}
+      />
+      <datalist id={`tag-suggestions-${taskId}`}>
+        {suggestions.map((name) => (
+          <option key={name} value={name} />
+        ))}
+      </datalist>
+      {error && <Alert variant="err">{error}</Alert>}
       {expired && (
-        <p role="alert" data-testid="tag-session-expired">
+        <Alert variant="err" data-testid="tag-session-expired">
           <SessionExpiredNotice />
-        </p>
+        </Alert>
       )}
-      <button type="submit" disabled={pending}>
+      <Button type="submit" disabled={pending} className="self-start">
         追加する
-      </button>
+      </Button>
     </form>
   );
 }
@@ -85,10 +92,15 @@ export function RemoveTagButton({ taskId, name }: { taskId: number; name: string
 
   return (
     <>
-      <button type="button" aria-label={`タグ「${name}」を外す`} onClick={onClick}>
+      <Button size="sm" variant="quiet" aria-label={`タグ「${name}」を外す`} onClick={onClick}>
         外す
-      </button>
-      {error && <span role="alert"> {error}</span>}
+      </Button>
+      {error && (
+        <span role="alert" className="text-err">
+          {" "}
+          {error}
+        </span>
+      )}
     </>
   );
 }

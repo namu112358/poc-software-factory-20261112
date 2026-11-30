@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@ds/components/table/table";
 import { formatPageTitle } from "@/lib/page-title";
 import { requireUser } from "@/lib/session";
 import { RESTORE_DAYS, formatJstDateTime, listDeletedTasks } from "@/lib/tasks";
@@ -16,30 +17,36 @@ export default async function DeletedTasksPage() {
       {rows.length === 0 ? (
         <p>元に戻せる削除したタスクはありません。</p>
       ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>題名</th>
-              <th>担当者</th>
-              <th>削除した人</th>
-              <th>削除した日時</th>
-              <th>元に戻せる期限</th>
-              <th>操作</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table aria-label="削除したタスク">
+          <TableHeader>
+            <TableRow>
+              <TableHead>題名</TableHead>
+              <TableHead>担当者</TableHead>
+              <TableHead>削除した人</TableHead>
+              <TableHead>削除した日時</TableHead>
+              <TableHead>元に戻せる期限</TableHead>
+              <TableHead>操作</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {rows.map((r) => (
-              <tr key={r.id} data-testid="deleted-task-row">
-                <td>{r.title}</td>
-                <td>{r.assigneeName}</td>
-                <td>{r.deletedByName}</td>
-                <td>{formatJstDateTime(r.deletedAt)}</td>
-                <td>{formatJstDateTime(r.restoreDeadline)} まで</td>
-                <td>{r.assignee !== "" && r.assignee === user.id ? <RestoreTaskButton taskId={r.id} title={r.title} /> : "担当者だけが元に戻せます"}</td>
-              </tr>
+              <TableRow key={r.id} data-testid="deleted-task-row">
+                <TableCell>{r.title}</TableCell>
+                <TableCell>{r.assigneeName}</TableCell>
+                <TableCell>{r.deletedByName}</TableCell>
+                <TableCell>{formatJstDateTime(r.deletedAt)}</TableCell>
+                <TableCell>{formatJstDateTime(r.restoreDeadline)} まで</TableCell>
+                <TableCell>
+                  {r.assignee !== "" && r.assignee === user.id ? (
+                    <RestoreTaskButton taskId={r.id} title={r.title} />
+                  ) : (
+                    <span className="text-muted">担当者だけが元に戻せます</span>
+                  )}
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       )}
     </main>
   );

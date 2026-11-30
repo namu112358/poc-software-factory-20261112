@@ -1,5 +1,22 @@
+import { Badge } from "@ds/components/badge/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@ds/components/table/table";
 import { formatPageTitle } from "@/lib/page-title";
-import { countLongWaiting, extensionStatusLabel, formatExtensionRequestedAt, longWaitDays, listMyExtensions, listPendingExtensions } from "@/lib/extensions";
+import {
+  countLongWaiting,
+  extensionStatusLabel,
+  formatExtensionRequestedAt,
+  longWaitDays,
+  listMyExtensions,
+  listPendingExtensions,
+  type ExtensionStatus,
+} from "@/lib/extensions";
+
+/** 申請の結果の札の色。文言（承認待ち・承認・却下）でも種類が分かる。 */
+const STATUS_BADGE: Record<ExtensionStatus, "neutral" | "ok" | "err"> = {
+  pending: "neutral",
+  approved: "ok",
+  rejected: "err",
+};
 import { requireUser } from "@/lib/session";
 import { isCoordinator } from "@/lib/users";
 import { PendingExtensionsTable } from "./extension-actions";
@@ -31,7 +48,7 @@ export default async function ExtensionsPage() {
     <main id="main-content" tabIndex={-1}>
       <h1>承認待ちの期限延長</h1>
       {longWaiting > 0 && (
-        <p data-testid="long-waiting-count" style={{ color: "#a00", fontWeight: "bold" }}>
+        <p data-testid="long-waiting-count" className="font-semibold text-err">
           2 日以上待っている申請: {longWaiting} 件
         </p>
       )}
@@ -40,32 +57,34 @@ export default async function ExtensionsPage() {
       {mine.length === 0 ? (
         <p data-testid="my-extensions-empty">出した申請はありません</p>
       ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>タスク</th>
-              <th>希望の期限</th>
-              <th>申請日時</th>
-              <th>結果</th>
-              <th>判断した人</th>
-              <th>判断した日時</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table aria-label="自分が出した申請（直近 30 日）">
+          <TableHeader>
+            <TableRow>
+              <TableHead>タスク</TableHead>
+              <TableHead>希望の期限</TableHead>
+              <TableHead>申請日時</TableHead>
+              <TableHead>結果</TableHead>
+              <TableHead>判断した人</TableHead>
+              <TableHead>判断した日時</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {mine.map((r) => (
-              <tr key={r.id} data-testid="my-extension-row">
-                <td>
+              <TableRow key={r.id} data-testid="my-extension-row">
+                <TableCell>
                   <a href={`/tasks/${r.taskId}`}>{r.taskTitle}</a>
-                </td>
-                <td>{r.newDueDate}</td>
-                <td>{formatExtensionRequestedAt(r.createdAt)}</td>
-                <td data-testid="my-extension-status">{extensionStatusLabel(r.status)}</td>
-                <td>{r.status === "pending" ? "—" : (r.decidedByName ?? "不明")}</td>
-                <td>{r.status === "pending" ? "—" : r.decidedAt ? formatExtensionRequestedAt(r.decidedAt) : "不明"}</td>
-              </tr>
+                </TableCell>
+                <TableCell>{r.newDueDate}</TableCell>
+                <TableCell>{formatExtensionRequestedAt(r.createdAt)}</TableCell>
+                <TableCell data-testid="my-extension-status">
+                  <Badge variant={STATUS_BADGE[r.status]}>{extensionStatusLabel(r.status)}</Badge>
+                </TableCell>
+                <TableCell>{r.status === "pending" ? "—" : (r.decidedByName ?? "不明")}</TableCell>
+                <TableCell>{r.status === "pending" ? "—" : r.decidedAt ? formatExtensionRequestedAt(r.decidedAt) : "不明"}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       )}
     </main>
   );

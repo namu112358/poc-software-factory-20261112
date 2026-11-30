@@ -3,6 +3,9 @@
 // 投稿・編集でログインが切れていたら（401）、本文を残したまま、ログインし直す案内を出す（#491）。
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { Alert } from "@ds/components/alert/alert";
+import { Button } from "@ds/components/button/button";
+import { Textarea } from "@ds/components/textarea/textarea";
 import { confirmAndDeleteComment, requestRestoreComment } from "@/lib/comment-delete";
 import { readFormFailure } from "@/lib/session-expired";
 import { SessionExpiredNotice } from "../../session-expired";
@@ -42,19 +45,17 @@ export function CommentForm({ taskId }: { taskId: number }) {
   }
 
   return (
-    <form aria-label="コメント" onSubmit={onSubmit}>
-      <p>
-        <textarea name="body" rows={3} cols={50} aria-label="コメントの本文" />
-      </p>
-      {error && <p role="alert">{error}</p>}
+    <form aria-label="コメント" onSubmit={onSubmit} className="mt-4 flex max-w-120 flex-col gap-2">
+      <Textarea name="body" rows={3} label="コメントの本文" />
+      {error && <Alert variant="err">{error}</Alert>}
       {expired && (
-        <p role="alert" data-testid="comment-session-expired">
+        <Alert variant="err" data-testid="comment-session-expired">
           <SessionExpiredNotice />
-        </p>
+        </Alert>
       )}
-      <button type="submit" disabled={pending}>
+      <Button type="submit" variant="primary" disabled={pending} className="self-start">
         投稿する
-      </button>
+      </Button>
     </form>
   );
 }
@@ -75,10 +76,15 @@ export function DeleteCommentButton({ taskId, commentId, body }: { taskId: numbe
 
   return (
     <>
-      <button type="button" onClick={onClick}>
+      <Button size="sm" variant="quiet" onClick={onClick}>
         削除
-      </button>
-      {error && <span role="alert"> {error}</span>}
+      </Button>
+      {error && (
+        <span role="alert" className="text-err">
+          {" "}
+          {error}
+        </span>
+      )}
     </>
   );
 }
@@ -119,36 +125,36 @@ export function EditCommentForm({ taskId, commentId, body }: { taskId: number; c
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)}>
+      <Button size="sm" variant="quiet" onClick={() => setOpen(true)}>
         編集
-      </button>
+      </Button>
     );
   }
 
   return (
-    <form aria-label="コメントの編集" onSubmit={onSubmit}>
-      <p>
-        <textarea name="body" rows={3} cols={50} aria-label="編集する本文" defaultValue={body} />
-      </p>
-      {error && <p role="alert">{error}</p>}
+    <form aria-label="コメントの編集" onSubmit={onSubmit} className="my-2 flex max-w-120 flex-col gap-2">
+      <Textarea name="body" rows={3} label="編集する本文" defaultValue={body} />
+      {error && <Alert variant="err">{error}</Alert>}
       {expired && (
-        <p role="alert" data-testid="comment-edit-session-expired">
+        <Alert variant="err" data-testid="comment-edit-session-expired">
           <SessionExpiredNotice />
-        </p>
+        </Alert>
       )}
-      <button type="submit" disabled={pending}>
-        保存する
-      </button>{" "}
-      <button
-        type="button"
-        onClick={() => {
-          setOpen(false);
-          setError(undefined);
-          setExpired(false);
-        }}
-      >
-        やめる
-      </button>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" variant="primary" size="sm" disabled={pending}>
+          保存する
+        </Button>
+        <Button
+          size="sm"
+          onClick={() => {
+            setOpen(false);
+            setError(undefined);
+            setExpired(false);
+          }}
+        >
+          やめる
+        </Button>
+      </div>
     </form>
   );
 }
@@ -169,10 +175,15 @@ export function RestoreCommentButton({ taskId, commentId }: { taskId: number; co
 
   return (
     <>
-      <button type="button" onClick={onClick} disabled={pending}>
+      <Button size="sm" onClick={onClick} disabled={pending}>
         元に戻す
-      </button>
-      {error && <span role="alert"> {error}</span>}
+      </Button>
+      {error && (
+        <span role="alert" className="text-err">
+          {" "}
+          {error}
+        </span>
+      )}
     </>
   );
 }
