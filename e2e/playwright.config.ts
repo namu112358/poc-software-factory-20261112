@@ -57,7 +57,9 @@ export default defineConfig({
     baseURL,
     // トレースには要求のヘッダーがそのまま残る。保護を通す値を送るとき（プレビュー）は、
     // 値がトレースのファイルに入らないよう、トレースを取らない。
-    trace: previewHeaders ? "off" : "retain-on-failure",
+    // E2E_PREVIEW_TRACE=1 を渡した実行だけは、プレビューでも落ちたときのトレースを残す
+    // （Checkly がトレースの中の値を伏せるかを確かめるための切り替え。ふだんは渡さない）。
+    trace: previewHeaders && process.env.E2E_PREVIEW_TRACE !== "1" ? "off" : "retain-on-failure",
     // 落ちたときだけ、画面の動画を残す（動画には要求のヘッダーは写らない）。
     video: "retain-on-failure",
     locale: "ja-JP",
