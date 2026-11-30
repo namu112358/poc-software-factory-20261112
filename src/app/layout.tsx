@@ -13,6 +13,7 @@ import {
 import { TOUCH_CSS } from "@/lib/touch-css";
 import { LoginNoticeBanner } from "./login-notice";
 import { getUserRole, USER_ROLE_LABELS } from "@/lib/users";
+import "./design-system.css";
 
 export const metadata = { title: `PoC ${APP_TITLE}` };
 
@@ -37,7 +38,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const loginNotice = user ? await getCurrentLoginNotice() : undefined;
   const role = user ? getUserRole(user.id) : undefined;
   return (
-    <html lang="ja">
+    // アプリには暗い表示が無いので、デザインシステムの部品も明るい表示に固定する（OS が暗い表示でも、部品だけが暗くならないように）。
+    <html lang="ja" data-theme="light">
       <body style={{ fontFamily: "system-ui, sans-serif", margin: 24 }}>
         <style>{TOUCH_CSS}</style>
         {user && (

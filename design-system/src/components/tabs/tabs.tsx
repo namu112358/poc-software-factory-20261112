@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Tabs as TabsPrimitive } from "@base-ui/react/tabs";
 
-import { cn } from "@/lib/utils";
+import { cn } from "../../lib/utils";
 
 /** Base UI は className に関数も受けるが、`cn` でまとめるため文字列だけにする。 */
 type WithStringClassName<P> = Omit<P, "className"> & { className?: string };

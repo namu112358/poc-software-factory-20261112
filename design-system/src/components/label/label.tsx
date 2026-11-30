@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import { cn } from "@/lib/utils";
+import { cn } from "../../lib/utils";
 
 type LabelProps = React.ComponentProps<"label"> & {
   /** true なら、見た目の「*」と、読み上げ用の「必須」を名前の後ろに付ける。 */

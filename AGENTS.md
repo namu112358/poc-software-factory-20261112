@@ -32,7 +32,7 @@ GitHub のイベントで起動する Claude Code の Routines（scheduled tasks
 1. データの取得・絞り込みは `src/lib/` の関数に置き、ページコンポーネントには表示の処理だけを書く。
 2. URL のクエリパラメータは、型ガード（例: `isTaskStatus`）で検証してから使う。不正な値は「指定なし」として扱う。
 3. 画面の文言は日本語にする。
-4. 新しい外部ライブラリは追加しない。
+4. 新しい外部ライブラリは追加しない。デザインシステムの部品を動かすための依存（`@base-ui/react`・`class-variance-authority`・`clsx`・`tailwind-merge`・`tailwindcss`・`@tailwindcss/postcss`。版は `design-system/package.json` と同じ）は例外。
 5. ロジックを追加・変更したら `tests/` に単体テストを追加する。
 6. 変更は依頼された範囲にとどめる。
 7. スキーマを変えるときは `src/lib/db/migrations.ts` の末尾に新しい番号のマイグレーションを追加する。既存のマイグレーションは書き換えない。
@@ -41,7 +41,9 @@ GitHub のイベントで起動する Claude Code の Routines（scheduled tasks
 
 ## design-system/
 
-Storybook で部品を作るデザインシステムの見本（本採用は未定）。React + Vite + Tailwind v4、部品は shadcn/ui の作り方（`cva`・`cn`・`data-slot`、振る舞いのある部品は Base UI の `@base-ui/react` を包む）。アプリとは別の npm プロジェクトで、アプリのコードからは使わない。手本の部品は `design-system/src/components/button/`。
+Storybook で部品を作るデザインシステムの見本（本採用は未定）。React + Vite + Tailwind v4、部品は shadcn/ui の作り方（`cva`・`cn`・`data-slot`、振る舞いのある部品は Base UI の `@base-ui/react` を包む）。アプリとは別の npm プロジェクト。手本の部品は `design-system/src/components/button/`。
+
+アプリの画面からは、`@ds/components/<名前>/<名前>` で部品を読んで使える（いまはログインの画面だけ）。アプリは Tailwind の初期化（preflight）を読まず、トークンとテーマ（`design-system/src/styles/tokens.css`・`theme.css`）と、部品に使われたクラスだけを `src/app/design-system.css` で生成する。そのため、部品に置き換えていない画面の見た目は変わらない。アプリは明るい表示だけ（`<html data-theme="light">`）。
 
 ### コマンド（`design-system/` で実行する）
 
@@ -55,7 +57,7 @@ Storybook で部品を作るデザインシステムの見本（本採用は未�
 
 上の「コーディング規約」はアプリのためのもの。`design-system/` では、次に置き換える。
 
-1. 色・余白・角丸・文字の大きさは、トークン（`design-system/src/styles/globals.css` の `@theme`）だけで書く。`#hex`・`rgb()`・任意の値（`-[...]`）・`style` 属性は書かない。足りないトークンがあれば、部品の中で作らずに Issue で人に聞く。
+1. 色・余白・角丸・文字の大きさは、トークン（`design-system/src/styles/theme.css` の `@theme`）だけで書く。`#hex`・`rgb()`・任意の値（`-[...]`）・`style` 属性は書かない。足りないトークンがあれば、部品の中で作らずに Issue で人に聞く。
    - 理由: トークンの外の値が 1 つ入ると、暗い表示やモックの変更に追いつかない部品になるため。
 2. 部品は `src/components/<名前>/` に、`<名前>.tsx`・`<名前>.stories.tsx`・`<名前>.mdx` の 3 つをそろえて置く。
 3. Stories は意味のある状態だけを置く（主な使い方・押せない・誤り・暗い表示 など、利用者や読み上げから見て違う状態）。色や大きさの組み合わせを総当たりにしない。
@@ -64,6 +66,10 @@ Storybook で部品を作るデザインシステムの見本（本採用は未�
 6. 画面の文言・例文は日本語の、架空の中立な文言にする。会社名・人名など実在しうる固有名詞は入れない（公開リポジトリのため）。
 7. 新しい外部ライブラリは追加しない（アプリの規約 4 の読み替え）。土台で入れた依存（`design-system/package.json`）の範囲で作る。足す必要があれば、`status:blocked-question` を付けて Issue で人に聞く。
 8. 見た目の正は、試作のモックを写したトークンと対応表（`design-system/docs/tokens.md`）。
+9. 部品の中のファイルどうしは相対パス（`../../lib/utils` など）で読む。`@/` は使わない。
+   - 理由: アプリから部品を読むと、`@/` はアプリの `src/` を指してしまうため。
+10. React の Context や状態を使う部品は、先頭に `"use client";` を書く。
+    - 理由: アプリ（Next.js）のサーバーの画面から読むと、`createContext` などが使えずにビルドが落ちるため。
 
 <!-- 共通規約ここから: 正本は skills-poc-20261109 の templates/agents/AGENTS.md。このブロックは直接編集せず、正本を直してから写す。 -->
 ## 規約
