@@ -73,6 +73,7 @@ jobs:
       # 知らせの中身は、そのままコマンドに埋めず、環境変数で受ける。
       PREVIEW_URL: ${{ github.event.client_payload.url }}
       PREVIEW_SHA: ${{ github.event.client_payload.git.sha }}
+      HAS_CHECKLY_KEY: ${{ secrets.CHECKLY_API_KEY != '' && secrets.CHECKLY_ACCOUNT_ID != '' }}
     steps:
       # Checkly の実行の回数（無料の枠は月 1,000 回）を使うので、回す PR を絞る。
       # draft でなく、このリポジトリのブランチからの PR で、画面か e2e/ を変えたものだけ。
@@ -80,6 +81,8 @@ jobs:
         id: gate
         run: |
           set -euo pipefail
+          # Secrets が入るまでは、落とさずに飛ばす（入れ忘れに気づけるよう、警告は出す）。
+          if [ "$HAS_CHECKLY_KEY" != "true" ]; then echo "::warning::Secrets の CHECKLY_API_KEY・CHECKLY_ACCOUNT_ID が無いので、プレビューへの実行を飛ばした"; echo "run=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           if ! printf '%s' "$PREVIEW_SHA" | grep -Eq '^[0-9a-f]{40}$'; then echo "コミットの形でない"; echo "run=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           # このプロジェクトのプレビューの形（e2e/playwright.config.ts と同じ 2 つ）だけを通す。
           own='^(https://)?(poc-software-factory-20261112-[a-z0-9]{9}(-namu112358-7723s-projects)?|poc-software-factory-20261-git-[a-z0-9-]+-namu112358-7723s-projects)\.vercel\.app/?$'
@@ -158,4 +161,7 @@ jobs:
         env:
           CHECKLY_API_KEY: ${{ secrets.CHECKLY_API_KEY }}
           CHECKLY_ACCOUNT_ID: ${{ secrets.CHECKLY_ACCOUNT_ID }}
-        run: npx checkly deploy --force
+        run: |
+          # Secrets が入るまでは、落とさずに飛ばす（入れ忘れに気づけるよう、警告は出す）。
+          if [ -z "$CHECKLY_API_KEY" ] || [ -z "$CHECKLY_ACCOUNT_ID" ]; then echo "::warning::Secrets の CHECKLY_API_KEY・CHECKLY_ACCOUNT_ID が無いので、本番の監視の更新を飛ばした"; exit 0; fi
+          npx checkly deploy --force

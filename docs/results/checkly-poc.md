@@ -229,7 +229,7 @@ Checkly が勧める形（同じテストを、PR のプレビューと本番の
 
 ## GitHub Actions のワークフロー
 
-`.github/workflows/e2e.yml` に入れた（リポジトリの持ち主の承認を得た）。`e2e-local` は PR #589 で通った。**`e2e-preview` と `e2e-monitoring` は、まだ 1 度も動かしていない。** リポジトリの Secrets に `CHECKLY_API_KEY` と `CHECKLY_ACCOUNT_ID` を入れる必要がある（入れるまで、`e2e-preview` と `e2e-monitoring` は失敗する）。
+`.github/workflows/e2e.yml` に入れた（リポジトリの持ち主の承認を得た）。`e2e-local` は PR #589 で通った。**`e2e-preview` と `e2e-monitoring` は、まだ 1 度も動かしていない。** リポジトリの Secrets に `CHECKLY_API_KEY` と `CHECKLY_ACCOUNT_ID` を入れる必要がある（入れるまで、`e2e-preview` と `e2e-monitoring` は、警告を出して何もせずに終わる）。
 
 | ジョブ | いつ | 何をするか |
 |---|---|---|
