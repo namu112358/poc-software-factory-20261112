@@ -34,7 +34,7 @@ const TASK_LIST_CSS = `@media (max-width:599px){
 .task-list thead tr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .task-list tbody tr{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;padding:6px 0 6px 32px;border-bottom:1px solid var(--border)}
 .task-list td{display:block;padding:0}
-.task-list td.c-select{flex:0 0 20px;margin-left:-32px;margin-right:-12px;align-self:center;line-height:0}
+.task-list td.c-select{flex:0 0 16px;margin-left:-28px;margin-right:-4px;align-self:center;line-height:0}
 .task-list td.c-select [data-slot=checkbox]{display:flex}
 .task-list td.c-title{flex:1 1 calc(100% - 44px);min-width:0;overflow-wrap:anywhere}
 .task-list td.c-tags{flex:1 0 100%}

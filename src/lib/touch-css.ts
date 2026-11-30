@@ -5,13 +5,13 @@ export const NARROW_MAX_WIDTH = 599;
 export const TOUCH_TARGET_PX = 44;
 
 /**
- * 狭い画面で、ボタン・リンク・入力欄・select・チェックボックスを指で押しやすくする CSS。
+ * 狭い画面で、リンクを指で押しやすくする CSS。
+ * ボタン・入力欄・選択欄・チェックボックスは、デザインシステムの部品が自分で 44px 以上・文字 16px にする
+ * （design-system/ の各部品の「狭い画面」の Story で確かめている）。ここでは部品でないリンクだけを広げる。
  * リンクは、ナビ・表・リストの中と、段落にそれだけで置かれたもの・フォームの直下のものを広げる（文中のリンクは対象外）。
  * 広い画面には効かない。フォーカスの枠は変えない。
  */
 export const TOUCH_CSS = `@media (max-width:${NARROW_MAX_WIDTH}px){` +
-  `button,input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px;min-height:${TOUCH_TARGET_PX}px;min-width:${TOUCH_TARGET_PX}px;max-width:100%;box-sizing:border-box}` +
-  `input[type=checkbox],input[type=radio]{width:${TOUCH_TARGET_PX}px;height:${TOUCH_TARGET_PX}px;margin:0}` +
   `nav a,td a,th a,li a,p>a:only-child,form>a{display:inline-flex;align-items:center;min-height:${TOUCH_TARGET_PX}px;min-width:${TOUCH_TARGET_PX}px}` +
   `header{gap:12px 12px!important}` +
   `}`;

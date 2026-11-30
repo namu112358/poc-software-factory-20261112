@@ -38,6 +38,8 @@ function Input({ className, label, description, error, id, required, disabled, t
         aria-describedby={describedBy}
         className={cn(
           "min-h-9 w-full rounded-md border border-border-strong bg-bg px-2.5 py-1.5 text-base text-fg",
+          // 狭い画面（指で押す）では 44px 以上・文字 16px（16px 未満だと、iPhone で入力のたびに画面が拡大される）。
+          "max-sm:min-h-11 max-sm:text-lg",
           "focus-visible:border-brand focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-brand",
           "aria-invalid:border-err",
           "disabled:cursor-not-allowed disabled:opacity-50",
