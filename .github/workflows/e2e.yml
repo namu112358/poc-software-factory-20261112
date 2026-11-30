@@ -1,0 +1,167 @@
+name: e2e
+
+# 受入条件を Gherkin で書いたブラウザのテスト（e2e/）を動かす。結果と考え方は docs/results/checkly-poc.md の「第 2 回」。
+#
+# - e2e-local:   PR ごと。PR のコードで、CI の中で起動したアプリに、すべてのシナリオを当てる。秘密の値は使わない。
+# - e2e-preview: Vercel のプレビューができたとき。main のシナリオを、Checkly の上で、そのプレビューに当てる。
+# - monitoring:  main の e2e/ が変わったとき。本番の定期の監視（Checkly）を、同じシナリオに合わせる。
+#
+# 秘密の値（Checkly の API キー）を使うジョブは、main のコードだけを動かす。PR のコードに秘密の値を渡さないため。
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths:
+      - "e2e/**"
+      - ".github/workflows/e2e.yml"
+  # Vercel が、デプロイの成功を知らせる（https://vercel.com/docs/git/vercel-for-github）。
+  # このファイルが main にあるときだけ届く。
+  repository_dispatch:
+    types:
+      - "vercel.deployment.success"
+
+permissions:
+  contents: read
+
+jobs:
+  e2e-local:
+    name: e2e-local
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            e2e/package-lock.json
+      - run: npm ci
+      - run: npm --prefix e2e ci
+      - name: ブラウザを入れる
+        working-directory: e2e
+        run: npx playwright install --with-deps chromium
+      - run: npm run build
+      # ビルドしたアプリを起動し、書き込みのシナリオを含むすべてを当てる（再試行なし）。
+      - run: npm --prefix e2e test
+      - name: 落ちたときの動画とトレースを残す
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-test-results
+          path: e2e/test-results
+          retention-days: 7
+
+  e2e-preview:
+    name: e2e-preview
+    # プレビューだけ。本番は Checkly の定期の実行が見る。
+    if: github.event_name == 'repository_dispatch' && github.event.client_payload.environment == 'preview'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: write
+    concurrency:
+      group: e2e-preview-${{ github.event.client_payload.git.sha }}
+      cancel-in-progress: true
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # 知らせの中身は、そのままコマンドに埋めず、環境変数で受ける。
+      PREVIEW_URL: ${{ github.event.client_payload.url }}
+      PREVIEW_SHA: ${{ github.event.client_payload.git.sha }}
+      HAS_CHECKLY_KEY: ${{ secrets.CHECKLY_API_KEY != '' && secrets.CHECKLY_ACCOUNT_ID != '' }}
+    steps:
+      # Checkly の実行の回数（無料の枠は月 1,000 回）を使うので、回す PR を絞る。
+      # draft でなく、このリポジトリのブランチからの PR で、画面か e2e/ を変えたものだけ。
+      - name: 回すかどうかを決める
+        id: gate
+        run: |
+          set -euo pipefail
+          # Secrets が入るまでは、落とさずに飛ばす（入れ忘れに気づけるよう、警告は出す）。
+          if [ "$HAS_CHECKLY_KEY" != "true" ]; then echo "::warning::Secrets の CHECKLY_API_KEY・CHECKLY_ACCOUNT_ID が無いので、プレビューへの実行を飛ばした"; echo "run=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if ! printf '%s' "$PREVIEW_SHA" | grep -Eq '^[0-9a-f]{40}$'; then echo "コミットの形でない"; echo "run=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # このプロジェクトのプレビューの形（e2e/playwright.config.ts と同じ 2 つ）だけを通す。
+          own='^(https://)?(poc-software-factory-20261112-[a-z0-9]{9}(-namu112358-7723s-projects)?|poc-software-factory-20261-git-[a-z0-9-]+-namu112358-7723s-projects)\.vercel\.app/?$'
+          if ! printf '%s' "$PREVIEW_URL" | grep -Eq "$own"; then echo "このプロジェクトのプレビューの URL の形でない"; echo "run=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/commits/$PREVIEW_SHA/pulls" --jq '[.[] | select(.state == "open")][0] // empty')
+          if [ -z "$pr" ]; then echo "開いている PR が無い"; echo "run=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          number=$(printf '%s' "$pr" | jq -r '.number')
+          if [ "$(printf '%s' "$pr" | jq -r '.draft')" = "true" ]; then echo "PR #$number は draft"; echo "run=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$(printf '%s' "$pr" | jq -r '.head.repo.full_name')" != "$GITHUB_REPOSITORY" ]; then echo "PR #$number は fork から"; echo "run=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          touched=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$number/files?per_page=100" --paginate --jq '.[].filename' | grep -Ec '^(src/|e2e/|design-system/src/)' || true)
+          if [ "$touched" = "0" ]; then echo "PR #$number は画面も e2e/ も変えていない"; echo "run=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "PR #$number に当てる"
+          echo "run=true" >> "$GITHUB_OUTPUT"
+
+      - name: PR のコミットに「実行中」を付ける
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$PREVIEW_SHA" -f state=pending -f context=e2e-preview -f description="プレビューにシナリオを当てている" -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+
+      # ここから下は秘密の値を使う。main のコードだけを取り出す（PR のコードは取り出さない）。
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.run == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.run == 'true'
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - run: npm --prefix e2e ci
+        if: steps.gate.outputs.run == 'true'
+
+      - name: Checkly の上で、プレビューにシナリオを当てる
+        if: steps.gate.outputs.run == 'true'
+        working-directory: e2e
+        env:
+          CHECKLY_API_KEY: ${{ secrets.CHECKLY_API_KEY }}
+          CHECKLY_ACCOUNT_ID: ${{ secrets.CHECKLY_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          url="${PREVIEW_URL%/}"
+          case "$url" in https://*) ;; *) url="https://$url" ;; esac
+          npx checkly test --record --reporter=github --test-session-name "PR のプレビュー（$PREVIEW_SHA）" -e ENVIRONMENT_URL="$url"
+
+      - name: 結果をまとめに出す
+        if: always() && steps.gate.outputs.run == 'true'
+        working-directory: e2e
+        run: |
+          if [ -f checkly-github-report.md ]; then cat checkly-github-report.md >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: PR のコミットに結果を付ける
+        if: always() && steps.gate.outputs.run == 'true'
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          if [ "$JOB_STATUS" = "success" ]; then state=success; description="プレビューでシナリオが通った"; else state=failure; description="プレビューでシナリオが落ちた（または動かせなかった）"; fi
+          gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$PREVIEW_SHA" -f state="$state" -f context=e2e-preview -f description="$description" -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+
+  monitoring:
+    name: e2e-monitoring
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: e2e-monitoring
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - run: npm --prefix e2e ci
+      - name: 本番の監視を、main のシナリオに合わせる
+        working-directory: e2e
+        env:
+          CHECKLY_API_KEY: ${{ secrets.CHECKLY_API_KEY }}
+          CHECKLY_ACCOUNT_ID: ${{ secrets.CHECKLY_ACCOUNT_ID }}
+        run: |
+          # Secrets が入るまでは、落とさずに飛ばす（入れ忘れに気づけるよう、警告は出す）。
+          if [ -z "$CHECKLY_API_KEY" ] || [ -z "$CHECKLY_ACCOUNT_ID" ]; then echo "::warning::Secrets の CHECKLY_API_KEY・CHECKLY_ACCOUNT_ID が無いので、本番の監視の更新を飛ばした"; exit 0; fi
+          npx checkly deploy --force

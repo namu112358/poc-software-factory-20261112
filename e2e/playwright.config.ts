@@ -1,0 +1,75 @@
+import { defineConfig } from "@playwright/test";
+import { createChecklyReporter } from "@checkly/playwright-reporter";
+import { defineBddConfig } from "playwright-bdd";
+
+// 当てる先。Vercel のデプロイから Checkly が動かすときは ENVIRONMENT_URL（プレビューか本番の URL）が入る。
+// 無ければ、手元か CI で起動したアプリ（http://localhost:3000）に当てる。
+// Checkly の上で動くとき（CHECKLY=1）に当てる先が無ければ、本番に当てる（定期の実行）。
+const PRODUCTION_URL = "https://poc-software-factory-20261112.vercel.app";
+const remoteUrl = process.env.ENVIRONMENT_URL ?? process.env.BASE_URL ?? (process.env.CHECKLY ? PRODUCTION_URL : undefined);
+const baseURL = (remoteUrl ?? "http://localhost:3000").replace(/\/$/, "");
+
+// プレビューは Vercel の保護の内側にあるので、Protection Bypass for Automation の値（Checkly の秘密の環境変数）を
+// ヘッダーで送る。x-vercel-skip-toolbar は、プレビューに差し込まれる Vercel のツールバーを止める
+// （ツールバーの通信が失敗として数えられるのと、値をツールバーのホストへ送らないため）。
+// 値を送るのは、このプロジェクトの Vercel のプレビューのホストにだけ。当てる先は実行のときに外から渡せるので、
+// ほかのホストを渡されても値を送らないようにする。Vercel のプロジェクト名はだれでも取れるので、
+// Vercel が付ける 2 つの形だけを通す。
+//   - デプロイごとの URL: poc-software-factory-20261112-<9 文字>.vercel.app
+//     （名前が長いので、Vercel がチームの名前を落とした短い形になる。チームの名前を必須にはできない）
+//   - ブランチの URL:     poc-software-factory-20261-git-<…>-namu112358-7723s-projects.vercel.app
+// ふだんは、URL は Vercel が決める（.github/workflows/e2e.yml が、Vercel の知らせから受け取る）。
+// 残る弱み: 同じ形の名前を Vercel で取られた場合までは防げない。
+//          extraHTTPHeaders は、ページが出すすべての要求（ほかのホストへの要求も）に付く。
+const bypass = process.env.VERCEL_BYPASS_POC_SOFTWARE_FACTORY;
+const OWN_PREVIEW_HOSTS = [
+  /^poc-software-factory-20261112-[a-z0-9]{9}(-namu112358-7723s-projects)?\.vercel\.app$/,
+  /^poc-software-factory-20261-git-[a-z0-9-]+-namu112358-7723s-projects\.vercel\.app$/,
+];
+const previewHost = new URL(baseURL).hostname;
+const isOwnPreview = remoteUrl !== undefined && baseURL.startsWith("https://") && OWN_PREVIEW_HOSTS.some((pattern) => pattern.test(previewHost));
+const previewHeaders =
+  isOwnPreview && remoteUrl !== PRODUCTION_URL && bypass
+    ? { "x-vercel-protection-bypass": bypass, "x-vercel-skip-toolbar": "1" }
+    : undefined;
+
+// 公開先（Vercel）は DB がサーバーごとに別なので、書き込みのシナリオ（@write）は動かさない。
+// 手元と CI は DB が 1 つなので、すべて動かす。
+const testDir = defineBddConfig({
+  features: "features/**/*.feature",
+  steps: "steps/**/*.ts",
+  language: "ja",
+  tags: remoteUrl ? "not @write" : undefined,
+});
+
+export default defineConfig({
+  testDir,
+  // 不安定なテストを隠さないため、再試行はしない（AGENTS.md の規約）。
+  retries: 0,
+  // 書き込みのシナリオが同じ DB を触るので、1 つずつ動かす。
+  workers: 1,
+  // CHECKLY_REPORT=1 のときだけ、手元や CI の実行の結果を Checkly のテストセッションへ送る
+  // （CHECKLY_API_KEY と CHECKLY_ACCOUNT_ID が要る）。保護を通す値は、送る前に伏せる。
+  reporter: process.env.CHECKLY_REPORT
+    ? [["list"], createChecklyReporter({ sessionName: "e2e（手元・CI の実行）", scrubbing: { envVars: ["VERCEL_BYPASS_POC_SOFTWARE_FACTORY"] } })]
+    : [["list"]],
+  use: {
+    baseURL,
+    // トレースには要求のヘッダーがそのまま残る。保護を通す値を送るとき（プレビュー）は、
+    // 値がトレースのファイルに入らないよう、トレースを取らない。
+    trace: previewHeaders ? "off" : "retain-on-failure",
+    // 落ちたときだけ、画面の動画を残す（動画には要求のヘッダーは写らない）。
+    video: "retain-on-failure",
+    locale: "ja-JP",
+    extraHTTPHeaders: previewHeaders,
+  },
+  // 手元と CI では、ビルド済みのアプリを起動して当てる（先にリポジトリの直下で npm run build）。
+  webServer: remoteUrl
+    ? undefined
+    : {
+        command: "npm --prefix .. start",
+        url: `${baseURL}/login`,
+        reuseExistingServer: true,
+        timeout: 60_000,
+      },
+});

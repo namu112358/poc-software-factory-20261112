@@ -13,6 +13,7 @@ GitHub のイベントで起動する Claude Code の Routines（scheduled tasks
 | Routine として動く（実装・レビュー・修正・巡回） | [.claude/routines/README.md](.claude/routines/README.md) と、各役の手順書 |
 | アプリの構成（DB・ログイン・初期ユーザー）を知る | [docs/architecture.md](docs/architecture.md) |
 | デザインシステム（`design-system/`）の部品を作る・直す | 下の「design-system/」の節と [design-system/README.md](design-system/README.md) |
+| 受入条件のシナリオ（`e2e/`）を書く・動かす | 下の「e2e/」の節と [e2e/README.md](e2e/README.md) |
 
 タスク管理アプリ。Next.js（App Router）+ TypeScript + SQLite（Node 標準の `node:sqlite`）。
 
@@ -70,6 +71,27 @@ Storybook で部品を作るデザインシステムの見本（本採用は未�
    - 理由: アプリから部品を読むと、`@/` はアプリの `src/` を指してしまうため。
 10. React の Context や状態を使う部品は、先頭に `"use client";` を書く。
     - 理由: アプリ（Next.js）のサーバーの画面から読むと、`createContext` などが使えずにビルドが落ちるため。
+
+## e2e/
+
+受入条件を Gherkin（日本語）で書いた、ブラウザのテスト（試している段階。本採用は未定）。Playwright + playwright-bdd。アプリとは別の npm プロジェクトで、外部ライブラリはここにだけ入れる（アプリの規約 4 は、アプリの `package.json` についてのもの）。PR ごとに CI が動かし、同じシナリオのうち読み取りだけのものを、Checkly が PR のプレビューと本番に当てる（`.github/workflows/e2e.yml`）。
+
+### コマンド（リポジトリの直下で実行する）
+
+- `npm --prefix e2e ci` — 依存を入れる
+- `npm --prefix e2e run typecheck` — 型チェック
+- `npm --prefix e2e test` — すべてのシナリオを、起動したアプリに当てる（先に `npm run build`）
+
+### 規約
+
+1. シナリオ（`e2e/features/*.feature`）は、使う人から見た振る舞いで書く。Issue の受入条件から書いたものは、機能の名前に Issue の番号を入れる。
+2. 書き込みをするシナリオには `@write` を付ける。
+   - 理由: 公開先（Vercel）は DB がサーバーごとに別で、作ったものを別の画面で読む流れは、アプリが正しくても落ちるため。`@write` は公開先では動かさない。
+3. 確かめ（`expect`）には、受入条件の文で読める日本語の説明を付ける。手順の前提は、その手順の中で確かめる。
+   - 理由: 説明が無いと、落ちた理由が探し方の式で出る。前提を確かめないと、後の手順が遠い理由で落ちる（わざと壊した PR で、11 件すべてが「ヘッダーにリンクがある」で落ちた）。
+4. 画面を変える PR で、欄の名前（ラベル）・見出し・`data-testid` を変えたときは、`e2e/` のシナリオと手順も同じ PR で合わせる。
+   - 理由: 手順は欄を名前で探す。見た目だけを変えるつもりの変更でも、名前の付け方が変わると落ちる。
+5. Checkly の API キーなどの秘密の値を使う CI のジョブは、main のコードだけを動かす。PR のコードに秘密の値を渡す形に変えない。
 
 <!-- 共通規約ここから: 正本は skills-poc-20261109 の templates/agents/AGENTS.md。このブロックは直接編集せず、正本を直してから写す。 -->
 ## 規約

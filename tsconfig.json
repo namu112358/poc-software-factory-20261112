@@ -41,6 +41,7 @@
   ],
   "exclude": [
     "node_modules",
-    "design-system"
+    "design-system",
+    "e2e"
   ]
 }
