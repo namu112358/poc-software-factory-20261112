@@ -132,6 +132,27 @@ export const Disabled: Story = {
   },
 };
 
+/**
+ * 狭い画面（スマートフォン）。箱の見た目は 16px のまま、押せる範囲が 44px 角に広がる
+ * （箱の外側 10px の所を押しても、箱に当たる）。
+ */
+export const Narrow: Story = {
+  name: "狭い画面",
+  globals: { viewport: { value: "mobile1" } },
+  play: async ({ canvas }) => {
+    const box = canvas.getByRole("checkbox", { name: "通知を受け取る" });
+    const rect = box.getBoundingClientRect();
+    await expect(rect.width).toBeLessThan(20);
+    const y = rect.top + rect.height / 2;
+    await expect(document.elementFromPoint(rect.left - 10, y)).toBe(box);
+    await expect(document.elementFromPoint(rect.left + rect.width / 2, rect.top - 10)).toBe(box);
+    // 押せる範囲（::after）は 44px 角以上。
+    const after = getComputedStyle(box, "::after");
+    await expect(parseFloat(after.width)).toBeGreaterThanOrEqual(44);
+    await expect(parseFloat(after.height)).toBeGreaterThanOrEqual(44);
+  },
+};
+
 /** 暗い表示。オンの状態で、文字と背景のコントラストを axe で確かめる。 */
 export const Dark: Story = {
   name: "暗い表示",

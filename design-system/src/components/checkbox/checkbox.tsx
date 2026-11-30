@@ -43,7 +43,10 @@ function Checkbox({ className, checked, defaultChecked = false, onCheckedChange,
         if (!isControlled && !details.isCanceled) setUncontrolled(next);
       }}
       className={cn(
-        "peer inline-flex size-4 shrink-0 cursor-pointer touch-manipulation items-center justify-center border border-border-strong bg-bg text-brand-fg",
+        "peer relative inline-flex size-4 shrink-0 cursor-pointer touch-manipulation items-center justify-center border border-border-strong bg-bg text-brand-fg",
+        // 狭い画面（指で押す）では、見た目は 16px のまま、押せる範囲だけを 44px 以上に広げる
+        // （枠の内側から上下左右に 16px。内側 14px + 16px × 2 = 46px 角）。
+        "max-sm:after:absolute max-sm:after:-inset-4",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
         "data-checked:border-brand data-checked:bg-brand",
         "data-indeterminate:border-brand data-indeterminate:bg-brand",

@@ -20,6 +20,7 @@ import { ExtensionRequestForm } from "./extension-form";
 import { RemoveTagButton, TagForm } from "./tags";
 import { Badge } from "@ds/components/badge/badge";
 import { DescriptionDetails, DescriptionItem, DescriptionList, DescriptionTerm } from "@ds/components/description-list/description-list";
+import { Feed, FeedActions, FeedAuthor, FeedBody, FeedItem, FeedMeta } from "@ds/components/feed/feed";
 
 export async function generateMetadata({ params }: Props) {
   const user = await getCurrentUser();
@@ -143,13 +144,13 @@ export default async function TaskDetailPage({ params }: Props) {
           )
         )}
         {extensionResults.length > 0 && (
-          <ul>
+          <Feed aria-label="延長の申請の結果" className="mt-4 max-w-160">
             {extensionResults.map((e) => (
-              <li key={e.id} data-testid="extension-result">
-                {extensionResultLabel(e)}
-              </li>
+              <FeedItem key={e.id} data-testid="extension-result">
+                <FeedBody>{extensionResultLabel(e)}</FeedBody>
+              </FeedItem>
             ))}
-          </ul>
+          </Feed>
         )}
       </section>
       <section>
@@ -157,13 +158,13 @@ export default async function TaskDetailPage({ params }: Props) {
         {assigneeChanges.length === 0 ? (
           <p>変更はありません</p>
         ) : (
-          <ul>
+          <Feed as="ol" aria-label="担当者の履歴" className="max-w-160">
             {assigneeChanges.map((c) => (
-              <li key={c.id} data-testid="assignee-change">
-                {formatAssigneeChange(c)}
-              </li>
+              <FeedItem key={c.id} data-testid="assignee-change">
+                <FeedBody>{formatAssigneeChange(c)}</FeedBody>
+              </FeedItem>
             ))}
-          </ul>
+          </Feed>
         )}
       </section>
       <section>
@@ -186,14 +187,14 @@ export default async function TaskDetailPage({ params }: Props) {
         {comments.length === 0 ? (
           <p>コメントはまだありません。</p>
         ) : (
-          <ul>
+          <Feed aria-label="コメント" className="mb-4 max-w-160">
             {comments.map((c) => (
-              <li key={c.id} data-testid="comment">
-                <p>
-                  <strong>{c.authorName}</strong> <time dateTime={c.createdAt}>{formatJstDateTime(c.createdAt)}</time>
+              <FeedItem key={c.id} data-testid="comment">
+                <FeedMeta>
+                  <FeedAuthor>{c.authorName}</FeedAuthor> <time dateTime={c.createdAt}>{formatJstDateTime(c.createdAt)}</time>
                   {commentEditedLabel(c)}
-                </p>
-                <p className="whitespace-pre-wrap">
+                </FeedMeta>
+                <FeedBody>
                   {splitCommentBody(c.body).map((part, i) =>
                     part.type === "link" ? (
                       <a key={i} href={part.url} target="_blank" rel="noopener noreferrer">
@@ -203,48 +204,53 @@ export default async function TaskDetailPage({ params }: Props) {
                       part.text
                     ),
                   )}
-                </p>
+                </FeedBody>
                 {(commentRevisions.get(c.id)?.length ?? 0) > 0 && (
-                  <details data-testid="comment-revisions">
-                    <summary>編集の前の本文（{commentRevisions.get(c.id)!.length} 件）</summary>
-                    <ol>
+                  <details data-testid="comment-revisions" className="text-sm">
+                    <summary className="cursor-pointer text-muted">編集の前の本文（{commentRevisions.get(c.id)!.length} 件）</summary>
+                    <Feed as="ol" aria-label="編集の前の本文" className="mt-2 ml-4">
                       {commentRevisions.get(c.id)!.map((r, i) => (
-                        <li key={i} data-testid="comment-revision">
-                          <time dateTime={r.editedAt}>{formatJstDateTime(r.editedAt)}</time> に編集する前
-                          <p className="whitespace-pre-wrap">{r.body}</p>
-                        </li>
+                        <FeedItem key={i} data-testid="comment-revision">
+                          <FeedMeta>
+                            <span>
+                              <time dateTime={r.editedAt}>{formatJstDateTime(r.editedAt)}</time> に編集する前
+                            </span>
+                          </FeedMeta>
+                          <FeedBody>{r.body}</FeedBody>
+                        </FeedItem>
                       ))}
-                    </ol>
+                    </Feed>
                   </details>
                 )}
                 {c.author === user.id && (
-                  <>
-                    <EditCommentForm taskId={task.id} commentId={c.id} body={c.body} />{" "}
+                  <FeedActions>
+                    <EditCommentForm taskId={task.id} commentId={c.id} body={c.body} />
                     <DeleteCommentButton taskId={task.id} commentId={c.id} body={c.body} />
-                  </>
+                  </FeedActions>
                 )}
-              </li>
+              </FeedItem>
             ))}
-          </ul>
+          </Feed>
         )}
         <CommentForm taskId={task.id} />
         {deletedComments.length > 0 && (
           <section aria-labelledby="deleted-comments-heading">
             <h3 id="deleted-comments-heading">削除したコメント</h3>
             <p>削除してから {RESTORE_DAYS} 日のあいだは、書いた本人が元に戻せます。</p>
-            <ul>
+            <Feed aria-label="削除したコメント" className="max-w-160">
               {deletedComments.map((c) => (
-                <li key={c.id} data-testid="deleted-comment">
-                  「{commentPreview(c.body)}」 — {c.authorName}、<time dateTime={c.deletedAt}>{formatJstDateTime(c.deletedAt)}</time> に削除
+                <FeedItem key={c.id} data-testid="deleted-comment">
+                  <FeedBody>
+                    「{commentPreview(c.body)}」 — {c.authorName}、<time dateTime={c.deletedAt}>{formatJstDateTime(c.deletedAt)}</time> に削除
+                  </FeedBody>
                   {c.author === user.id && (
-                    <>
-                      {" "}
+                    <FeedActions>
                       <RestoreCommentButton taskId={task.id} commentId={c.id} />
-                    </>
+                    </FeedActions>
                   )}
-                </li>
+                </FeedItem>
               ))}
-            </ul>
+            </Feed>
           </section>
         )}
       </section>

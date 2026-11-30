@@ -30,8 +30,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const loginNotice = user ? await getCurrentLoginNotice() : undefined;
   const role = user ? getUserRole(user.id) : undefined;
   return (
-    // アプリには暗い表示が無いので、デザインシステムの部品も明るい表示に固定する（OS が暗い表示でも、部品だけが暗くならないように）。
-    <html lang="ja" data-theme="light">
+    // 明るい表示と暗い表示は、OS の設定に合わせて切り替わる（デザインシステムのトークン。src/app/design-system.css で画面の地と文字にも当てる）。
+    <html lang="ja">
       <body style={{ fontFamily: "system-ui, sans-serif", margin: 24 }}>
         <style>{TOUCH_CSS}</style>
         {user && (
