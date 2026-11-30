@@ -5,7 +5,7 @@ import * as CheckboxStories from "./checkbox.stories";
 
 # Checkbox
 
-オンとオフを選ぶ箱。名前は Label で付け、名前を押しても切り替わるようにする。
+オンとオフを選ぶ箱。名前と組にするときは `CheckboxField`（`label` を渡す）を使う。箱と名前が `id` で結び付き、名前を押しても切り替わる。表の行の選択など、名前を見せない所では `Checkbox` に `aria-label` を付けて使う。
 
 <Canvas of={CheckboxStories.Off} />
 <Controls of={CheckboxStories.Off} />
@@ -20,12 +20,14 @@ import * as CheckboxStories from "./checkbox.stories";
 
 - 1 つだけ選ぶ選択肢には使わない。Radio を使う。
 - 押した瞬間に反映する設定には使わない。Switch を使う。
-- 名前を付けずに置かない。Label を `htmlFor` と箱の `id` で結び付ける（`useId` で作ると、同じ画面に並べても重ならない）。
+- 名前を付けずに置かない。`CheckboxField` の `label` で付けるか、名前を見せない所では `Checkbox` に `aria-label` を付ける。
 
 ## 書き方の決まり
 
 - 名前は、オンのときに何が起こるかが分かる短い言葉にする（「通知を受け取る」）。
 - 押せないときは `disabled` を箱に付け、Label にも `disabled` を付けて名前を薄くする。
+- フォームで送るときは `name` と `value` を渡す。オンのときだけ `value` が送られる（ブラウザ標準のチェックボックスと同じ。送るのは部品の中の隠れた入力欄）。
+- 状態を画面で持つときは `checked` と `onCheckedChange` を使う（ブラウザ標準の `onChange` は無い）。
 
 ## すべての状態
 

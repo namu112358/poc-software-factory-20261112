@@ -19,6 +19,7 @@ import { canRequestExtension, extensionResultLabel, findPendingExtension, pendin
 import { ExtensionRequestForm } from "./extension-form";
 import { RemoveTagButton, TagForm } from "./tags";
 import { Badge } from "@ds/components/badge/badge";
+import { DescriptionDetails, DescriptionItem, DescriptionList, DescriptionTerm } from "@ds/components/description-list/description-list";
 
 export async function generateMetadata({ params }: Props) {
   const user = await getCurrentUser();
@@ -65,15 +66,22 @@ export default async function TaskDetailPage({ params }: Props) {
           </>
         )}
       </h1>
-      <dl>
-        <dt>ステータス</dt>
-        <dd data-testid="task-status">{STATUS_LABELS[task.status]}</dd>
-        <dt>担当者</dt>
-        <dd data-testid="task-assignee">{assignee?.name ?? task.assignee}</dd>
-        <dt>優先度</dt>
-        <dd data-testid="task-priority">{PRIORITY_LABELS[task.priority]}</dd>
-        <dt>期限</dt>
-        <dd data-testid="task-due-date">
+      <DescriptionList className="my-4 max-w-160">
+        <DescriptionItem>
+          <DescriptionTerm>ステータス</DescriptionTerm>
+          <DescriptionDetails data-testid="task-status">{STATUS_LABELS[task.status]}</DescriptionDetails>
+        </DescriptionItem>
+        <DescriptionItem>
+          <DescriptionTerm>担当者</DescriptionTerm>
+          <DescriptionDetails data-testid="task-assignee">{assignee?.name ?? task.assignee}</DescriptionDetails>
+        </DescriptionItem>
+        <DescriptionItem>
+          <DescriptionTerm>優先度</DescriptionTerm>
+          <DescriptionDetails data-testid="task-priority">{PRIORITY_LABELS[task.priority]}</DescriptionDetails>
+        </DescriptionItem>
+        <DescriptionItem>
+          <DescriptionTerm>期限</DescriptionTerm>
+          <DescriptionDetails data-testid="task-due-date" className="tabular-nums">
           {task.dueDate}
           {isOverdue(task, todayInJapan()) && (
             <>
@@ -91,16 +99,25 @@ export default async function TaskDetailPage({ params }: Props) {
               </Badge>
             </>
           )}
-        </dd>
-        <dt>見積もり時間</dt>
-        <dd data-testid="task-estimate">{formatEstimate(task.estimateMinutes)}</dd>
-        <dt>作成</dt>
-        <dd data-testid="created-at">{formatJstDateTime(task.createdAt)}</dd>
-        <dt>更新</dt>
-        <dd data-testid="updated-at">{formatJstDateTime(task.updatedAt)}</dd>
-        <dt>完了</dt>
-        <dd data-testid="completed-at">{formatCompletedAt(task)}</dd>
-      </dl>
+          </DescriptionDetails>
+        </DescriptionItem>
+        <DescriptionItem>
+          <DescriptionTerm>見積もり時間</DescriptionTerm>
+          <DescriptionDetails data-testid="task-estimate">{formatEstimate(task.estimateMinutes)}</DescriptionDetails>
+        </DescriptionItem>
+        <DescriptionItem>
+          <DescriptionTerm>作成</DescriptionTerm>
+          <DescriptionDetails data-testid="created-at" className="tabular-nums">{formatJstDateTime(task.createdAt)}</DescriptionDetails>
+        </DescriptionItem>
+        <DescriptionItem>
+          <DescriptionTerm>更新</DescriptionTerm>
+          <DescriptionDetails data-testid="updated-at" className="tabular-nums">{formatJstDateTime(task.updatedAt)}</DescriptionDetails>
+        </DescriptionItem>
+        <DescriptionItem>
+          <DescriptionTerm>完了</DescriptionTerm>
+          <DescriptionDetails data-testid="completed-at" className="tabular-nums">{formatCompletedAt(task)}</DescriptionDetails>
+        </DescriptionItem>
+      </DescriptionList>
       <EditTaskForm task={task} users={listAssigneeOptions(undefined, undefined, task.assignee)} />
       <div className="my-4 flex flex-wrap items-center gap-2">
         <DuplicateButton taskId={task.id} /> <ArchiveButton taskId={task.id} archived={task.archived} updatedAt={task.updatedAt} />{" "}

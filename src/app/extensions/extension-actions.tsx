@@ -78,7 +78,8 @@ export function PendingExtensionsTable({
               <TableRow
                 key={r.id}
                 data-testid="extension-row"
-                className={r.waitDays !== null ? "bg-err-soft font-semibold" : undefined}
+                tone={r.waitDays !== null ? "err" : undefined}
+                className={r.waitDays !== null ? "font-semibold" : undefined}
               >
                 <TableCell className="align-top">
                   <a href={`/tasks/${r.taskId}`}>{r.taskTitle}</a>
