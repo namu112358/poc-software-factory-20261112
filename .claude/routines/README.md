@@ -67,7 +67,7 @@ flowchart LR
   - 複数の手順の確かめは、Write でスクラッチパッドにスクリプト（.mjs など）を書き、`node <ファイル>` で 1 コマンドで実行する。サーバーは Bash の `run_in_background` で 1 コマンドで起動する。`git commit -m` で書けない本文は、Write でファイルに書いて `git commit -F <ファイル>` で渡す。一時のフォルダーは消さずに新しい名前で作る。
   - `.claude/settings.json` の `PreToolUse` にフック（`.claude/hooks/bash-guard.mjs`）が登録済みで、上の文字を含むコマンドは実行前に断られる（断られたら、言い換えずに分けて実行し直す）。フックの役目は、承認の画面で止まらないように早めに断って分け方を返すこと。何を実行してよいかの境界は、`.claude/settings.json` の許可（`permissions.allow`）である。
 - `claude/issue-` 以外の `claude/` の PR（有人のセッションが出した手順書・スクリプトの PR など）は、出したセッションが直す。修正の役は扱わず、衝突や必須の指摘で `status:needs-human` を付けない。レビューと、割り当ての衝突の知らせ、割り当て・巡回のレビューの起こし直し（Ready のまま 10 分レビューが無いとき。同じコミットで 2 回目は `status:needs-human`）は同じように行う。
-- GitHub の Issue・PR は、読むのを `node scripts/factory/claim.ts rest-get <パス>`、書くのを `node scripts/factory/claim.ts rest-write <種類> ...` で行う。GitHub MCP は使わない（クラウドの環境が用意しなくなった。2026-11-30 に、レビューの結果を書けずに止まった）。コメント・レビュー・PR の本文は、Write でスクラッチパッドのファイルに書き、`--body-file <ファイル>` で渡す。
+- GitHub の Issue・PR は、読むのを `node scripts/factory/claim.ts rest-get /repos/namu112358/poc-software-factory-20261112/<パス>`（このリポジトリの `/repos/...` で始まるパスだけを受け付ける）、書くのを `node scripts/factory/claim.ts rest-write <種類> ...` で行う。GitHub MCP は使わない（クラウドの環境が用意しなくなった。2026-11-30 に、レビューの結果を書けずに止まった）。コメント・レビュー・PR の本文は、Write でスクラッチパッドのファイルに書き、`--body-file <ファイル>` で渡す。
   - コメント: `rest-write comment <Issue か PR の番号> --body-file <ファイル>`
   - ラベル: `rest-write labels <番号> --remove a,b --add c`（外すのが先、付けるのが後。今のラベルに足す・から外すだけで、ほかのラベルは消えない。付いていないラベルを外しても失敗にならない）
   - レビュー: `rest-write review <PR> --body-file <ファイル>`（COMMENT で書く。Approve はしない）
