@@ -20,6 +20,8 @@ Given("{string} でログインしている", async ({ page }, userId: string) =
   // 初期ユーザーのパスワードは共通（docs/architecture.md）
   await login(page, userId, "password");
   await expect(page, "ログインの後はタスク一覧へ移る").toHaveURL(/\/tasks(\?|$)/);
+  // URL は移っても、画面がエラーのことがある。ここで止めないと、後の手順が「リンクが無い」などの遠い理由で落ちる。
+  await expect(page.getByTestId("header-user"), "ログインの後の画面（タスク一覧）が、エラーにならずに開く").toBeVisible();
 });
 
 When("ユーザー ID {string} とパスワード {string} でログインする", async ({ page }, userId: string, password: string) => {
@@ -44,20 +46,20 @@ When("タイトル {string} と期限 {string} を入れて作成する", async 
 });
 
 Then("{string} の画面が開く", async ({ page }, heading: string) => {
-  await expect(page.getByRole("heading", { level: 1, name: heading, exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: heading, exact: true }), `「${heading}」の画面が開く（見出しが出る）`).toBeVisible();
 });
 
 Then("ヘッダーに {string} と出る", async ({ page }, name: string) => {
-  await expect(page.getByTestId("header-user")).toContainText(name);
+  await expect(page.getByTestId("header-user"), `ヘッダーに「${name}」と出る`).toContainText(name);
 });
 
 Then("{string} と知らされる", async ({ page }, message: string) => {
-  await expect(page.getByText(message)).toBeVisible();
+  await expect(page.getByText(message), `「${message}」と知らされる`).toBeVisible();
 });
 
 Then("一覧の表に {string} の行がある", async ({ page }, title: string) => {
   // 同じ題名が画面の上の「あなたの対応が必要なもの」にも出るので、表の行の中で確かめる。
-  await expect(page.getByTestId("task-row").filter({ hasText: title }).first()).toBeVisible();
+  await expect(page.getByTestId("task-row").filter({ hasText: title }).first(), `一覧の表に「${title}」の行がある`).toBeVisible();
 });
 
 // ---- タスク一覧の絞り込み・並べ替え（#316・#348） ----

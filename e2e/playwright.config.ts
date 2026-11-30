@@ -38,6 +38,8 @@ export default defineConfig({
     // トレースには要求のヘッダーがそのまま残る。保護を通す値を送るとき（プレビュー）は、
     // 値がトレースのファイルに入らないよう、トレースを取らない。
     trace: previewHeaders ? "off" : "retain-on-failure",
+    // 落ちたときだけ、画面の動画を残す（動画には要求のヘッダーは写らない）。
+    video: "retain-on-failure",
     locale: "ja-JP",
     extraHTTPHeaders: previewHeaders,
   },
