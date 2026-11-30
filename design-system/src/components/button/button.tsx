@@ -10,6 +10,8 @@ const buttonVariants = cva(
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
     "disabled:cursor-not-allowed disabled:opacity-50",
     "[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+    // 狭い画面（指で押す）では、どの大きさでも 44px 以上・文字 16px にする。
+    "max-sm:min-h-11 max-sm:min-w-11 max-sm:text-lg",
   ],
   {
     variants: {
