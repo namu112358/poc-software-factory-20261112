@@ -34,7 +34,21 @@ npm --prefix e2e test
 - 環境変数 `ENVIRONMENT_URL`（Vercel のデプロイから Checkly が渡す）か `BASE_URL` があれば、その URL に当て、`@write` の付いたシナリオは動かさない。
   - 理由: 公開先は DB がサーバーごとに別で、作ったものを別の画面で読むシナリオは、アプリが正しくても落ちる（[docs/architecture.md](../docs/architecture.md)）。ログインの誤りを数えるシナリオも、公開先の利用者をロックするので動かさない。
 
+## Checkly で動かす
+
+- `__checks__/e2e.check.ts` が、シナリオを Checkly の上で動かす定義。`npx checkly deploy` で登録すると、本番に 1 日 1 回、読み取りのシナリオが動く。
+- プレビューに当てるときは、登録したチェックを、環境変数 `ENVIRONMENT_URL` にプレビューの URL を渡して起動する（`npx checkly trigger`）。
+- プレビューは Vercel の保護の内側にある。保護を通す値（Checkly の秘密の環境変数）は、ホスト名がこのプロジェクトのプレビューの形のときだけ送る。
+- 環境変数 `CHECKLY_REPORT=1` を付けて `npm --prefix e2e test` を動かすと、手元や CI の実行の結果を Checkly のテストセッションへ送る（`CHECKLY_API_KEY` と `CHECKLY_ACCOUNT_ID` が要る）。
+- 落ちたシナリオには、画面の動画が残る。
+
+結果は [docs/results/checkly-poc.md](../docs/results/checkly-poc.md) の「第 2 回」。
+
 ## 書き方の決まり
+
+- 確かめ（`expect`）には、受入条件の文で読める日本語の説明を付ける。落ちたときに、その文が理由として出る。
+- 手順の前提（例: ログインの後の画面がエラーでない）は、その手順の中で確かめる。後の手順が遠い理由で落ちるのを防ぐ。
+- 一覧の絞り込みを変えるシナリオには `@view-prefs` を付ける（終わりに、覚えた条件を消す）。
 
 - シナリオは、使う人から見た振る舞いで書く。ボタンの色・HTML の形・画面全体の文字は確かめない（[AGENTS.md](../AGENTS.md) の規約）。
 - 書き込みをするシナリオには `@write` を付ける。
