@@ -5,6 +5,9 @@ name: e2e
 # - e2e-local:   PR ごと。PR のコードで、CI の中で起動したアプリに、すべてのシナリオを当てる。秘密の値は使わない。
 # - monitoring:  main の e2e/ が変わったとき。本番の定期の監視（Checkly）を、同じシナリオに合わせる。
 #                秘密の値（Checkly の API キー）を使うので、main のコードだけを動かす。
+# - report:      手で起動したときだけ（Actions の画面の Run workflow）。main のコードで、CI の中で起動したアプリに
+#                すべてのシナリオを当て、結果とトレースを Checkly のテストセッションへ送る。
+#                秘密の値を使うので、main のブランチで起動したときだけ動く。
 #
 # PR のプレビューに当てるジョブ（e2e-preview）は、起動のきっかけが違うので e2e-preview.yml に分けてある。
 
@@ -15,6 +18,7 @@ on:
     paths:
       - "e2e/**"
       - ".github/workflows/e2e.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -75,3 +79,35 @@ jobs:
           # Secrets が入るまでは、落とさずに飛ばす（入れ忘れに気づけるよう、警告は出す）。
           if [ -z "$CHECKLY_API_KEY" ] || [ -z "$CHECKLY_ACCOUNT_ID" ]; then echo "::warning::Secrets の CHECKLY_API_KEY・CHECKLY_ACCOUNT_ID が無いので、本番の監視の更新を飛ばした"; exit 0; fi
           npx checkly deploy --force
+
+  report:
+    name: e2e-report
+    # 秘密の値を使うので、main のブランチで起動したときだけ動かす（ほかのブランチのコードに値を渡さない）。
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            e2e/package-lock.json
+      - run: npm ci
+      - run: npm --prefix e2e ci
+      - name: ブラウザを入れる
+        working-directory: e2e
+        run: npx playwright install --with-deps chromium
+      - run: npm run build
+      # 秘密の値は、この手順にだけ渡す。トレースは、通ったシナリオの分も取って送る
+      # （当てる先は CI の中のアプリなので、保護を通す値は使わず、トレースに入らない）。
+      - name: すべてのシナリオを当て、結果を Checkly へ送る
+        env:
+          CHECKLY_REPORT: "1"
+          CHECKLY_API_KEY: ${{ secrets.CHECKLY_API_KEY }}
+          CHECKLY_ACCOUNT_ID: ${{ secrets.CHECKLY_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CHECKLY_API_KEY" ] || [ -z "$CHECKLY_ACCOUNT_ID" ]; then echo "::error::Secrets の CHECKLY_API_KEY・CHECKLY_ACCOUNT_ID が無い"; exit 1; fi
+          npm --prefix e2e test -- --trace on
