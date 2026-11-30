@@ -20,4 +20,5 @@ export * from "./core/gate.ts";
 export * from "./core/ci-wait.ts";
 export * from "./core/session.ts";
 export * from "./core/rest-get.ts";
+export * from "./core/rest-write.ts";
 export * from "./core/wait.ts";

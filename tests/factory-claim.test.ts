@@ -38,6 +38,7 @@ import {
   parseWaitSeconds,
   WAIT_MAX_SECONDS,
   parseRestPath,
+  planWrite,
 } from "../scripts/factory/claim-core.ts";
 import { spawnSync } from "node:child_process";
 
@@ -90,6 +91,64 @@ describe("待つ（wait）とセッションの ID（session-id）", () => {
     const ng = runClaim(["session-id"], { CLAUDE_CODE_REMOTE_SDK_URL: undefined });
     assert.equal(ng.status, 2);
     assert.match(JSON.parse(ng.stdout).reason, /CLAUDE_CODE_REMOTE_SDK_URL/);
+  });
+});
+
+describe("REST での書き込み（rest-write）", () => {
+  const repo = "o/r";
+  it("コメントは、渡したファイルの中身をそのまま本文にして、このリポジトリの Issue・PR に書く", () => {
+    assert.deepEqual(planWrite({ op: "comment", target: "12", body: "<!-- factory:fix -->\n直した。" }, repo), [
+      { method: "POST", path: "/repos/o/r/issues/12/comments", body: { body: "<!-- factory:fix -->\n直した。" } },
+    ]);
+  });
+  it("ラベルは、外すのを先に、付けるのを後に送る。付いていないラベルを外すのは成功に数える", () => {
+    assert.deepEqual(planWrite({ op: "labels", target: "7", remove: "status:ready,status:in-progress", add: "status:needs-human" }, repo), [
+      { method: "DELETE", path: "/repos/o/r/issues/7/labels/status%3Aready", missingOk: true },
+      { method: "DELETE", path: "/repos/o/r/issues/7/labels/status%3Ain-progress", missingOk: true },
+      { method: "POST", path: "/repos/o/r/issues/7/labels", body: { labels: ["status:needs-human"] } },
+    ]);
+    // 付けるだけ・外すだけもできる。merge:requested は外せるが、付けられない（人だけ）
+    assert.equal(planWrite({ op: "labels", target: "7", add: "risk:high" }, repo).length, 1);
+    assert.equal(planWrite({ op: "labels", target: "7", remove: "merge:requested" }, repo)[0].method, "DELETE");
+    assert.throws(() => planWrite({ op: "labels", target: "7", add: "risk:high,merge:requested" }, repo), /merge:requested は人だけ/);
+    assert.throws(() => planWrite({ op: "labels", target: "7" }, repo), /--add か --remove/);
+    assert.throws(() => planWrite({ op: "labels", target: "7", add: "a/../b" }, repo), /ラベルの名前が不正/);
+  });
+  it("レビューは COMMENT だけで書く（Approve はしない）", () => {
+    assert.deepEqual(planWrite({ op: "review", target: "594", body: "<!-- factory:review verdict=ok -->" }, repo), [
+      { method: "POST", path: "/repos/o/r/pulls/594/reviews", body: { body: "<!-- factory:review verdict=ok -->", event: "COMMENT" } },
+    ]);
+  });
+  it("draft と Ready の切り替えは、プロキシの用意する道に送る", () => {
+    assert.deepEqual(planWrite({ op: "draft", target: "3" }, repo), [{ method: "POST", path: "/repos/o/r/pulls/3/ccr/convert_to_draft" }]);
+    assert.deepEqual(planWrite({ op: "ready", target: "3" }, repo), [{ method: "POST", path: "/repos/o/r/pulls/3/ccr/ready_for_review" }]);
+  });
+  it("PR は claude/ のブランチから、必ず draft で main に向けて作る。更新できるのは題名と本文だけ", () => {
+    assert.deepEqual(planWrite({ op: "create-pr", head: "claude/issue-12", title: "一覧で期限を並べ替える", body: "本文" }, repo), [
+      { method: "POST", path: "/repos/o/r/pulls", body: { title: "一覧で期限を並べ替える", head: "claude/issue-12", base: "main", body: "本文", draft: true } },
+    ]);
+    for (const head of [undefined, "main", "feature/x", "claude/", "claude/../main", "claude/x.lock", "claude/x/.hidden", "claude/a b"]) {
+      assert.throws(() => planWrite({ op: "create-pr", head, title: "t", body: "b" }, repo), /claude\/ で始まるブランチ名/, String(head));
+    }
+    assert.throws(() => planWrite({ op: "create-pr", head: "claude/x", title: "1 行目\n2 行目", body: "b" }, repo), /題名を 1 行/);
+    assert.deepEqual(planWrite({ op: "update-pr", target: "5", body: "新しい本文" }, repo), [{ method: "PATCH", path: "/repos/o/r/pulls/5", body: { body: "新しい本文" } }]);
+    assert.throws(() => planWrite({ op: "update-pr", target: "5" }, repo), /--title か --body-file/);
+  });
+  it("番号・本文・種類が不正なら送らない", () => {
+    for (const target of [undefined, "", "0", "-1", "1.5", "12abc", "../12"]) {
+      assert.throws(() => planWrite({ op: "comment", target, body: "x" }, repo), /正の整数/, String(target));
+    }
+    assert.throws(() => planWrite({ op: "comment", target: "1", body: "  \n" }, repo), /空は不可/);
+    assert.throws(() => planWrite({ op: "review", target: "1" }, repo), /--body-file/);
+    // ブランチは作らない（プロキシが断る。着手の鍵は git push で作る）
+    for (const op of [undefined, "merge", "approve", "delete-branch", "close", "create-branch"]) {
+      assert.throws(() => planWrite({ op, target: "1", body: "x" }, repo), /書き込みの種類を/, String(op));
+    }
+  });
+  it("rest-write は、送ってはいけない書き込みを GitHub に送らずに終了コード 2 で断る", () => {
+    const r = runClaim(["rest-write", "labels", "1", "--add", "merge:requested"]);
+    assert.equal(r.status, 2, r.stdout + r.stderr);
+    assert.match(JSON.parse(r.stdout).reason, /merge:requested は人だけ/);
   });
 });
 

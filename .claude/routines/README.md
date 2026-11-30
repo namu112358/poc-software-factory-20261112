@@ -67,8 +67,16 @@ flowchart LR
   - 複数の手順の確かめは、Write でスクラッチパッドにスクリプト（.mjs など）を書き、`node <ファイル>` で 1 コマンドで実行する。サーバーは Bash の `run_in_background` で 1 コマンドで起動する。`git commit -m` で書けない本文は、Write でファイルに書いて `git commit -F <ファイル>` で渡す。一時のフォルダーは消さずに新しい名前で作る。
   - `.claude/settings.json` の `PreToolUse` にフック（`.claude/hooks/bash-guard.mjs`）が登録済みで、上の文字を含むコマンドは実行前に断られる（断られたら、言い換えずに分けて実行し直す）。フックの役目は、承認の画面で止まらないように早めに断って分け方を返すこと。何を実行してよいかの境界は、`.claude/settings.json` の許可（`permissions.allow`）である。
 - `claude/issue-` 以外の `claude/` の PR（有人のセッションが出した手順書・スクリプトの PR など）は、出したセッションが直す。修正の役は扱わず、衝突や必須の指摘で `status:needs-human` を付けない。レビューと、割り当ての衝突の知らせ、割り当て・巡回のレビューの起こし直し（Ready のまま 10 分レビューが無いとき。同じコミットで 2 回目は `status:needs-human`）は同じように行う。
-- PR の draft と Ready の切り替えは、GitHub MCP の `update_pull_request`（`draft: true` / `false`）で行う。
-- 実装の着手の鍵は、ブランチ `claude/issue-<番号>` の作成（同じ名前は 2 度作れない）。
+- GitHub の Issue・PR は、読むのを `node scripts/factory/claim.ts rest-get /repos/namu112358/poc-software-factory-20261112/<パス>`（このリポジトリの `/repos/...` で始まるパスだけを受け付ける）、書くのを `node scripts/factory/claim.ts rest-write <種類> ...` で行う。GitHub MCP は使わない（クラウドの環境が用意しなくなった。2026-11-30 に、レビューの結果を書けずに止まった）。コメント・レビュー・PR の本文は、Write でスクラッチパッドのファイルに書き、`--body-file <ファイル>` で渡す。
+  - コメント: `rest-write comment <Issue か PR の番号> --body-file <ファイル>`
+  - ラベル: `rest-write labels <番号> --remove a,b --add c`（外すのが先、付けるのが後。今のラベルに足す・から外すだけで、ほかのラベルは消えない。付いていないラベルを外しても失敗にならない）
+  - レビュー: `rest-write review <PR> --body-file <ファイル>`（COMMENT で書く。Approve はしない）
+  - draft と Ready の切り替え: `rest-write draft <PR>`・`rest-write ready <PR>`
+  - PR の作成: `rest-write create-pr --head claude/<名前> --title <題名> --body-file <ファイル>`（必ず draft で、`main` に向ける。題名に `(`・`)` などフックが断る文字があるときは、全角にする）。題名・本文の書き直しは `rest-write update-pr <PR> [--title <題名>] [--body-file <ファイル>]`
+  - マージ・Approve・`merge:requested` を付けること・削除は、`rest-write` ではできない（人がする）。
+  - `claim.ts` が `rest-write` を知らない（「… のどれかを指定する」と返す）ときは、取り出しているブランチが `rest-write` より前の版（PR のイベントで起動した役は、その PR の head から始まる）。`git fetch origin main` の後に `git switch --detach origin/main` して実行し直し、PR のブランチが要る作業が残っていれば、そのブランチに戻る。
+  - 権限を読む REST（`collaborators`）はプロキシが断る。起動のラベルを付けた人（`labeler`）が読めれば、書き込み権限があるものとする（この個人のリポジトリで Issue にラベルを付けられるのは、書き込み権限のある人と、入れたアプリだけ。テンプレートが自動で付けるのは `type:` だけ）。組織のリポジトリに移す・triage の役割を使うときは、この扱いを見直す。
+- 実装の着手の鍵は、ブランチ `claude/issue-<番号>` を git で作ること（REST でのブランチの作成はプロキシが断る）。`main` から作ったブランチに、セッションの URL を本文に入れた空のコミットを載せて push する。別のセッションが先に作っていれば、push が断られる。
 - 「取り込みだけのコミット」（`main` を取り込んだマージのコミットで、`git show --remerge-diff <コミット>` の差分が空のもの。ただの `git show` は、手の入っていない取り込みでも差分を出すことがある）は、レビュー済みかを判定するときに数えない。
-- 権限で拒まれた操作は、言い換えて通そうとせず、拒まれたコマンドをコメントに書いて `status:needs-human` を付けて止まる。
+- 権限で拒まれた操作は、言い換えて通そうとせず、拒まれたコマンドをコメントに書いて `status:needs-human` を付けて止まる。`rest-write` そのものが拒まれて GitHub に書けないときは、何を書こうとしたか（本文を置いたファイルも）を最後の返答に書いて終える。
 - 役の最後に、Issue か PR に「何をしたか・次に誰が何をするか」を 1〜3 行でコメントする。先頭に `<!-- factory:<役> -->`、最後に `セッション: https://claude.ai/code/session_<ID>` を書く（`<ID>` は `node scripts/factory/claim.ts session-id` を実行し、出力の `sessionId` をそのまま使う。`error` なら ID を手で書かず、取れなかったことを書く。環境変数を `printenv`・`echo` で読む形は使わない。自動モードの判定に断られたことがあるため。コミットの行からは取らない）。コミットに書く `Claude-Session:` の行も、同じ方法で取った ID で書く（手で書き写さない。崩れた URL が 4 行あった。#156）。
