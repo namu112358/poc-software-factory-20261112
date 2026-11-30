@@ -48,6 +48,7 @@ npm --prefix e2e test
 - main の `e2e/` が変わると、GitHub Actions（`.github/workflows/e2e.yml` の `e2e-monitoring`）が `checkly deploy` で本番の監視を同じシナリオに合わせる。
 - PR ごとに、GitHub Actions（`e2e-local`）が、CI の中で起動したアプリにすべてのシナリオを当てる。こちらは Checkly を使わない。
 - 環境変数 `CHECKLY_REPORT=1` を付けて `npm --prefix e2e test` を動かすと、手元や CI の実行の結果を Checkly のテストセッションへ送る（`CHECKLY_API_KEY` と `CHECKLY_ACCOUNT_ID` が要る）。
+- GitHub Actions では、`e2e` のワークフローを main のブランチで手で起動する（Run workflow）と、`e2e-report` のジョブが、main のコードですべてのシナリオを当て、結果とトレースを Checkly へ送る。PR ごとには送らない（秘密の値を PR のコードに渡さないため）。
 - 落ちたシナリオには、画面の動画が残る。
 
 結果は [docs/results/checkly-poc.md](../docs/results/checkly-poc.md) の「第 2 回」。
