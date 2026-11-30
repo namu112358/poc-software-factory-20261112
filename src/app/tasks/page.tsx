@@ -301,7 +301,7 @@ export default async function TasksPage({ searchParams }: Props) {
               <td role="cell" className="c-created" data-testid="created-at">{formatJstDate(task.createdAt)}</td>
               <td role="cell" className="c-estimate" data-testid="task-estimate">{formatEstimate(task.estimateMinutes)}</td>
               <td role="cell" className="c-tags">
-                {(tagsByTask.get(task.id) ?? []).map((name, i) => (
+                {tagsByTask.get(task.id)!.map((name, i) => (
                   <Fragment key={name}>
                     {i > 0 && "、"}
                     <a href={`/tasks?tag=${encodeURIComponent(name)}`} data-testid="task-tag">
