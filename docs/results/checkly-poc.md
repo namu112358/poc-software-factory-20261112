@@ -122,13 +122,13 @@
 - **Issue の受入条件 → Gherkin のシナリオ → ブラウザのテスト → 本番の監視、は 1 本につながった。** 同じシナリオが、手元（30 件）・PR のプレビュー（20 件）・本番の定期の実行（20 件）で通った。
 - **落ちた記録は、受入条件の文で読めた。** わざと壊した PR 3 つは 3 つとも落ち、落ちたシナリオの名前と理由が日本語の文で出た。第 1 回は「チェックが落ちた」の 1 行だったが、今回は 11 件のうちどれが落ちたかが分かる。
 - **エージェントは、受入条件からシナリオを書けた。** 過去の Issue 3 つの受入条件 16 件を、取りこぼしなく「シナリオにした」「E2E では書かない（理由つき）」に分けた。ただ、読み取りだけのシナリオには、不具合を見分けられない弱いものが混ざった（下の問い 10）。
-- **回数の数え方は第 1 回と同じ（1 回の実行で 1 回）で、1 回に入る中身が増えた。** PR ごとに動かせば、PR の多い月は無料の枠を超えるのも同じ。勧める形は変わらず、マージの前は CI、Checkly は本番。違いは、CI と本番で**同じシナリオ**を使えること。
+- **回数の数え方は第 1 回と同じ（1 回の実行で 1 回）で、1 回に入る中身が増えた。** すべての PR に動かせば、PR の多い月は無料の枠を超えるのも同じ。そこで、Checkly が勧める形（同じシナリオを、PR のプレビューと本番の両方に当てる）に乗りつつ、プレビューに当てる PR を絞る形を勧める（下の「勧める形」）。
 
 ## 問いごとの結果
 
 | # | 問い | 合格の目安 | 結果 | 判定 |
 |---|---|---|---|---|
-| 6 | Gherkin のテストが、手元と CI で動くか | 既存の 3 つの流れと、書き込みの流れ 1 つが通る | 手元で 30 件すべて通った（約 33 秒）。CI では動かしていない（ワークフローは人が入れる） | 手元は合格・CI は未実施 |
+| 6 | Gherkin のテストが、手元と CI で動くか | 既存の 3 つの流れと、書き込みの流れ 1 つが通る | 手元で 30 件すべて通った（約 33 秒）。CI のジョブ（`e2e-local`）は入れたが、結果はこの文書を書いた後に出る | 手元は合格・CI は PR のチェックで確かめる |
 | 7 | Checkly の上で動かせるか | プレビューに対して同じシナリオが通る | 通った（20 件、約 1 分）。`npx bddgen` も Checkly の実行環境で動いた。動かし方は `checkly test` ではなく、登録したチェックの起動（下に書く） | 合格 |
 | 8 | 手元や CI の結果を Checkly に集められるか | 結果・動画・トレースがテストセッションに出る。無料の枠で使える | テストセッション（成否・コミット・ブランチ）は出た。動画などのファイルは、作業した環境のネットワークから送れなかった | 一部だけ |
 | 9 | 同じテストが、マージの後に本番の監視になるか | `checkly deploy` の後、定期の実行が本番で通る | 通った（20 件、61 秒）。テストを直して deploy すると、監視も同じ中身に変わった | 合格 |
@@ -157,7 +157,7 @@
 
 - `checkly deploy` の後、定期の実行が本番で通った（読み取りの 20 件）。手で起動した本番への実行も 2 回通った。
 - シナリオや手順を直して deploy し直すと、登録済みのチェックの中身がそのまま入れ替わった（2 回）。テストを直す PR と、監視の変更が、同じコードになる。
-- 第 1 回のチェック（Checkly の画面の側に置いたもの）は、無効にした（消していない）。**これで、PR のプレビューができるたびに自動で走るチェックは無くなった。** PR ごとの確かめを続けるには、下の「GitHub Actions のワークフローの案」を入れる。
+- 第 1 回のチェック（Checkly の画面の側に置いたもの）は、無効にした（消していない）。PR のプレビューへの実行は、下の「GitHub Actions のワークフロー」の `e2e-preview` が引き継ぐ（main に入り、Secrets を入れてから動く。それまでは、プレビューに自動で走るチェックは無い）。
 
 ## 問い 10: Issue の受入条件からシナリオを書く
 
@@ -209,65 +209,38 @@
 
 ## 勧める形（第 1 回からの更新）
 
-| 場面 | 手段 | 動かすシナリオ |
-|---|---|---|
-| PR ごと（マージの前） | GitHub Actions で、CI の中で起動したアプリに当てる。結果は Reporter で Checkly に送る | すべて（書き込みを含む 30 件） |
-| 本番（1 日 1 回） | Checkly の定期の実行（`checkly deploy` で登録） | 読み取りだけ（20 件） |
+Checkly が勧める形（同じテストを、PR のプレビューと本番の両方に当てる）に乗る。第 1 回では「PR ごとは CI、Checkly は本番だけ」を勧めたが、これは費用だけを理由にした分け方だった。回す PR を絞れば、勧める形のまま無料の枠で始められる。
 
-- 第 1 回の勧める形では、マージの前のテストと本番の監視が別のスクリプトになる、という弱みがあった。`e2e/` に置いた同じシナリオを両方で使えば、それが無くなる。
+| 場面 | 手段 | 動かすシナリオ | Checkly の実行の回数 |
+|---|---|---|---|
+| PR ごと | GitHub Actions の中で起動したアプリに当てる（`e2e-local`） | PR のコードのすべて（書き込みを含む 30 件） | 使わない |
+| PR のプレビューができたとき | Checkly の上で、そのプレビューに当てる（`e2e-preview`） | main の読み取りだけ（20 件） | 1 回。draft でなく、画面か `e2e/` を変えた PR だけ |
+| 本番（1 日 1 回） | Checkly の定期の実行 | main の読み取りだけ（20 件） | 月に約 30 回 |
+
+- 根拠にした公式のページ（検索の結果と要約で確かめた。作業した環境からは本文を直接開けていない）:
+  - [Integrating Checkly in Vercel](https://www.checklyhq.com/docs/integrations/ci-cd/vercel/overview/): プレビューができるたびに、その URL にチェックを走らせる。同じチェックを本番にも使う。
+  - [Vercel Deployment Protection](https://www.checklyhq.com/docs/integrations/ci-cd/vercel/deployment-protection/): 保護の内側のプレビューには、Protection Bypass for Automation の値をヘッダーで送る。
+  - [Run checks on every deploy](https://www.checklyhq.com/docs/guides/sdlc-monitoring/) と [Monitoring as Code](https://www.checklyhq.com/product/monitoring-as-code/): PR ごとに `checkly test`、マージで `checkly deploy`。
+  - [Vercel for GitHub](https://vercel.com/docs/git/vercel-for-github): Vercel が、デプロイの成功を GitHub に知らせる（`repository_dispatch` の `vercel.deployment.success`）。URL は知らせの中に入っている。
+- プレビューに当てる URL は、Vercel が決める。人やエージェントが URL を渡して起動する形（この PoC で使った代わりの手段）は、ふだんの流れでは使わない。保護を通す値が外のホストへ送られる入口を、減らすため。
 - 受入条件を Gherkin で書く形は、続ける価値がある。落ちたときに、どの受入条件が破れたかが文で分かり、エージェントが Issue から書ける。
-- 続けるなら決めること: 読み取りだけのシナリオが弱くならないよう、初期データを見分けやすくするか。シナリオと手順の書き方の決まり（説明を付ける、前提を確かめる）を `AGENTS.md` に足すか。どちらも人が決める。
+- 1〜2 週間動かして、Checkly の使用量と PR の数を見てから、無料の枠で足りるか・有料にするか・条件をもっと絞るかを決める。絞らずに回すと、この 19 日の実績で約 650 回だった。
+- 続けるなら決めること: 読み取りだけのシナリオが弱くならないよう、初期データを見分けやすくするか。`e2e-local` と `e2e-preview` を、マージの必須のチェックにするか（ルールセットの変更）。
 
-## GitHub Actions のワークフローの案
+## GitHub Actions のワークフロー
 
-`.github/` は人が入れる決まりなので、案だけを置く。動かしては確かめていない。リポジトリの Secrets に `CHECKLY_API_KEY` と `CHECKLY_ACCOUNT_ID` が要る。
+`.github/workflows/e2e.yml` に入れた（リポジトリの持ち主の承認を得た）。**まだ 1 度も動かしていない。** リポジトリの Secrets に `CHECKLY_API_KEY` と `CHECKLY_ACCOUNT_ID` を入れる必要がある（入れるまで、`e2e-preview` と `e2e-monitoring` は失敗する）。
 
-```yaml
-name: e2e
-on:
-  pull_request:
-  push:
-    branches: [main]
+| ジョブ | いつ | 何をするか |
+|---|---|---|
+| `e2e-local` | PR ごと | PR のコードをビルドして起動し、すべてのシナリオを当てる。秘密の値は使わない。落ちたら動画とトレースを成果物に残す |
+| `e2e-preview` | Vercel がプレビューのデプロイの成功を知らせたとき | 知らせに入っている URL に、main のシナリオを `checkly test` で当てる。結果を、PR のコミットに `e2e-preview` として付ける |
+| `e2e-monitoring` | main の `e2e/` が変わったとき | `checkly deploy` で、本番の監視を main のシナリオに合わせる |
 
-jobs:
-  # PR ごと: CI の中で起動したアプリに、すべてのシナリオを当てる。結果は Checkly に送る。
-  e2e:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: npm ci
-      - run: npm --prefix e2e ci
-      - run: npm --prefix e2e exec playwright install --with-deps chromium
-      - run: npm run build
-      - run: npm --prefix e2e test
-        env:
-          CHECKLY_REPORT: "1"
-          CHECKLY_API_KEY: ${{ secrets.CHECKLY_API_KEY }}
-          CHECKLY_ACCOUNT_ID: ${{ secrets.CHECKLY_ACCOUNT_ID }}
-
-  # main に入った後: 本番の監視を、同じシナリオに合わせる。
-  deploy-monitoring:
-    if: github.event_name == 'push'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: npm --prefix e2e ci
-      - run: npm --prefix e2e exec checkly deploy -- --force
-        env:
-          CHECKLY_API_KEY: ${{ secrets.CHECKLY_API_KEY }}
-          CHECKLY_ACCOUNT_ID: ${{ secrets.CHECKLY_ACCOUNT_ID }}
-```
-
-- fork からの PR には Secrets が渡らない。そのときは `CHECKLY_REPORT` を外し、結果を送らずにテストだけ動かす条件が要る。
-- `e2e/` を変えない PR では `deploy-monitoring` を動かさない、という絞り込み（`paths`）を足すと、無駄な deploy が減る。
-- Routine の PR にこの確かめを必須にするかは、ルールセット（`docs/rulesets/`）の変更になるので、人が決める。
+- **秘密の値を使う 2 つのジョブは、main のコードだけを動かす。** PR のコードに Checkly の API キーを渡すと、PR を出せる人（Routine を含む）がキーを持ち出せるため。その代わり、PR で足したシナリオがプレビューに当たるのは、マージの後になる。PR で足したシナリオは、`e2e-local` が先に確かめる。
+- `e2e-preview` は、Vercel の知らせを受けるので、このファイルが main に入ってから動き始める。
+- `e2e-preview` の結果は、PR のチェックの欄に `e2e-preview` として出る。必須のチェックにはしていない。
+- まだ確かめていないこと: Vercel の知らせが実際に届くか、知らせの URL が `playwright.config.ts` の判定に合う形か（合わなければ、保護を通す値が送られず、プレビューが 401 を返して落ちる）、`checkly test` が GitHub Actions の中で結果を受け取れるか。**main に入った後の最初の PR で確かめる。**
 
 ## 気をつけること（第 2 回で分かったもの）
 

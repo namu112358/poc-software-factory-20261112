@@ -14,11 +14,19 @@ const baseURL = (remoteUrl ?? "http://localhost:3000").replace(/\/$/, "");
 // （ツールバーの通信が失敗として数えられるのと、値をツールバーのホストへ送らないため）。
 // 値を送るのは、このプロジェクトの Vercel のプレビューのホストにだけ。当てる先は実行のときに外から渡せるので、
 // ほかのホストを渡されても値を送らないようにする。Vercel のプロジェクト名はだれでも取れるので、
-// 末尾のチームの名前まで含めて判定する（当てる先には、末尾にチームの名前が付く形の URL を渡す）。
-// 残る弱み: extraHTTPHeaders は、ページが出すすべての要求（ほかのホストへの要求も）に付く。
+// Vercel が付ける 2 つの形だけを通す。
+//   - デプロイごとの URL: poc-software-factory-20261112-<9 文字>.vercel.app（末尾にチームの名前が付くこともある）
+//   - ブランチの URL:     poc-software-factory-20261-git-<…>-namu112358-7723s-projects.vercel.app
+// ふだんは、URL は Vercel が決める（.github/workflows/e2e.yml が、Vercel の知らせから受け取る）。
+// 残る弱み: 同じ形の名前を Vercel で取られた場合までは防げない。
+//          extraHTTPHeaders は、ページが出すすべての要求（ほかのホストへの要求も）に付く。
 const bypass = process.env.VERCEL_BYPASS_POC_SOFTWARE_FACTORY;
-const isOwnPreview =
-  remoteUrl !== undefined && /^poc-software-factory-20261[a-z0-9-]*-namu112358-7723s-projects\.vercel\.app$/.test(new URL(baseURL).hostname);
+const OWN_PREVIEW_HOSTS = [
+  /^poc-software-factory-20261112-[a-z0-9]{9}(-namu112358-7723s-projects)?\.vercel\.app$/,
+  /^poc-software-factory-20261-git-[a-z0-9-]+-namu112358-7723s-projects\.vercel\.app$/,
+];
+const previewHost = new URL(baseURL).hostname;
+const isOwnPreview = remoteUrl !== undefined && baseURL.startsWith("https://") && OWN_PREVIEW_HOSTS.some((pattern) => pattern.test(previewHost));
 const previewHeaders =
   isOwnPreview && remoteUrl !== PRODUCTION_URL && bypass
     ? { "x-vercel-protection-bypass": bypass, "x-vercel-skip-toolbar": "1" }
