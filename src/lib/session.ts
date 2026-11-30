@@ -8,15 +8,21 @@ import {
   getLoginWindow,
   getPreviousLogin,
   getSessionUserAndTouch,
+  restoreDemoSession,
   type LockNotice,
 } from "./auth.ts";
 import { getLoginNotice, type LoginNotice } from "./login-notices.ts";
 import { mustChangePassword, type User } from "./users.ts";
 
-/** ログイン中のユーザーを返し、この端末の「最後に使った日時」を更新する（5 分以内の再利用では更新しない）。 */
+/**
+ * ログイン中のユーザーを返し、この端末の「最後に使った日時」を更新する（5 分以内の再利用では更新しない）。
+ * デモ用の署名つきセッション（demo-session.ts）が、このサーバーの DB に無ければ、先に作り直す。
+ */
 export async function getCurrentUser(): Promise<User | undefined> {
   const store = await cookies();
-  return getSessionUserAndTouch(store.get(SESSION_COOKIE)?.value);
+  const token = store.get(SESSION_COOKIE)?.value;
+  restoreDemoSession(token);
+  return getSessionUserAndTouch(token);
 }
 
 /** ログイン中のセッションの「前回のログイン」（ISO 8601・UTC）。前回が無ければ null、未ログインなら undefined。 */

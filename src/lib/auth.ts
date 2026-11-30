@@ -6,6 +6,7 @@ import { hashPassword, verifyPassword } from "./password.ts";
 import type { ValidationResult } from "./tasks.ts";
 import { unknownFieldErrors } from "./body-fields.ts";
 import type { User } from "./users.ts";
+import { demoSessionSecret, newSessionToken, verifyDemoToken } from "./demo-session.ts";
 
 export const SESSION_COOKIE = "poc_session";
 export const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -118,8 +119,9 @@ export function createSession(
   userAgent: string | null = null,
   failedLoginsBefore = 0,
 ): string {
-  const token = randomBytes(32).toString("hex");
-  const expiresAt = new Date(now.getTime() + SESSION_TTL_MS).toISOString();
+  const expiresAtMs = now.getTime() + SESSION_TTL_MS;
+  const token = newSessionToken(userId, expiresAtMs);
+  const expiresAt = new Date(expiresAtMs).toISOString();
   // その時点までの自分のログインの記録は、このセッションには知らせない（自分より前のログインは知らせない）。
   db.prepare(
     `INSERT INTO sessions (token, user_id, expires_at, previous_login_at, created_at, last_used_at, user_agent, device_id, failed_logins_before, login_notices_seen_through)
@@ -137,6 +139,30 @@ export function createSession(
     userId,
   );
   return token;
+}
+
+/**
+ * デモ用の署名つきトークン（demo-session.ts）のセッションが、この DB に無ければ作り直す。
+ * 鍵が無い・署名が違う・期限切れ・利用者がいない・停止中のときは何もしない。作り直したら true。
+ * 作り直したセッションには、前回のログインやログインの記録は無い（ログインした DB にしか無いため）。
+ */
+export function restoreDemoSession(
+  token: string | undefined,
+  db: Db = getDb(),
+  now: Date = new Date(),
+  secret: string | undefined = demoSessionSecret(),
+): boolean {
+  if (!token || !secret) return false;
+  const claim = verifyDemoToken(token, secret, now);
+  if (!claim) return false;
+  if (db.prepare("SELECT 1 FROM sessions WHERE token = ?").get(token)) return false;
+  const user = db.prepare("SELECT id FROM users WHERE id = ? AND suspended_at IS NULL").get(claim.userId);
+  if (!user) return false;
+  db.prepare(
+    `INSERT INTO sessions (token, user_id, expires_at, previous_login_at, created_at, last_used_at, user_agent, device_id, failed_logins_before, login_notices_seen_through)
+     VALUES (?, ?, ?, NULL, ?, ?, NULL, ?, 0, (SELECT COALESCE(MAX(id), 0) FROM login_events WHERE user_id = ?))`,
+  ).run(token, claim.userId, new Date(claim.expiresAtMs).toISOString(), now.toISOString(), now.toISOString(), newDeviceId(), claim.userId);
+  return true;
 }
 
 /**
