@@ -74,7 +74,7 @@ Storybook で部品を作るデザインシステムの見本（本採用は未�
 
 ## e2e/
 
-受入条件を Gherkin（日本語）で書いた、ブラウザのテスト（試している段階。本採用は未定）。Playwright + playwright-bdd。アプリとは別の npm プロジェクトで、外部ライブラリはここにだけ入れる（アプリの規約 4 は、アプリの `package.json` についてのもの）。PR ごとに CI が動かし、同じシナリオのうち読み取りだけのものを、Checkly が PR のプレビューと本番に当てる（`.github/workflows/e2e.yml`）。
+受入条件を Gherkin（日本語）で書いた、ブラウザのテスト（試している段階。本採用は未定）。Playwright + playwright-bdd。アプリとは別の npm プロジェクトで、外部ライブラリはここにだけ入れる（アプリの規約 4 は、アプリの `package.json` についてのもの）。PR ごとに CI が動かし、同じシナリオのうち読み取りだけのものを、Checkly が PR のプレビューと本番に当てる（`.github/workflows/e2e.yml` と `e2e-preview.yml`）。
 
 ### コマンド（リポジトリの直下で実行する）
 

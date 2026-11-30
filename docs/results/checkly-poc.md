@@ -157,7 +157,7 @@
 
 - `checkly deploy` の後、定期の実行が本番で通った（読み取りの 20 件）。手で起動した本番への実行も 2 回通った。
 - シナリオや手順を直して deploy し直すと、登録済みのチェックの中身がそのまま入れ替わった（2 回）。テストを直す PR と、監視の変更が、同じコードになる。
-- 第 1 回のチェック（Checkly の画面の側に置いたもの）は、無効にした（消していない）。PR のプレビューへの実行は、下の「GitHub Actions のワークフロー」の `e2e-preview` が引き継ぐ（main に入り、Secrets を入れてから動く。それまでは、プレビューに自動で走るチェックは無い）。
+- 第 1 回のチェック（Checkly の画面の側に置いたもの）は、無効にした（消していない）。PR のプレビューへの実行は、下の「GitHub Actions のワークフロー」の `e2e-preview` が引き継いだ。
 
 ## 問い 10: Issue の受入条件からシナリオを書く
 
@@ -221,26 +221,36 @@ Checkly が勧める形（同じテストを、PR のプレビューと本番の
   - [Integrating Checkly in Vercel](https://www.checklyhq.com/docs/integrations/ci-cd/vercel/overview/): プレビューができるたびに、その URL にチェックを走らせる。同じチェックを本番にも使う。
   - [Vercel Deployment Protection](https://www.checklyhq.com/docs/integrations/ci-cd/vercel/deployment-protection/): 保護の内側のプレビューには、Protection Bypass for Automation の値をヘッダーで送る。
   - [Run checks on every deploy](https://www.checklyhq.com/docs/guides/sdlc-monitoring/) と [Monitoring as Code](https://www.checklyhq.com/product/monitoring-as-code/): PR ごとに `checkly test`、マージで `checkly deploy`。
-  - [Vercel for GitHub](https://vercel.com/docs/git/vercel-for-github): Vercel が、デプロイの成功を GitHub に知らせる（`repository_dispatch` の `vercel.deployment.success`）。URL は知らせの中に入っている。
-- プレビューに当てる URL は、Vercel が決める。人やエージェントが URL を渡して起動する形（この PoC で使った代わりの手段）は、ふだんの流れでは使わない。保護を通す値が外のホストへ送られる入口を、減らすため。
+  - [Vercel for GitHub](https://vercel.com/docs/git/vercel-for-github): Vercel が、デプロイの成功を GitHub に知らせる（`repository_dispatch` の `vercel.deployment.success`）。このリポジトリには届かなかったので、使っていない（下の「GitHub Actions のワークフロー」）。
+- プレビューに当てる URL は、Vercel が決める（Vercel のボットが PR に書いたものを使う）。人やエージェントが URL を渡して起動する形（この PoC で使った代わりの手段）は、ふだんの流れでは使わない。保護を通す値が外のホストへ送られる入口を、減らすため。
 - 受入条件を Gherkin で書く形は、続ける価値がある。落ちたときに、どの受入条件が破れたかが文で分かり、エージェントが Issue から書ける。
 - 1〜2 週間動かして、Checkly の使用量と PR の数を見てから、無料の枠で足りるか・有料にするか・条件をもっと絞るかを決める。絞らずに回すと、この 19 日の実績で約 650 回だった。
 - 続けるなら決めること: 読み取りだけのシナリオが弱くならないよう、初期データを見分けやすくするか。`e2e-local` と `e2e-preview` を、マージの必須のチェックにするか（ルールセットの変更）。
 
 ## GitHub Actions のワークフロー
 
-`.github/workflows/e2e.yml` に入れた（リポジトリの持ち主の承認を得た）。`e2e-local` は PR #589 で通った。**`e2e-preview` と `e2e-monitoring` は、まだ 1 度も動かしていない。** リポジトリの Secrets に `CHECKLY_API_KEY` と `CHECKLY_ACCOUNT_ID` を入れる必要がある（入れるまで、`e2e-preview` と `e2e-monitoring` は、警告を出して何もせずに終わる）。
+`.github/workflows/e2e.yml` と `.github/workflows/e2e-preview.yml` に入れた（リポジトリの持ち主の承認を得た）。リポジトリの Secrets に `CHECKLY_API_KEY` と `CHECKLY_ACCOUNT_ID` が要る（無いあいだ、Checkly を使う 2 つのジョブは、警告を出して何もせずに終わる）。
 
-| ジョブ | いつ | 何をするか |
-|---|---|---|
-| `e2e-local` | PR ごと | PR のコードをビルドして起動し、すべてのシナリオを当てる。秘密の値は使わない。落ちたら動画とトレースを成果物に残す |
-| `e2e-preview` | Vercel がプレビューのデプロイの成功を知らせたとき | 知らせに入っている URL に、main のシナリオを `checkly test` で当てる。結果を、PR のコミットに `e2e-preview` として付ける |
-| `e2e-monitoring` | main の `e2e/` が変わったとき | `checkly deploy` で、本番の監視を main のシナリオに合わせる |
+| ジョブ | ファイル | いつ | 何をするか |
+|---|---|---|---|
+| `e2e-local` | `e2e.yml` | PR ごと | PR のコードをビルドして起動し、すべてのシナリオを当てる。秘密の値は使わない。落ちたら動画とトレースを成果物に残す |
+| `e2e-preview` | `e2e-preview.yml` | Vercel が、デプロイの完了を PR のコミットに印（`Vercel`）で付けたとき。PR が draft から Ready になったとき | Vercel のボットが PR に書いたプレビューの URL に、main のシナリオを `checkly test` で当てる。結果を、PR のコミットに `e2e-preview` として付ける |
+| `e2e-monitoring` | `e2e.yml` | main の `e2e/` が変わったとき | `checkly deploy` で、本番の監視を main のシナリオに合わせる |
 
 - **秘密の値を使う 2 つのジョブは、main のコードだけを動かす。** PR のコードに Checkly の API キーを渡すと、PR を出せる人（Routine を含む）がキーを持ち出せるため。その代わり、PR で足したシナリオがプレビューに当たるのは、マージの後になる。PR で足したシナリオは、`e2e-local` が先に確かめる。
-- `e2e-preview` は、Vercel の知らせを受けるので、このファイルが main に入ってから動き始める。
 - `e2e-preview` の結果は、PR のチェックの欄に `e2e-preview` として出る。必須のチェックにはしていない。
-- まだ確かめていないこと: Vercel の知らせが実際に届くか、知らせの URL が `playwright.config.ts` の判定に合う形か（合わなければ、保護を通す値が送られず、プレビューが 401 を返して落ちる）、`checkly test` が GitHub Actions の中で結果を受け取れるか。**main に入った後の最初の PR で確かめる。**
+
+動かして確かめたこと（2026-11-30）:
+
+- `e2e-local`: PR #589 と #593 で通った。
+- `e2e-preview`: PR #593 のプレビューに当てて通った（Checkly の上で 20 件、全体で 66 秒）。GitHub Actions の中で `checkly test` が結果を受け取り、PR のコミットに `e2e-preview` の結果が付いた。デプロイごとの短い形の URL でも、保護を通す値が送られた。
+- **Vercel の知らせ（`repository_dispatch` の `vercel.deployment.success`）は、このリポジトリには届かなかった。** 最初はこの知らせで起動する形にしたが、本番とプレビューのデプロイが完了しても、知らせで起動した実行は 0 件だった（理由は分かっていない）。上の 1 回は、同じ形の知らせを手で送って確かめたもの。その後、起動のきっかけを、Vercel が確実に付けている印（`Vercel` の成功）に替えた。
+- 替えた後の形（印で起動し、ボットのコメントから URL を取る）は、判定の手順を PR #593 で手で動かして、PR・印・URL が取れることまで確かめた。ワークフローとしての実行は、main に入った後の最初の PR で確かめる。
+
+残る弱み:
+
+- プレビューの URL には、ブランチの URL（そのブランチの最新のデプロイを指す）を使う。印が付いた直後に、URL がまだ 1 つ前のデプロイを指していると、1 つ前のコードに当たる。起きるかどうかは確かめていない。
+- ほかの役が付ける印（レビューの状態など）でも、このワークフローの実行が 1 つ作られる（ジョブは飛ばされる）。Actions の一覧に、飛ばされた実行が並ぶ。
 
 ## 気をつけること（第 2 回で分かったもの）
 
@@ -256,7 +266,7 @@ Checkly が勧める形（同じテストを、PR のプレビューと本番の
 
 ## まだ確かめていないこと（第 2 回）
 
-- GitHub Actions で動くか（`checkly test`、Reporter のファイルの送信を含む）。
+- 起動のきっかけを替えた後の `e2e-preview` が、ワークフローとして動くか。Reporter のファイルの送信が、GitHub Actions からならできるか。
 - Reporter で送った結果が、実行の回数の枠を使うか。動画・トレースが Checkly の画面でどう見えるか。
 - 公式の料金のページの数字（枠、実行時間での課金の有無、Trial が終わった後のプラン）。
 - 修正を入れた PR で、落ちたシナリオが通りに戻るか。
