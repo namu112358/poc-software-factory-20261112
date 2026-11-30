@@ -74,6 +74,7 @@ flowchart LR
   - draft と Ready の切り替え: `rest-write draft <PR>`・`rest-write ready <PR>`
   - PR の作成: `rest-write create-pr --head claude/<名前> --title <題名> --body-file <ファイル>`（必ず draft で、`main` に向ける。題名に `(`・`)` などフックが断る文字があるときは、全角にする）。題名・本文の書き直しは `rest-write update-pr <PR> [--title <題名>] [--body-file <ファイル>]`
   - マージ・Approve・`merge:requested` を付けること・削除は、`rest-write` ではできない（人がする）。
+  - `claim.ts` が `rest-write` を知らない（「… のどれかを指定する」と返す）ときは、取り出しているブランチが `rest-write` より前の版（PR のイベントで起動した役は、その PR の head から始まる）。`git fetch origin main` の後に `git switch --detach origin/main` して実行し直し、PR のブランチが要る作業が残っていれば、そのブランチに戻る。
   - 権限を読む REST（`collaborators`）はプロキシが断る。起動のラベルを付けた人（`labeler`）が読めれば、書き込み権限があるものとする（この個人のリポジトリで Issue にラベルを付けられるのは、書き込み権限のある人と、入れたアプリだけ。テンプレートが自動で付けるのは `type:` だけ）。組織のリポジトリに移す・triage の役割を使うときは、この扱いを見直す。
 - 実装の着手の鍵は、ブランチ `claude/issue-<番号>` を git で作ること（REST でのブランチの作成はプロキシが断る）。`main` から作ったブランチに、セッションの URL を本文に入れた空のコミットを載せて push する。別のセッションが先に作っていれば、push が断られる。
 - 「取り込みだけのコミット」（`main` を取り込んだマージのコミットで、`git show --remerge-diff <コミット>` の差分が空のもの。ただの `git show` は、手の入っていない取り込みでも差分を出すことがある）は、レビュー済みかを判定するときに数えない。
