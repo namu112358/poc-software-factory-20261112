@@ -1,7 +1,9 @@
+"use client";
+
 import * as React from "react";
 import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox";
 
-import { cn } from "@/lib/utils";
+import { cn } from "../../lib/utils";
 
 /** オン・オフに加えて、「一部だけ」を `"indeterminate"` で表す。 */
 type CheckedState = boolean | "indeterminate";

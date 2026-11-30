@@ -21,17 +21,16 @@ import {
   type TaskEditValues,
 } from "@/lib/task-edit";
 import { SessionExpiredNotice } from "../../session-expired";
-import { fieldErrorId, fieldErrorProps, fieldErrorText, toFormErrorItems, type FormErrorItem, type TaskFormField } from "@/lib/form-errors";
+import { Alert } from "@ds/components/alert/alert";
+import { Button } from "@ds/components/button/button";
+import { Input } from "@ds/components/input/input";
+import { Select } from "@ds/components/select/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@ds/components/table/table";
+import { Textarea } from "@ds/components/textarea/textarea";
+import { fieldErrorText, toFormErrorItems, type FormErrorItem } from "@/lib/form-errors";
 import { MEMO_MAX_LENGTH, PRIORITY_LABELS, STATUS_LABELS, TASK_PRIORITIES, TASK_STATUSES, isTaskPriority, isTaskStatus, type Task } from "@/lib/task-types";
 
 const ERROR_PREFIX = "edit-task";
-
-function FieldError({ items, field }: { items: FormErrorItem[]; field: TaskFormField }) {
-  const text = fieldErrorText(items, field);
-  return text === "" ? null : (
-    <span id={fieldErrorId(ERROR_PREFIX, field)}> {text}</span>
-  );
-}
 
 type Props = { task: Task; users: { id: string; name: string; label?: string }[] };
 
@@ -115,157 +114,130 @@ export function EditTaskForm({ task, users }: Props) {
   }
 
   if (!open) {
-    return (
-      <button type="button" onClick={startEditing}>
-        編集
-      </button>
-    );
+    return <Button onClick={startEditing}>編集</Button>;
   }
 
   return (
-    <form aria-label="タスクの編集" onSubmit={onSubmit} noValidate>
+    <form aria-label="タスクの編集" onSubmit={onSubmit} noValidate className="flex max-w-120 flex-col gap-4">
       {edit.conflict && (
-        <p role="alert" data-testid="edit-conflict">
+        <Alert variant="err" data-testid="edit-conflict">
           {TASK_EDIT_CONFLICT_MESSAGE}
-        </p>
+        </Alert>
       )}
       {(errors.length > 0 || expired) && (
-        <ul role="alert" data-testid="edit-errors" ref={errorListRef} tabIndex={-1}>
-          {expired && (
-            <li data-testid="edit-session-expired">
-              <SessionExpiredNotice />
-            </li>
-          )}
-          {errors.map((e) => (
-            <li key={e.message}>{e.message}</li>
-          ))}
-        </ul>
+        <Alert variant="err">
+          <ul data-testid="edit-errors" ref={errorListRef} tabIndex={-1} className="m-0 pl-5">
+            {expired && (
+              <li data-testid="edit-session-expired">
+                <SessionExpiredNotice />
+              </li>
+            )}
+            {errors.map((e) => (
+              <li key={e.message}>{e.message}</li>
+            ))}
+          </ul>
+        </Alert>
       )}
-      <p>
-        <label>
-          タイトル<span aria-hidden="true">（必須）</span>{" "}
-          <input
-            ref={titleRef}
-            name="title"
-            maxLength={200}
-            required
-            aria-required="true"
-            {...fieldErrorProps(errors, ERROR_PREFIX, "title")}
-            value={values.title}
-            onChange={(e) => set("title", e.target.value)}
-          />
-        </label>
-        <FieldError items={errors} field="title" />
-      </p>
-      <p>
-        <label>
-          ステータス{" "}
-          <select
-            name="status"
-            value={values.status}
-            onChange={(e) => isTaskStatus(e.target.value) && set("status", e.target.value)}
-          >
-            {TASK_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {STATUS_LABELS[s]}
-              </option>
-            ))}
-          </select>
-        </label>
-      </p>
-      <p>
-        <label>
-          担当者{" "}
-          <select name="assignee" value={values.assignee} onChange={(e) => set("assignee", e.target.value)}>
-            {users.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.label ?? u.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      </p>
-      <p>
-        <label>
-          期限<span aria-hidden="true">（必須）</span>{" "}
-          <input
-            name="dueDate"
-            type="date"
-            required
-            aria-required="true"
-            {...fieldErrorProps(errors, ERROR_PREFIX, "dueDate")}
-            value={values.dueDate}
-            onChange={(e) => set("dueDate", e.target.value)}
-          />
-        </label>
-        <FieldError items={errors} field="dueDate" />
-      </p>
-      <p>
-        <label>
-          優先度{" "}
-          <select
-            name="priority"
-            value={values.priority}
-            onChange={(e) => isTaskPriority(e.target.value) && set("priority", e.target.value)}
-          >
-            {TASK_PRIORITIES.map((p) => (
-              <option key={p} value={p}>
-                {PRIORITY_LABELS[p]}
-              </option>
-            ))}
-          </select>
-        </label>
-      </p>
-      <p>
-        <label>
-          メモ{" "}
-          <textarea
-            name="memo"
-            rows={4}
-            cols={50}
-            maxLength={MEMO_MAX_LENGTH}
-            value={values.memo}
-            onChange={(e) => set("memo", e.target.value)}
-          />
-        </label>
-      </p>
-      <button type="submit" disabled={pending || !canSave}>
-        保存
-      </button>{" "}
-      <button type="button" onClick={close} disabled={pending}>
-        やめる
-      </button>
+      <Input
+        ref={titleRef}
+        label="タイトル"
+        name="title"
+        maxLength={200}
+        required
+        id={`${ERROR_PREFIX}-title`}
+        error={fieldErrorText(errors, "title")}
+        value={values.title}
+        onChange={(e) => set("title", e.target.value)}
+      />
+      <Select
+        label="ステータス"
+        name="status"
+        value={values.status}
+        onChange={(e) => isTaskStatus(e.target.value) && set("status", e.target.value)}
+      >
+        {TASK_STATUSES.map((s) => (
+          <option key={s} value={s}>
+            {STATUS_LABELS[s]}
+          </option>
+        ))}
+      </Select>
+      <Select label="担当者" name="assignee" value={values.assignee} onChange={(e) => set("assignee", e.target.value)}>
+        {users.map((u) => (
+          <option key={u.id} value={u.id}>
+            {u.label ?? u.name}
+          </option>
+        ))}
+      </Select>
+      <Input
+        label="期限"
+        name="dueDate"
+        type="date"
+        required
+        id={`${ERROR_PREFIX}-dueDate`}
+        error={fieldErrorText(errors, "dueDate")}
+        value={values.dueDate}
+        onChange={(e) => set("dueDate", e.target.value)}
+      />
+      <Select
+        label="優先度"
+        name="priority"
+        value={values.priority}
+        onChange={(e) => isTaskPriority(e.target.value) && set("priority", e.target.value)}
+      >
+        {TASK_PRIORITIES.map((p) => (
+          <option key={p} value={p}>
+            {PRIORITY_LABELS[p]}
+          </option>
+        ))}
+      </Select>
+      <Textarea
+        label="メモ"
+        name="memo"
+        maxLength={MEMO_MAX_LENGTH}
+        value={values.memo}
+        onChange={(e) => set("memo", e.target.value)}
+      />
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" variant="primary" disabled={pending || !canSave}>
+          保存
+        </Button>
+        <Button onClick={close} disabled={pending}>
+          やめる
+        </Button>
+      </div>
       {edit.conflict && (
-        <section aria-labelledby="edit-conflict-heading" data-testid="edit-conflict-diff">
+        <section aria-labelledby="edit-conflict-heading" data-testid="edit-conflict-diff" className="flex flex-col gap-2">
           <h3 id="edit-conflict-heading">相手が変えた項目</h3>
           {rows.length === 0 ? (
             <p>{TASK_EDIT_NO_CHANGED_FIELDS_MESSAGE}</p>
           ) : (
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">項目</th>
-                  <th scope="col">編集を始めたときの値</th>
-                  <th scope="col">今の値</th>
-                  <th scope="col">あなたの入力</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>項目</TableHead>
+                  <TableHead>編集を始めたときの値</TableHead>
+                  <TableHead>今の値</TableHead>
+                  <TableHead>あなたの入力</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {rows.map((r) => (
-                  <tr key={r.field} data-field={r.field}>
-                    <th scope="row">{r.label}</th>
-                    <td style={{ whiteSpace: "pre-wrap" }}>{r.base}</td>
-                    <td style={{ whiteSpace: "pre-wrap" }}>{r.current}</td>
-                    <td style={{ whiteSpace: "pre-wrap" }}>{r.mine}</td>
-                  </tr>
+                  <TableRow key={r.field} data-field={r.field}>
+                    <TableHead scope="row" className="static">
+                      {r.label}
+                    </TableHead>
+                    <TableCell className="whitespace-pre-wrap">{r.base}</TableCell>
+                    <TableCell className="whitespace-pre-wrap">{r.current}</TableCell>
+                    <TableCell className="whitespace-pre-wrap">{r.mine}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           )}
           <p>「今の値で編集し直す」を押すと、相手が変えた項目は今の値になり、ほかの項目はあなたの入力のまま残ります。確かめてから保存してください。</p>
-          <button type="button" onClick={rebase} disabled={pending}>
+          <Button onClick={rebase} disabled={pending} className="self-start">
             今の値で編集し直す
-          </button>
+          </Button>
         </section>
       )}
     </form>

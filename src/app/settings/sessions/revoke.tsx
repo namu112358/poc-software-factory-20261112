@@ -2,6 +2,7 @@
 // 「この端末を切る」ボタン。切れたら一覧を読み込み直す。
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Button } from "@ds/components/button/button";
 import { revokeDevice } from "@/lib/device-revoke";
 
 export function RevokeDeviceButton({ deviceId }: { deviceId: string }) {
@@ -20,10 +21,15 @@ export function RevokeDeviceButton({ deviceId }: { deviceId: string }) {
 
   return (
     <>
-      <button type="button" onClick={onClick} disabled={pending} data-testid="revoke-device">
+      <Button size="sm" onClick={onClick} disabled={pending} data-testid="revoke-device">
         この端末を切る
-      </button>
-      {error && <span role="alert"> {error}</span>}
+      </Button>
+      {error && (
+        <span role="alert" className="text-err">
+          {" "}
+          {error}
+        </span>
+      )}
     </>
   );
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 部品のコードに、トークン以外の色・大きさが直書きされていないかを確かめる。
-// Tailwind のテーマはトークンだけに絞ってある（src/styles/globals.css）ので、ここで見るのは
+// Tailwind のテーマはトークンだけに絞ってある（src/styles/theme.css）ので、ここで見るのは
 // それをすり抜ける書き方: 色の直書き（#hex・rgb()・hsl()・oklch()）と、任意の値（p-[13px] など）。
 // 対象は src/components/ の .ts・.tsx（Stories と Docs は除く）。
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -39,7 +39,7 @@ for (const file of walk(target)) {
 }
 
 if (problems.length > 0) {
-  console.error("トークン以外の値が見つかりました（src/styles/globals.css のトークンを使ってください）:");
+  console.error("トークン以外の値が見つかりました（src/styles/theme.css のトークンを使ってください）:");
   for (const p of problems) console.error(`  ${p}`);
   process.exit(1);
 }

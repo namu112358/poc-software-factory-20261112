@@ -18,6 +18,7 @@ import { listExtensions } from "@/lib/extensions";
 import { canRequestExtension, extensionResultLabel, findPendingExtension, pendingExtensionLabel, recentExtensionResults } from "@/lib/task-extension-panel";
 import { ExtensionRequestForm } from "./extension-form";
 import { RemoveTagButton, TagForm } from "./tags";
+import { Badge } from "@ds/components/badge/badge";
 
 export async function generateMetadata({ params }: Props) {
   const user = await getCurrentUser();
@@ -52,15 +53,15 @@ export default async function TaskDetailPage({ params }: Props) {
       </p>
       <h1>
         <span data-testid="task-title">{task.title}</span>{" "}
-        <span data-testid="task-number" style={{ color: "#666", fontWeight: "normal" }}>
+        <span data-testid="task-number" className="font-normal text-muted">
           {formatTaskNumber(task.id)}
         </span>
         {task.archived && (
           <>
             {" "}
-            <span data-testid="archived-label" style={{ background: "#e5e5e5", padding: "0 0.4em", borderRadius: "3px", fontSize: "0.6em", fontWeight: "normal" }}>
+            <Badge data-testid="archived-label" className="align-middle">
               アーカイブ済み
-            </span>
+            </Badge>
           </>
         )}
       </h1>
@@ -77,17 +78,17 @@ export default async function TaskDetailPage({ params }: Props) {
           {isOverdue(task, todayInJapan()) && (
             <>
               {" "}
-              <strong data-testid="overdue" style={{ color: "#c00" }}>
+              <Badge variant="err" data-testid="overdue">
                 期限切れ
-              </strong>
+              </Badge>
             </>
           )}
           {isDueSoon(task, todayInJapan()) && (
             <>
               {" "}
-              <span data-testid="due-soon" style={{ background: "#fff3b0", padding: "0 0.4em", borderRadius: "3px" }}>
+              <Badge variant="warn" data-testid="due-soon">
                 期限が近い
-              </span>
+              </Badge>
             </>
           )}
         </dd>
@@ -101,16 +102,16 @@ export default async function TaskDetailPage({ params }: Props) {
         <dd data-testid="completed-at">{formatCompletedAt(task)}</dd>
       </dl>
       <EditTaskForm task={task} users={listAssigneeOptions(undefined, undefined, task.assignee)} />
-      <p>
+      <div className="my-4 flex flex-wrap items-center gap-2">
         <DuplicateButton taskId={task.id} /> <ArchiveButton taskId={task.id} archived={task.archived} updatedAt={task.updatedAt} />{" "}
         <DeleteTaskButton taskId={task.id} title={task.title} />
-      </p>
+      </div>
       <section>
         <h2>メモ</h2>
         {task.memo === "" ? (
           <p>メモはありません。</p>
         ) : (
-          <p data-testid="memo" style={{ whiteSpace: "pre-wrap" }}>
+          <p data-testid="memo" className="whitespace-pre-wrap">
             {task.memo}
           </p>
         )}
@@ -175,7 +176,7 @@ export default async function TaskDetailPage({ params }: Props) {
                   <strong>{c.authorName}</strong> <time dateTime={c.createdAt}>{formatJstDateTime(c.createdAt)}</time>
                   {commentEditedLabel(c)}
                 </p>
-                <p style={{ whiteSpace: "pre-wrap" }}>
+                <p className="whitespace-pre-wrap">
                   {splitCommentBody(c.body).map((part, i) =>
                     part.type === "link" ? (
                       <a key={i} href={part.url} target="_blank" rel="noopener noreferrer">
@@ -193,7 +194,7 @@ export default async function TaskDetailPage({ params }: Props) {
                       {commentRevisions.get(c.id)!.map((r, i) => (
                         <li key={i} data-testid="comment-revision">
                           <time dateTime={r.editedAt}>{formatJstDateTime(r.editedAt)}</time> に編集する前
-                          <p style={{ whiteSpace: "pre-wrap" }}>{r.body}</p>
+                          <p className="whitespace-pre-wrap">{r.body}</p>
                         </li>
                       ))}
                     </ol>

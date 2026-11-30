@@ -3,6 +3,7 @@
 // 一覧（「仮のパスワードのまま」の表示）は読み込み直す。仮のパスワードは画面を離れる・再読み込みすると二度と出ない。
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Button } from "@ds/components/button/button";
 import { reissueConfirmMessage, reissuedNotice, requestTemporaryPassword } from "@/lib/member-temporary-password";
 
 export function TemporaryPasswordButton({ memberId, name }: { memberId: string; name: string }) {
@@ -28,10 +29,15 @@ export function TemporaryPasswordButton({ memberId, name }: { memberId: string; 
 
   return (
     <>
-      <button type="button" onClick={onClick} disabled={pending} data-testid="member-reissue-password">
+      <Button size="sm" onClick={onClick} disabled={pending} data-testid="member-reissue-password">
         {pending ? "出し直し中…" : "仮のパスワードを出し直す"}
-      </button>
-      {error && <span role="alert"> {error}</span>}
+      </Button>
+      {error && (
+        <span role="alert" className="text-err">
+          {" "}
+          {error}
+        </span>
+      )}
       {temporaryPassword && (
         <span role="status" data-testid="member-reissued">
           {" "}

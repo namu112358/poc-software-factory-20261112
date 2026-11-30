@@ -2,6 +2,7 @@
 // 「元に戻す」ボタン。戻せたら画面を読み直し、一覧から消す。断られたらその理由を出す。
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Button } from "@ds/components/button/button";
 import { requestRestoreTask } from "@/lib/task-delete";
 
 export function RestoreTaskButton({ taskId, title }: { taskId: number; title: string }) {
@@ -20,10 +21,15 @@ export function RestoreTaskButton({ taskId, title }: { taskId: number; title: st
 
   return (
     <>
-      <button type="button" onClick={onClick} disabled={pending} aria-label={`「${title}」を元に戻す`}>
+      <Button size="sm" onClick={onClick} disabled={pending} aria-label={`「${title}」を元に戻す`}>
         元に戻す
-      </button>
-      {error && <span role="alert"> {error}</span>}
+      </Button>
+      {error && (
+        <span role="alert" className="text-err">
+          {" "}
+          {error}
+        </span>
+      )}
     </>
   );
 }

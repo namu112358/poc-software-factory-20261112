@@ -4,6 +4,9 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { FormEvent } from "react";
+import { Alert } from "@ds/components/alert/alert";
+import { Button } from "@ds/components/button/button";
+import { Input } from "@ds/components/input/input";
 import {
   PASSWORD_CHANGED_MESSAGE,
   PASSWORD_FAILED_MESSAGE,
@@ -67,34 +70,24 @@ export function PasswordForm({ afterChangeHref }: { afterChangeHref?: string } =
   }
 
   return (
-    <form onSubmit={onSubmit} aria-label="パスワード変更">
-      <p>
-        <label>
-          今のパスワード <input name="currentPassword" type="password" autoComplete="current-password" required />
-        </label>
-      </p>
-      <p>
-        <label>
-          新しいパスワード <input name="newPassword"
-            type="password"
-            autoComplete="new-password"
-            required
-            value={newPassword}
-            onChange={(event) => setNewPassword(event.target.value)}
-          />
-        </label>
-      </p>
-      {strength && <p data-testid="password-strength">{strength}</p>}
-      <p>
-        <label>
-          新しいパスワード（確認） <input name="confirmPassword" type="password" autoComplete="new-password" required />
-        </label>
-      </p>
-      <button type="submit" disabled={pending}>
+    <form onSubmit={onSubmit} aria-label="パスワード変更" className="flex max-w-80 flex-col gap-4">
+      <Input label="今のパスワード" name="currentPassword" type="password" autoComplete="current-password" required />
+      <Input
+        label="新しいパスワード"
+        name="newPassword"
+        type="password"
+        autoComplete="new-password"
+        required
+        value={newPassword}
+        onChange={(event) => setNewPassword(event.target.value)}
+        description={strength ? <span data-testid="password-strength">{strength}</span> : undefined}
+      />
+      <Input label="新しいパスワード（確認）" name="confirmPassword" type="password" autoComplete="new-password" required />
+      <Button type="submit" variant="primary" disabled={pending} className="self-start">
         変更
-      </button>
+      </Button>
       {done && (
-        <p role="status">
+        <Alert variant="ok">
           {PASSWORD_CHANGED_MESSAGE}
           {continueHref && (
             <>
@@ -102,17 +95,17 @@ export function PasswordForm({ afterChangeHref }: { afterChangeHref?: string } =
               <a href={continueHref} data-testid="password-continue">タスク一覧へ進む</a>
             </>
           )}
-        </p>
+        </Alert>
       )}
       {expired && (
-        <p role="alert" data-testid="password-session-expired">
+        <Alert variant="err" data-testid="password-session-expired">
           <SessionExpiredNotice />
-        </p>
+        </Alert>
       )}
       {errors.map((message) => (
-        <p key={message} role="alert">
+        <Alert key={message} variant="err">
           {message}
-        </p>
+        </Alert>
       ))}
     </form>
   );

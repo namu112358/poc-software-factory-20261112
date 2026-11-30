@@ -1,6 +1,6 @@
 # デザインシステム（見本）
 
-業務アプリの画面で使う部品を、Storybook で見ながら作るためのライブラリです。本採用は決まっておらず、Software Factory の PoC で部品を作らせる見本として置いています。タスク管理アプリ（リポジトリの直下）とは別の npm プロジェクトです。
+業務アプリの画面で使う部品を、Storybook で見ながら作るためのライブラリです。本採用は決まっておらず、Software Factory の PoC で部品を作らせる見本として置いています。タスク管理アプリ（リポジトリの直下）とは別の npm プロジェクトですが、アプリの画面からも部品を読んで使えます（読み方はリポジトリの `AGENTS.md` の「design-system/」の節、使っている画面は `docs/architecture.md` の「画面の部品」）。
 
 公開先: https://namu112358.github.io/poc-software-factory-20261112/ （`main` の Storybook。マージの後、数分で更新される）
 
@@ -24,7 +24,8 @@ npm run storybook   # http://localhost:6006 で部品を見る
 ## 中身
 
 - `src/styles/tokens.css` — トークン（色・角丸・書体）の値の正本。明るい表示と暗い表示。
-- `src/styles/globals.css` — Tailwind v4 のテーマを、トークンだけに絞る。
+- `src/styles/theme.css` — Tailwind v4 のテーマを、トークンだけに絞る。Storybook とタスク管理アプリの両方が読む。
+- `src/styles/globals.css` — Storybook 用の入り口（Tailwind の初期化・トークン・テーマ・body の見た目）。
 - `src/components/<名前>/` — 部品。`<名前>.tsx`・`<名前>.stories.tsx`・`<名前>.mdx`（Docs）の 3 つをそろえる。手本は `button/`。
 - `src/foundations/` — トークンの見本のページ。
 - `docs/tokens.md` — 試作のモックの変数との対応表。

@@ -3,6 +3,9 @@ import { formatPageTitle } from "@/lib/page-title";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
 import { afterLoginPath, safeNextPath } from "@/lib/session-expired";
+import { Alert } from "@ds/components/alert/alert";
+import { Button } from "@ds/components/button/button";
+import { Input } from "@ds/components/input/input";
 import { PasswordField } from "./password-field";
 
 type Props = {
@@ -21,18 +24,18 @@ export default async function LoginPage({ searchParams }: Props) {
   return (
     <main id="main-content" tabIndex={-1}>
       <h1>ログイン</h1>
-      {message && <p role="alert">{message}</p>}
-      <form method="post" action="/api/login" aria-label="ログイン">
+      {message && (
+        <Alert variant="err" className="mb-4 max-w-80">
+          {message}
+        </Alert>
+      )}
+      <form method="post" action="/api/login" aria-label="ログイン" className="flex max-w-80 flex-col gap-4">
         {nextPath !== undefined && <input type="hidden" name="next" value={nextPath} />}
-        <p>
-          <label>
-            ユーザー ID <input name="userId" autoComplete="username" required />
-          </label>
-        </p>
-        <p>
-          <PasswordField />
-        </p>
-        <button type="submit">ログイン</button>
+        <Input label="ユーザー ID" name="userId" autoComplete="username" autoCapitalize="none" spellCheck={false} required />
+        <PasswordField />
+        <Button type="submit" variant="primary" className="self-start">
+          ログイン
+        </Button>
       </form>
     </main>
   );
