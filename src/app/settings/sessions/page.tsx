@@ -28,7 +28,7 @@ export default async function SessionsPage() {
             <TableHead>ログインした日時（日本時間）</TableHead>
             <TableHead>最後に使った日時（日本時間）</TableHead>
             <TableHead>端末の種類</TableHead>
-            <TableHead></TableHead>
+            <TableHead>操作</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
