@@ -28,9 +28,18 @@ const OWN_PREVIEW_HOSTS = [
 ];
 const previewHost = new URL(baseURL).hostname;
 const isOwnPreview = remoteUrl !== undefined && baseURL.startsWith("https://") && OWN_PREVIEW_HOSTS.some((pattern) => pattern.test(previewHost));
+// Checkly は、チェックの要求に、アプリの側の記録（OpenTelemetry のトレース）と結び付けるための目印
+// （traceparent・tracestate）を足す。ただし、extraHTTPHeaders を自分で設定したチェックには足さない。
+// プレビューでは下で設定するので、Checkly が渡す値（CHECKLY_TRACEPARENT・CHECKLY_TRACESTATE）を自分で足す。
+// 値が無いとき（Checkly の外、Checkly のトレースが無効のとき）は足さない。
+const traceHeaders: Record<string, string> = {};
+if (process.env.CHECKLY_TRACEPARENT) {
+  traceHeaders.traceparent = process.env.CHECKLY_TRACEPARENT;
+  if (process.env.CHECKLY_TRACESTATE) traceHeaders.tracestate = process.env.CHECKLY_TRACESTATE;
+}
 const previewHeaders =
   isOwnPreview && remoteUrl !== PRODUCTION_URL && bypass
-    ? { "x-vercel-protection-bypass": bypass, "x-vercel-skip-toolbar": "1" }
+    ? { "x-vercel-protection-bypass": bypass, "x-vercel-skip-toolbar": "1", ...traceHeaders }
     : undefined;
 
 // 公開先（Vercel）は DB がサーバーごとに別なので、書き込みのシナリオ（@write）は動かさない。
