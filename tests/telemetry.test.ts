@@ -2,7 +2,15 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ROOT_CONTEXT, SpanKind, TraceFlags, createTraceState, trace } from "@opentelemetry/api";
 import { SamplingDecision } from "@opentelemetry/sdk-trace-base";
-import { checklyOnlySampler, shouldSendTelemetry } from "../src/lib/telemetry.ts";
+import { checklyOnlySampler, otlpBaseEndpoint, shouldSendTelemetry } from "../src/lib/telemetry.ts";
+
+test("送り先の末尾の /v1/traces は取り除く（ライブラリが足すので、二重にしない）", () => {
+  assert.equal(otlpBaseEndpoint("https://otel.example.test/v1/traces"), "https://otel.example.test");
+  assert.equal(otlpBaseEndpoint("https://otel.example.test/v1/traces/"), "https://otel.example.test");
+  // 末尾に無ければ、そのまま。
+  assert.equal(otlpBaseEndpoint("https://otel.example.test"), "https://otel.example.test");
+  assert.equal(otlpBaseEndpoint("https://otel.example.test/v1/traces/other"), "https://otel.example.test/v1/traces/other");
+});
 
 test("記録を送るのは、Vercel のプレビューで、送り先が設定されているときだけ", () => {
   const endpoint = "https://otel.example.test";
