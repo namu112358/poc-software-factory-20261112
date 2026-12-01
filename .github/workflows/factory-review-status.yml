@@ -5,7 +5,7 @@
 # - 判定は scripts/factory/claim.ts の review-status（merge-check と同じ判定）。最新のレビューの印 <!-- factory:review verdict=ok ... commit=<SHA> -->
 #   が書き込み権限のある人のもので、SHA が最新のコミット（または、その後が main の取り込みだけのコミット）なら success、
 #   最新のコミットへのレビューが ok でなければ failure、それ以外は付けない。
-# - このワークフローは、必ず main の定義で動くきっかけ（pull_request_target・workflow_run・schedule）だけで起動する。PR の側でワークフローや
+# - このワークフローは、必ず main の定義で動くきっかけ（pull_request_target・workflow_run・schedule）と、人の手での起動（workflow_dispatch）だけで起動する。PR の側でワークフローや
 #   判定のスクリプトを書き換えても、status は付けられない。PR のコードは実行しない（main を取り出し、PR は git で差分を読むだけ）。
 # - レビューが書かれたときは factory-review-trigger.yml（権限なし）が終わったのをきっかけに動く。
 # - キューが main を取り込むと最新のコミットが変わるので、PR に push があったときも判定し直して引き継ぐ。
@@ -21,6 +21,9 @@ on:
     types: [completed]
   schedule:
     - cron: "7,22,37,52 * * * *"
+  # 手での起動。定期の起動と同じこと（開いている Ready の PR をすべて見直し、Checkly へ知らせる）をする。
+  # GitHub の定期の起動が長く来ないときに、人が 1 回動かすため（main を選んで起動する）。
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -30,6 +33,8 @@ permissions:
 jobs:
   status:
     name: factory-review-status
+    # 手での起動は、main を選んだときだけ動かす（main の定義で動く、という決まりを保つため）。
+    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - name: 対象の PR を決める
@@ -42,7 +47,7 @@ jobs:
           HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name }}
           RUN_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          if [ "$EVENT" = "schedule" ]; then
+          if [ "$EVENT" = "schedule" ] || [ "$EVENT" = "workflow_dispatch" ]; then
             # 開いている Ready の PR のうち、このリポジトリのブランチのものだけ
             prs=$(gh api "repos/$REPO/pulls?state=open&per_page=100" --jq "[.[] | select(.draft == false and .head.repo.full_name == \"$REPO\") | .number] | join(\" \")")
           else
@@ -94,13 +99,13 @@ jobs:
           done
       # 15 分ごとの見直しが動いたことを、Checkly へ知らせる（Heartbeat。試している段階。e2e/__checks__/factory.check.ts）。
       # 知らせが 15 分 + 猶予のあいだ来なければ、Checkly の上で落ちた扱いになる（黙って止まったことに気づくため）。
-      # - 定期の起動のときだけ知らせる（PR やレビューで起動した回は、見直しが動いている証拠にならない）。
-      #   知らせ先の URL（秘密の値）も、定期の起動のこの手順にだけ渡す。
+      # - 定期の起動と、手での起動のときだけ知らせる（PR やレビューで起動した回は、見直しが動いている証拠にならない）。
+      #   知らせ先の URL（秘密の値）も、この手順にだけ渡す。
       # - 上の手順が失敗した回は、ここまで来ないので知らせない。
       # - 対象の PR が無い回も知らせる（見直しそのものは動いている）。
       # - 秘密の値が無ければ何もしない。知らせに失敗しても、このジョブは落とさない（Checkly の側で、来なかったことが分かる）。
       - name: 動いたことを Checkly へ知らせる
-        if: github.event_name == 'schedule'
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         env:
           HEARTBEAT_URL: ${{ secrets.CHECKLY_HEARTBEAT_REVIEW_STATUS_URL }}
         run: |
