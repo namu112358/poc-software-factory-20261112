@@ -9,8 +9,9 @@ export function register() {
   let path = "";
   try {
     const u = new URL(endpoint);
-    host = u.host;
-    path = u.pathname;
+    // 送り先に利用者名・パスワード・問い合わせの部分があっても出さない。
+    host = u.hostname.endsWith(".checklyhq.com") ? u.hostname : "(checklyhq.com ではない)";
+    path = /^\/[a-z0-9/]*$/.test(u.pathname) && u.pathname.length < 20 ? u.pathname : "(長い・形が違う)";
   } catch {}
   console.log(
     "[otel-debug] register",
@@ -21,8 +22,9 @@ export function register() {
       endpointHost: host,
       endpointPath: path,
       hasHeaders: Boolean(headers),
-      headerKeys: headers.split(",").map((kv) => kv.split("=")[0].trim()),
+      headersStartWithAuthorization: /^\s*authorization=/i.test(headers),
       headerValueLooksLikeOt: /^\s*authorization=ot_/i.test(headers),
+      headersHaveQuotesOrSpaces: /["'\s]/.test(headers),
       protocol: process.env.OTEL_EXPORTER_OTLP_PROTOCOL ?? null,
       enabled: shouldSendTelemetry(process.env),
     }),
