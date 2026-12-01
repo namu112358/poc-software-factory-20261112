@@ -13,7 +13,7 @@
 | `playwright.config.ts` | 当てる先と、動かすシナリオの選び方 |
 | `__checks__/e2e.check.ts` | シナリオを Checkly の上で動かす定義（Playwright Check Suite） |
 | `__checks__/factory.check.ts` | 定期の仕事が黙って止まっていないかを見るもの（試している段階）。仕事の側が、動くたびに Checkly へ知らせる（Heartbeat）。アプリの監視ではないが、Checkly の定義を 1 つのプロジェクトにまとめるため、ここに置く |
-| `__checks__/communicate.check.ts` | 監視の状態を人に見せるもの（試している段階）。非公開のダッシュボード、公開のステータスページ（本番の監視が落ちると、障害の知らせが自動で出る）、メンテナンスの時間帯 |
+| `__checks__/communicate.check.ts` | 監視の状態を人に見せるもの（試している段階）。非公開のダッシュボード、公開のステータスページ（本番の監視が落ちると、障害の知らせが自動で出る） |
 | `checkly.config.ts` | Checkly の CLI の設定（本番への定期の実行の間隔と場所） |
 
 ## 動かし方（リポジトリの直下から）

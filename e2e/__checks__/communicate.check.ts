@@ -1,16 +1,8 @@
-import {
-  Dashboard,
-  Frequency,
-  MaintenanceWindow,
-  StatusPageV3,
-  StatusPageV3AutomationRule,
-  StatusPageV3Component,
-  UrlAssertionBuilder,
-  UrlMonitor,
-} from "checkly/constructs";
+import { Dashboard, StatusPageV3, StatusPageV3AutomationRule, StatusPageV3Component } from "checkly/constructs";
 
 // 監視の状態を、人に見せるためのもの（試している段階。docs/results/checkly-poc.md）。
-// 対象は、タグ e2e の付いたチェック（checkly.config.ts が、このプロジェクトのチェックすべてに付ける）。
+// 対象は、タグ e2e の付いたチェック（checkly.config.ts が、タグを指定しないチェックすべてに付ける。
+// タグを自分で指定したチェック（factory.check.ts）には付かない）。
 const TAG = "e2e";
 
 // ダッシュボード: チェックの状態と、これまでの成否を並べて見せる。Checkly のアカウントを持つ人だけが見られる（非公開）。
@@ -50,25 +42,6 @@ new StatusPageV3AutomationRule("e2e-status-auto-incident", {
   components: [{ component: app, targetImpact: "PARTIAL_OUTAGE" }],
 });
 
-// メンテナンスの時間帯: この間は、対象のチェックを動かさず、知らせも出さない。
-// 確かめのための 1 回だけの時間帯。確かめた後に消す。
-// 時刻は日本時間（Asia/Tokyo）で書く。Checkly の画面でも日本時間の時間帯として扱われる。
-new MaintenanceWindow("e2e-maintenance-poc", {
-  name: "確かめ用のメンテナンス（PoC）",
-  tags: [TAG],
-  timezone: "Asia/Tokyo",
-  startsAt: new Date("2026-12-01T12:00:00+09:00"),
-  endsAt: new Date("2026-12-01T13:00:00+09:00"),
-});
-
-// 確かめ用のモニター（一時的。確かめた後に消す）。本番のログインの画面が開けるかを、5 分おきに見る。
-// 本番のシナリオは 1 日 1 回なので、メンテナンスの時間帯のあいだに実行が止まるかを、これで見る。
-// ブラウザを使わないので、ブラウザのチェックの枠は使わない。
-new UrlMonitor("e2e-poc-probe", {
-  name: "確かめ用のモニター（PoC）",
-  frequency: Frequency.EVERY_5M,
-  request: {
-    url: "https://poc-software-factory-20261112.vercel.app/login",
-    assertions: [UrlAssertionBuilder.statusCode().lessThan(400)],
-  },
-});
+// メンテナンスの時間帯（MaintenanceWindow）は、確かめた後に消した。足すときは、時刻を日本時間で書く:
+//   timezone: "Asia/Tokyo", startsAt: new Date("2026-12-01T12:00:00+09:00")
+// 対象はタグで選ぶ。時間帯のあいだ、対象のチェックは動かない（docs/results/checkly-poc.md で確かめた）。
