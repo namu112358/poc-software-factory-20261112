@@ -22,3 +22,4 @@ export * from "./core/session.ts";
 export * from "./core/rest-get.ts";
 export * from "./core/rest-write.ts";
 export * from "./core/wait.ts";
+export * from "./core/heartbeat.ts";

@@ -12,7 +12,8 @@
 //   node scripts/factory/claim.ts budget                                直近 60 分に status:in-progress を付けた回数と、あと何回付けてよいか
 //   node scripts/factory/claim.ts wait <秒>                              指定の秒数（1〜600）だけ待つ（GitHub は読まない。単独の sleep は Claude Code に断られるため）
 //   node scripts/factory/claim.ts session-id                            このセッションの ID（session_...）と URL（コメントの最後の行・コミットの Claude-Session: に書く）
-//   node scripts/factory/claim.ts rest-get /repos/<repo>/<パス>          このリポジトリの REST を GET で読む（一覧は全ページ。gh api・curl は許可に当たらないため）
+//   node scripts/factory/claim.ts heartbeat patrol                      役が 1 回分を終えたことを、Checkly の Heartbeat のモニターへ知らせる（失敗しても終了コード 0。sent で届いたかが分かる）
+//   node scripts/factory/claim.ts rest-get /repos/<repo>/<パス>         このリポジトリの REST を GET で読む（一覧は全ページ。gh api・curl は許可に当たらないため）
 //   node scripts/factory/claim.ts rest-write <種類> [<番号>] [...]       このリポジトリに、手順書が書き込むもの（コメント・ラベル・レビュー・draft/Ready・PR）だけを書き込む（種類と引数は core/rest-write.ts）
 // Node 22.18 以上（型を外して .ts をそのまま動かす）。クラウドのプロキシを通すため、NODE_USE_ENV_PROXY=1 で自分を起動し直す。
 //
@@ -25,6 +26,7 @@ import { runCiWait } from "./cmd/ci-wait.ts";
 import { runGate } from "./cmd/gate.ts";
 import { arg } from "./cmd/github.ts";
 import { runHandled } from "./cmd/handled.ts";
+import { runHeartbeat } from "./cmd/heartbeat.ts";
 import { runMergeCheck } from "./cmd/merge-check.ts";
 import { runPick } from "./cmd/pick.ts";
 import { runPrecheck } from "./cmd/precheck.ts";
@@ -76,8 +78,10 @@ async function main(): Promise<unknown> {
       return runRestWrite();
     case "session-id":
       return runSessionId();
+    case "heartbeat":
+      return runHeartbeat(num);
     default:
-      throw new Error("pick / precheck / relabel / stalled / gate / ci-wait / handled / budget / merge-check / review-status / wait / session-id / rest-get / rest-write のどれかを指定する");
+      throw new Error("pick / precheck / relabel / stalled / gate / ci-wait / handled / budget / merge-check / review-status / wait / session-id / heartbeat / rest-get / rest-write のどれかを指定する");
   }
 }
 

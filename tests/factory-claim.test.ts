@@ -39,12 +39,55 @@ import {
   WAIT_MAX_SECONDS,
   parseRestPath,
   planWrite,
+  heartbeatMonitorFor,
+  pickPingUrl,
 } from "../scripts/factory/claim-core.ts";
 import { spawnSync } from "node:child_process";
 
 const CLAIM = new URL("../scripts/factory/claim.ts", import.meta.url).pathname;
 const runClaim = (args: string[], env: Record<string, string | undefined> = {}) =>
   spawnSync(process.execPath, [CLAIM, ...args], { encoding: "utf-8", env: { ...process.env, ...env } });
+
+describe("動いたことの知らせ（heartbeat）", () => {
+  const check = (over: Record<string, unknown> = {}) => ({
+    checkType: "HEARTBEAT",
+    logicalId: "factory-patrol-heartbeat",
+    heartbeat: { pingUrl: "https://ping.checklyhq.com/abc" },
+    ...over,
+  });
+  it("役の名前から、モニターの名前を引く。対応の無い役は断る", () => {
+    assert.equal(heartbeatMonitorFor("patrol"), "factory-patrol-heartbeat");
+    for (const bad of [undefined, "", "review", "__proto__"]) {
+      assert.throws(() => heartbeatMonitorFor(bad), /知らせる役を指定する/, String(bad));
+    }
+  });
+  it("一覧から、名前の合う Heartbeat のモニターの知らせ先を選ぶ", () => {
+    const others = [check({ logicalId: "factory-review-status-heartbeat", heartbeat: { pingUrl: "https://ping.checklyhq.com/other" } }), { checkType: "URL", logicalId: "factory-patrol-heartbeat" }];
+    assert.equal(pickPingUrl([...others, check()], "factory-patrol-heartbeat"), "https://ping.checklyhq.com/abc");
+  });
+  it("モニターが無い・一覧の形が違うときは、送らない", () => {
+    assert.equal(pickPingUrl([], "factory-patrol-heartbeat"), null);
+    assert.equal(pickPingUrl({ error: "Unauthorized" }, "factory-patrol-heartbeat"), null);
+    assert.equal(pickPingUrl([null, check({ heartbeat: undefined })], "factory-patrol-heartbeat"), null);
+  });
+  it("知らせ先が、https の決まったホストでなければ、送らない", () => {
+    for (const pingUrl of ["http://ping.checklyhq.com/abc", "https://example.com/abc", "https://ping.checklyhq.com.example.com/abc", "abc", 1]) {
+      assert.equal(pickPingUrl([check({ heartbeat: { pingUrl } })], "factory-patrol-heartbeat"), null, String(pingUrl));
+    }
+  });
+  it("heartbeat は、アカウントの指定が無ければ、何も送らずに終了コード 0 で終える", () => {
+    const r = runClaim(["heartbeat", "patrol"], { CHECKLY_ACCOUNT_ID: undefined });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    const out = JSON.parse(r.stdout);
+    assert.equal(out.sent, false);
+    assert.equal(out.monitor, "factory-patrol-heartbeat");
+  });
+  it("heartbeat の役が不正なら、終了コード 2 と理由を出す", () => {
+    const r = runClaim(["heartbeat", "review"]);
+    assert.equal(r.status, 2);
+    assert.match(JSON.parse(r.stdout).reason, /知らせる役を指定する/);
+  });
+});
 
 describe("待つ（wait）とセッションの ID（session-id）", () => {
   it("待つ秒数は 1〜600 の整数だけを受け付ける", () => {

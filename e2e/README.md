@@ -13,7 +13,7 @@
 | `features/accessibility*.feature`・`steps/accessibility.ts` | 画面のアクセシビリティの検査（axe）。主な画面を、明るい表示と暗い表示で開き、機械で見つかる違反（WCAG 2.1 の A・AA）が無いことを確かめる |
 | `playwright.config.ts` | 当てる先と、動かすシナリオの選び方 |
 | `__checks__/e2e.check.ts` | シナリオを Checkly の上で動かす定義（Playwright Check Suite） |
-| `__checks__/factory.check.ts` | 定期の仕事が黙って止まっていないかを見るもの（試している段階）。仕事の側が、動くたびに Checkly へ知らせる（Heartbeat）。アプリの監視ではないが、Checkly の定義を 1 つのプロジェクトにまとめるため、ここに置く |
+| `__checks__/factory.check.ts` | 定期の仕事が黙って止まっていないかを見るもの（試している段階）。仕事の側が、動くたびに Checkly へ知らせる（Heartbeat）。対象は、レビューの結果の見直し（GitHub Actions の定期の起動）と、巡回の役（Routine）の 2 つ。アプリの監視ではないが、Checkly の定義を 1 つのプロジェクトにまとめるため、ここに置く |
 | `__checks__/communicate.check.ts` | 監視の状態を人に見せるもの（試している段階）。非公開のダッシュボード、公開のステータスページ（本番の監視が落ちると、障害の知らせが自動で出る） |
 | `checkly.config.ts` | Checkly の CLI の設定（本番への定期の実行の間隔と場所） |
 

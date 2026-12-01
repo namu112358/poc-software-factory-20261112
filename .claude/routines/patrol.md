@@ -15,3 +15,7 @@
 ## 3. 集計する
 
 Issue「Factory の運用の記録」に、開いている Issue・PR の数（状態ごと）と、この 1 時間にしたことをコメントする。前回から変化が無ければコメントしない。前回の集計は REST の `GET /repos/{owner}/{repo}/issues/<番号>/comments?since=<2 時間前>` で読む（`node scripts/factory/claim.ts rest-get /repos/namu112358/poc-software-factory-20261112/issues/<番号>/comments?since=<2 時間前>` を実行する。`gh api`・`curl` は許可に当たらず承認の画面に回る。GitHub MCP では先頭のコメントしか取れず、変化を判断できずに書かずに終えた。22:35・23:35）。読めなければ、変化があったものとしてコメントする。`docs/` は変えない。
+
+## 4. 動いたことを知らせる
+
+最後に `node scripts/factory/claim.ts heartbeat patrol` を 1 回実行する（巡回が止まっていないことを、外の監視〔Checkly〕へ知らせる。知らせが 1 時間半来なければ、人に分かる）。出力の `sent` が `false` でも、やり直さず、ほかの手順もやり直さない（`reason` を「3.」の集計のコメントに書くのは、コメントを書く回だけでよい）。「1.」〜「3.」の途中で止まった回は、知らせない。
