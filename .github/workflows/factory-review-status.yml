@@ -5,7 +5,7 @@
 # - 判定は scripts/factory/claim.ts の review-status（merge-check と同じ判定）。最新のレビューの印 <!-- factory:review verdict=ok ... commit=<SHA> -->
 #   が書き込み権限のある人のもので、SHA が最新のコミット（または、その後が main の取り込みだけのコミット）なら success、
 #   最新のコミットへのレビューが ok でなければ failure、それ以外は付けない。
-# - このワークフローは、必ず main の定義で動くきっかけ（pull_request_target・workflow_run・schedule）と、人の手での起動（workflow_dispatch）だけで起動する。PR の側でワークフローや
+# - このワークフローは、必ず main の定義で動くきっかけ（pull_request_target・workflow_run・schedule）と、人の手での起動（workflow_dispatch。main を選んだときだけ動く）だけで起動する。PR の側でワークフローや
 #   判定のスクリプトを書き換えても、status は付けられない。PR のコードは実行しない（main を取り出し、PR は git で差分を読むだけ）。
 # - レビューが書かれたときは factory-review-trigger.yml（権限なし）が終わったのをきっかけに動く。
 # - キューが main を取り込むと最新のコミットが変わるので、PR に push があったときも判定し直して引き継ぐ。
