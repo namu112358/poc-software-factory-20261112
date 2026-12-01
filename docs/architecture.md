@@ -16,7 +16,7 @@
 - DB を持たない「雰囲気で動く」デモとして載せる。DB はメモリ上（`:memory:`）のままで、Vercel では画面・API ごとに別のサーバーが動き、DB もサーバーごとに別になる。
   - ログイン: 環境変数 `DEMO_SESSION_SECRET` を Vercel に設定すると、セッションのトークンに利用者と期限と署名を入れる（`src/lib/demo-session.ts`）。ログインしていないサーバーでも、署名が正しければセッションを作り直すので、どの画面でもログインしたままになる。設定しなければ今までどおり（手元・テストは設定しない）。
   - データ: 作成・更新は、受けたサーバーの DB にしか入らない。別の画面からは見えないことがあり、サーバーが止まると初期データに戻る。
-- アプリの側の記録（OpenTelemetry のトレース）を Checkly へ送る（試している段階。`src/instrumentation.ts`）。Vercel の環境変数 `OTEL_EXPORTER_OTLP_ENDPOINT`（送り先）と `OTEL_EXPORTER_OTLP_HEADERS`（Checkly の OTel のキー。`authorization=…` の形）を設定したプレビューでだけ送る。本番では送らない（「Checkly から来た」の目印はだれでも付けられるので、だれでも開ける本番で信じると、外から記録を作らせて Checkly の枠を使わせることができてしまうため。プレビューは Vercel の保護の内側にある）。設定しなければ何もしない（手元・テストは設定しない）。記録するのは、Checkly のチェックから来た要求だけ（`src/lib/telemetry.ts`）。
+- アプリの側の記録（OpenTelemetry のトレース）を Checkly へ送る（試している段階。`src/instrumentation.ts`）。Vercel の環境変数 `OTEL_EXPORTER_OTLP_ENDPOINT`（送り先。`https://` で始める。Checkly の画面の値は `/v1/traces` で終わるが、そのまま入れてよい。アプリが取り除く）と `OTEL_EXPORTER_OTLP_HEADERS`（Checkly の OTel のキー。`authorization=…` の形）を設定したプレビューでだけ送る。本番では送らない（「Checkly から来た」の目印はだれでも付けられるので、だれでも開ける本番で信じると、外から記録を作らせて Checkly の枠を使わせることができてしまうため。プレビューは Vercel の保護の内側にある）。設定しなければ何もしない（手元・テストは設定しない）。記録するのは、Checkly のチェックから来た要求だけ（`src/lib/telemetry.ts`）。
 
 ## 画面の部品
 
