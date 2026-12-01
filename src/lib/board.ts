@@ -26,6 +26,7 @@ export function listBoard(db: Db = getDb()): BoardRow[] {
     const tasks = listTasks({ status }, db)
       .sort((a, b) => (a.dueDate < b.dueDate ? -1 : a.dueDate > b.dueDate ? 1 : a.id - b.id))
       .map((t) => ({ id: t.id, title: t.title, shortTitle: shortenTitle(t.title) }));
-    return { status, label: STATUS_LABELS[status], count: tasks.length, tasks };
+    const row = db.prepare("SELECT COUNT(*) AS n FROM tasks WHERE state = ?").get(status) as { n: number };
+    return { status, label: STATUS_LABELS[status], count: row.n, tasks };
   });
 }
