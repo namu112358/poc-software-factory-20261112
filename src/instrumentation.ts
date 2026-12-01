@@ -31,5 +31,6 @@ export function register() {
   );
   if (!shouldSendTelemetry(process.env)) return;
   process.env.OTEL_LOG_LEVEL = "debug";
+  process.env.OTEL_EXPORTER_OTLP_ENDPOINT = endpoint.replace(/\/v1\/traces\/?$/, "");
   registerOTel({ serviceName: "poc-software-factory-20261112", traceSampler: checklyOnlySampler });
 }
