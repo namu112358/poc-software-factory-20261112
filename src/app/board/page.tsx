@@ -13,6 +13,11 @@ export default async function BoardPage() {
   return (
     <main id="main-content" tabIndex={-1}>
       <h1>ステータス別のタスク</h1>
+      {/* [axe PoC・マージしない] わざと入れた違反 2 つ。単体テスト・型・既存のシナリオは通る。
+          1. 名前の無い欄（ラベルが無く、placeholder だけ）
+          2. 文字と地の色の差が足りない文（明るい表示でだけ足りない。色を直接指定している） */}
+      <input type="search" placeholder="タスクを探す" />
+      <p style={{ color: "#9ca3af" }}>ステータスごとに、期限の早い順に並べています。</p>
       <Table aria-label="ステータス別のタスク">
         <TableHeader>
           <TableRow>
