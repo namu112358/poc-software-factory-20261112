@@ -43,12 +43,15 @@ const previewHeaders =
     : undefined;
 
 // 公開先（Vercel）は DB がサーバーごとに別なので、書き込みのシナリオ（@write）は動かさない。
-// 手元と CI は DB が 1 つなので、すべて動かす。
+// 結果がコードだけで決まるシナリオ（@local。画面のアクセシビリティの検査）も、公開先では動かさない。
+// 同じコードを CI が先に検査していて、公開先でもう一度動かしても新しいことは分からない。Checkly は実行の時間で
+// 枠を数える（30 秒ごとに 1 回）ので、動かすと、その分だけ枠を使う。
+// 手元と CI は、すべて動かす。
 const testDir = defineBddConfig({
   features: "features/**/*.feature",
   steps: "steps/**/*.ts",
   language: "ja",
-  tags: remoteUrl ? "not @write" : undefined,
+  tags: remoteUrl ? "not @write and not @local" : undefined,
 });
 
 export default defineConfig({
