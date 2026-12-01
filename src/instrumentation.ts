@@ -31,5 +31,8 @@ export function register() {
   );
   if (!shouldSendTelemetry(process.env)) return;
   process.env.OTEL_LOG_LEVEL = "debug";
+  // Vercel の環境変数の値が「otel.eu-west-1.checklyhq.com/v1/traces」で、URL として読めずに送信が失敗していた。
+  // 残りの経路を確かめるため、このブランチでだけ正しい形に上書きする（@vercel/otel が /v1/traces を足す）。
+  process.env.OTEL_EXPORTER_OTLP_ENDPOINT = "https://otel.eu-west-1.checklyhq.com";
   registerOTel({ serviceName: "poc-software-factory-20261112", traceSampler: checklyOnlySampler });
 }
