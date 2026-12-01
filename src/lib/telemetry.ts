@@ -14,8 +14,16 @@ export function shouldSendTelemetry(env: Record<string, string | undefined>): bo
 // 記録するのは、Checkly のチェックから来た要求だけ。Checkly は、要求に tracestate: checkly=… を付ける。
 // それ以外の要求（プレビューを人が開いたときなど）は記録しない（送る量と、Checkly の枠を使わないため）。
 export const checklyOnlySampler: Sampler = {
-  shouldSample(context: Context) {
-    const fromCheckly = trace.getSpan(context)?.spanContext().traceState?.get("checkly");
+  shouldSample(context: Context, _traceId?: string, spanName?: string) {
+    const parent = trace.getSpan(context)?.spanContext();
+    const fromCheckly = parent?.traceState?.get("checkly");
+    // [Checkly PoC・マージしない] 調べ用の出力。
+    if (!parent || parent.isRemote) {
+      console.log(
+        "[otel-debug] sample",
+        JSON.stringify({ spanName, hasParent: Boolean(parent), remote: parent?.isRemote ?? null, hasTraceState: Boolean(parent?.traceState), tracestateKeys: parent?.traceState?.serialize().split(",").map((kv) => kv.split("=")[0]) ?? null, fromCheckly: Boolean(fromCheckly) }),
+      );
+    }
     return { decision: fromCheckly ? SamplingDecision.RECORD_AND_SAMPLED : SamplingDecision.NOT_RECORD };
   },
   toString() {
