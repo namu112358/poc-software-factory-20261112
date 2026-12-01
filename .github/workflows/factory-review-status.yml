@@ -92,3 +92,17 @@ jobs:
             # factory-reviewed: 最新のコミットがレビューを通ったか（merge:requested で人が入れる PR にも要る。#499）
             post "$PR" "$sha" factory-reviewed "$(field "$out" reviewed.state)" "$(field "$out" reviewed.description)"
           done
+      # 15 分ごとの見直しが動いたことを、Checkly へ知らせる（Heartbeat。試している段階。e2e/__checks__/factory.check.ts）。
+      # 知らせが 15 分 + 猶予のあいだ来なければ、Checkly の上で落ちた扱いになる（黙って止まったことに気づくため）。
+      # - 定期の起動のときだけ知らせる（PR やレビューで起動した回は、見直しが動いている証拠にならない）。
+      #   知らせ先の URL（秘密の値）も、定期の起動のこの手順にだけ渡す。
+      # - 上の手順が失敗した回は、ここまで来ないので知らせない。
+      # - 対象の PR が無い回も知らせる（見直しそのものは動いている）。
+      # - 秘密の値が無ければ何もしない。知らせに失敗しても、このジョブは落とさない（Checkly の側で、来なかったことが分かる）。
+      - name: 動いたことを Checkly へ知らせる
+        if: github.event_name == 'schedule'
+        env:
+          HEARTBEAT_URL: ${{ secrets.CHECKLY_HEARTBEAT_REVIEW_STATUS_URL }}
+        run: |
+          if [ -z "$HEARTBEAT_URL" ]; then echo "知らせ先が設定されていない（何もしない）"; exit 0; fi
+          curl -fsS -m 10 --retry 3 -o /dev/null "$HEARTBEAT_URL" && echo "知らせた" || echo "知らせに失敗した（ジョブは落とさない）"
