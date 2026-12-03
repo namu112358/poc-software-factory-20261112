@@ -20,6 +20,7 @@ GitHub のイベントで起動する Claude Code の Routines（scheduled tasks
 ### コマンド
 
 - `npm run typecheck` — 型チェック
+- `npm run lint` — Lint（Oxlint。設定は `.oxlintrc.json`。警告も失敗にする。テストの `only`・`skip` も止める）
 - `npm test` — 単体テスト（Node 標準のテストランナー `node:test`）
 - `npm run build` — 本番ビルド
 
@@ -33,7 +34,7 @@ GitHub のイベントで起動する Claude Code の Routines（scheduled tasks
 1. データの取得・絞り込みは `src/lib/` の関数に置き、ページコンポーネントには表示の処理だけを書く。
 2. URL のクエリパラメータは、型ガード（例: `isTaskStatus`）で検証してから使う。不正な値は「指定なし」として扱う。
 3. 画面の文言は日本語にする。
-4. 新しい外部ライブラリは追加しない。デザインシステムの部品を動かすための依存（`@base-ui/react`・`class-variance-authority`・`clsx`・`tailwind-merge`・`tailwindcss`・`@tailwindcss/postcss`。版は `design-system/package.json` と同じ）は例外。アプリの側の記録（OpenTelemetry のトレース）を Checkly へ送るための依存（`@vercel/otel`・`@opentelemetry/api`・`@opentelemetry/sdk-trace-base`）も例外（試している段階。`src/instrumentation.ts`）。
+4. 新しい外部ライブラリは追加しない。デザインシステムの部品を動かすための依存（`@base-ui/react`・`class-variance-authority`・`clsx`・`tailwind-merge`・`tailwindcss`・`@tailwindcss/postcss`。版は `design-system/package.json` と同じ）は例外。アプリの側の記録（OpenTelemetry のトレース）を Checkly へ送るための依存（`@vercel/otel`・`@opentelemetry/api`・`@opentelemetry/sdk-trace-base`）も例外（試している段階。`src/instrumentation.ts`）。コードの検査の道具（`oxlint`）も例外（試している段階。開発のときだけ使い、アプリには入らない）。
 5. ロジックを追加・変更したら `tests/` に単体テストを追加する。
 6. 変更は依頼された範囲にとどめる。
 7. スキーマを変えるときは `src/lib/db/migrations.ts` の末尾に新しい番号のマイグレーションを追加する。既存のマイグレーションは書き換えない。

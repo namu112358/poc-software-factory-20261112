@@ -56,8 +56,8 @@ export function parseTaskFilter(query: URLSearchParams, db: Db = getDb()): TaskF
 export function exportHref(filter: TaskFilter): string {
   const params = new URLSearchParams();
   if (filter.status !== undefined) params.set("status", filter.status);
-  for (const id of [...new Set([...(filter.assignee === undefined ? [] : [filter.assignee]), ...(filter.assignees ?? [])])]) params.append("assignee", id);
-  for (const name of [...new Set([...(filter.tag === undefined ? [] : [filter.tag]), ...(filter.tags ?? [])])]) params.append("tag", name);
+  for (const id of new Set([...(filter.assignee === undefined ? [] : [filter.assignee]), ...(filter.assignees ?? [])])) params.append("assignee", id);
+  for (const name of new Set([...(filter.tag === undefined ? [] : [filter.tag]), ...(filter.tags ?? [])])) params.append("tag", name);
   if (filter.due !== undefined) params.set("due", filter.due);
   if (filter.q !== undefined) params.set("q", filter.q);
   if (filter.sort !== undefined && filter.sort !== "created") params.set("sort", filter.sort);

@@ -1,0 +1,17 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "overrides": [
+    {
+      "files": ["tests/**", "e2e/**", "design-system/src/**/*.stories.tsx"],
+      "rules": {
+        "no-restricted-properties": [
+          "error",
+          { "property": "only", "message": "only を残すと、ほかのテストが動かない。外してから commit する。" },
+          { "property": "skip", "message": "テストは skip しない。不安定なテストは Issue に記録して報告する（AGENTS.md の規約）。" },
+          { "property": "fixme", "message": "テストは skip しない。不安定なテストは Issue に記録して報告する（AGENTS.md の規約）。" },
+          { "property": "todo", "message": "中身の無いテストを残さない。" }
+        ]
+      }
+    }
+  ]
+}
