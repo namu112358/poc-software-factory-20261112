@@ -1,0 +1,38 @@
+{
+  "README.md": {
+    "development-rule/sentence-length": 1
+  },
+  "design-system/README.md": {
+    "development-rule/paren-length": 4,
+    "development-rule/sentence-length": 2
+  },
+  "docs/architecture.md": {
+    "development-rule/no-doubled-joshi": 3,
+    "development-rule/paragraph-sentences": 3,
+    "development-rule/paren-length": 10,
+    "development-rule/sentence-length": 5
+  },
+  "docs/plans/checkly-poc.md": {
+    "development-rule/no-doubled-joshi": 1,
+    "development-rule/paragraph-sentences": 1,
+    "development-rule/paren-length": 3,
+    "development-rule/sentence-length": 2
+  },
+  "docs/product.md": {
+    "development-rule/no-doubled-joshi": 2,
+    "development-rule/paren-length": 7,
+    "development-rule/sentence-length": 2
+  },
+  "e2e/README.md": {
+    "development-rule/no-doubled-joshi": 2,
+    "development-rule/paragraph-sentences": 1,
+    "development-rule/paren-length": 5,
+    "development-rule/sentence-length": 4
+  },
+  "scripts/factory/README.md": {
+    "development-rule/no-doubled-joshi": 3,
+    "development-rule/paragraph-sentences": 4,
+    "development-rule/paren-length": 25,
+    "development-rule/sentence-length": 8
+  }
+}
