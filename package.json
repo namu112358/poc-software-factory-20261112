@@ -8,9 +8,9 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "lint": "npm run lint:code && npm run lint:docs && npm run lint:md",
-    "lint:code": "oxlint-baseline",
-    "lint:docs": "textlint-baseline \"**/*.md\"",
-    "lint:md": "markdownlint-baseline \"**/*.md\"",
+    "lint:code": "oxlint",
+    "lint:docs": "textlint \"**/*.md\"",
+    "lint:md": "markdownlint-cli2 \"**/*.md\"",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "test": "node --experimental-strip-types --no-warnings --test tests/*.test.ts"
@@ -38,7 +38,7 @@
     "oxlint-tsgolint": "7.0.2009",
     "tailwindcss": "4.3.5",
     "textlint": "15.8.0",
-    "textlint-rule-preset-development-rule": "github:namu112358/development-rule#bbfdad58c6651a0dd389fc8b669440120ff30fdc",
+    "textlint-rule-preset-development-rule": "github:namu112358/development-rule#67a71889fb72d885e8f208229cb7a36d71e93965",
     "typescript": "7.0.2"
   }
 }

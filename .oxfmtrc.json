@@ -1,11 +1,5 @@
 {
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
   "sortImports": true,
-  "ignorePatterns": [
-    "**/*.md",
-    "**/*.mdx",
-    ".claude/skills/**",
-    "scripts/skills.lock.json",
-    "*-baseline.json"
-  ]
+  "ignorePatterns": ["**/*.md", "**/*.mdx", ".claude/skills/**", "scripts/skills.lock.json"]
 }
