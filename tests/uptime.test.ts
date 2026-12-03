@@ -1,6 +1,7 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { describe, it } from "node:test";
+
 import { createSession, deleteSession, getSessionUser } from "../src/lib/auth.ts";
 import { openDb } from "../src/lib/db/index.ts";
 

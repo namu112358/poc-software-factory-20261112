@@ -14,7 +14,9 @@ export function addDays(date: string, days: number): string {
 
 /** `due` クエリの型ガード。不正な値は指定なし（undefined）。 */
 export function parseDueFilter(value: unknown): TaskDueFilter | undefined {
-  return typeof value === "string" && (TASK_DUE_FILTERS as readonly string[]).includes(value) ? (value as TaskDueFilter) : undefined;
+  return typeof value === "string" && (TASK_DUE_FILTERS as readonly string[]).includes(value)
+    ? (value as TaskDueFilter)
+    : undefined;
 }
 
 /** 期限までの残り日数の表示文言。完了したタスクは undefined（表示しない）。 */
@@ -31,14 +33,20 @@ export function formatDaysLeft(
 }
 
 /** 期限切れか。未完了で、期限日の翌日以降（期限当日は含めない）。日付は日本時間の YYYY-MM-DD。 */
-export function isOverdue(task: Pick<Task, "status" | "dueDate">, today: string = todayInJapan()): boolean {
+export function isOverdue(
+  task: Pick<Task, "status" | "dueDate">,
+  today: string = todayInJapan(),
+): boolean {
   return task.status !== "done" && task.dueDate < today;
 }
 
 export { DUE_SOON_DAYS };
 
 /** 期限が近いか。未完了で、期限が今日から 3 日後までの間（今日を含む）。期限切れは含めない。日付は日本時間の YYYY-MM-DD。 */
-export function isDueSoon(task: Pick<Task, "status" | "dueDate">, today: string = todayInJapan()): boolean {
+export function isDueSoon(
+  task: Pick<Task, "status" | "dueDate">,
+  today: string = todayInJapan(),
+): boolean {
   if (task.status === "done") return false;
   const diff = Math.round((Date.parse(task.dueDate) - Date.parse(today)) / MS_PER_DAY);
   if (Number.isNaN(diff)) return false;
@@ -46,7 +54,10 @@ export function isDueSoon(task: Pick<Task, "status" | "dueDate">, today: string 
 }
 
 /** 表示中のタスクのうち、期限切れ（`isOverdue`）の数。 */
-export function countOverdue(tasks: Pick<Task, "status" | "dueDate">[], today: string = todayInJapan()): number {
+export function countOverdue(
+  tasks: Pick<Task, "status" | "dueDate">[],
+  today: string = todayInJapan(),
+): number {
   return tasks.filter((t) => isOverdue(t, today)).length;
 }
 

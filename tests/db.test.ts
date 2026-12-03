@@ -1,5 +1,6 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
 import { migrate, openDb, seed, transaction } from "../src/lib/db/index.ts";
 import { MIGRATIONS } from "../src/lib/db/migrations.ts";
 
@@ -20,7 +21,11 @@ describe("openDb", () => {
   it("enforces foreign keys", () => {
     const db = openDb();
     assert.throws(() =>
-      db.prepare("INSERT INTO tasks (title, status, assignee, due_date) VALUES ('x', 'todo', 'nobody', '2026-01-01')").run(),
+      db
+        .prepare(
+          "INSERT INTO tasks (title, status, assignee, due_date) VALUES ('x', 'todo', 'nobody', '2026-01-01')",
+        )
+        .run(),
     );
   });
 });

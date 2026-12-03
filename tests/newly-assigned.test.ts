@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
 // 前回のログインのあとに自分の担当になったタスクを、ログイン後に知らせる（#369）。
 import { describe, it } from "node:test";
-import assert from "node:assert/strict";
-import { getLoginWindow, login } from "../src/lib/auth.ts";
+
 import { listNewlyAssignedTasks, newlyAssignedNames } from "../src/lib/assignee-history.ts";
+import { getLoginWindow, login } from "../src/lib/auth.ts";
 import { openDb, type Db } from "../src/lib/db/index.ts";
 import { SEED_PASSWORD } from "../src/lib/db/seed.ts";
 import { createTask, type TaskInput } from "../src/lib/tasks.ts";
@@ -18,7 +19,16 @@ function setup() {
 
 function add(db: Db, title: string, extra: Partial<TaskInput> = {}) {
   return createTask(
-    { title, status: "todo", assignee: "sato", dueDate: "2026-12-01", priority: "medium", estimateMinutes: null, memo: "", ...extra },
+    {
+      title,
+      status: "todo",
+      assignee: "sato",
+      dueDate: "2026-12-01",
+      priority: "medium",
+      estimateMinutes: null,
+      memo: "",
+      ...extra,
+    },
     db,
   ).id;
 }
@@ -29,8 +39,11 @@ function change(db: Db, taskId: number, from: string, to: string, by: string | n
   ).run(taskId, from, to, by, at);
 }
 
-const list = (db: Db, prev: string | null | undefined = PREV, now: string | null | undefined = NOW) =>
-  listNewlyAssignedTasks("sato", prev, now, db);
+const list = (
+  db: Db,
+  prev: string | null | undefined = PREV,
+  now: string | null | undefined = NOW,
+) => listNewlyAssignedTasks("sato", prev, now, db);
 
 describe("新しく担当になったタスクの選び方", () => {
   it("前回のログインのあと・今回のログインまでに自分の担当に替えられたタスクを、新しい順に返す（まとめて替えた分も同じ）", () => {
@@ -40,7 +53,10 @@ describe("新しく担当になったタスクの選び方", () => {
     change(db, a, "suzuki", "sato", "tanaka", "2026-11-10T01:00:00.000Z");
     change(db, b, "suzuki", "sato", "tanaka", "2026-11-11T01:00:00.000Z");
     const rows = list(db);
-    assert.deepEqual(rows.map((r) => r.title), ["B", "A"]);
+    assert.deepEqual(
+      rows.map((r) => r.title),
+      ["B", "A"],
+    );
     assert.equal(rows[0].fromAssignee, "suzuki");
     assert.equal(rows[0].changedBy, "tanaka");
     assert.equal(rows[0].changedAt, "2026-11-11T01:00:00.000Z");
@@ -93,7 +109,10 @@ describe("新しく担当になったタスクの選び方", () => {
     const a = add(db, "替わり", { assignee: "tanaka" });
     change(db, a, "suzuki", "sato", "tanaka", "2026-11-11T01:00:00.000Z");
     change(db, a, "sato", "tanaka", "suzuki", "2026-11-12T01:00:00.000Z");
-    assert.deepEqual(list(db).map((r) => r.title), ["替わり"]);
+    assert.deepEqual(
+      list(db).map((r) => r.title),
+      ["替わり"],
+    );
   });
 
   it("完了したタスク・アーカイブしたタスクは出ない", () => {

@@ -10,7 +10,13 @@ import type { Comment } from "./queue.ts";
  * 付け直し済みのものは needsHuman に入れる（2 回目は人に回す）。
  */
 export function relabelTargets(args: {
-  issues: { number: number; label: string; labeledAt: string; comments: Comment[]; hasPr: boolean }[];
+  issues: {
+    number: number;
+    label: string;
+    labeledAt: string;
+    comments: Comment[];
+    hasPr: boolean;
+  }[];
   now: string;
   minMinutes: number;
   remaining: number;

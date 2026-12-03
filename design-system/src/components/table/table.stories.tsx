@@ -1,7 +1,16 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 
-import { Table, TableBody, TableCaption, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from "./table";
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableEmpty,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "./table";
 
 /**
  * Stories は「意味のある状態」だけを置く。
@@ -82,12 +91,19 @@ export const Numeric: Story = {
   ),
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("table", { name: "数字の列の見本" })).toBeVisible();
-    for (const cell of [canvas.getByRole("cell", { name: "1,280" }), canvas.getByRole("cell", { name: "12,000" })]) {
+    for (const cell of [
+      canvas.getByRole("cell", { name: "1,280" }),
+      canvas.getByRole("cell", { name: "12,000" }),
+    ]) {
       await expect(cell).toHaveClass("tabular-nums");
       await expect(getComputedStyle(cell).textAlign).toBe("right");
     }
-    await expect(getComputedStyle(canvas.getByRole("columnheader", { name: "件数" })).textAlign).toBe("right");
-    await expect(getComputedStyle(canvas.getByRole("cell", { name: "サンプル A" })).textAlign).not.toBe("right");
+    await expect(
+      getComputedStyle(canvas.getByRole("columnheader", { name: "件数" })).textAlign,
+    ).toBe("right");
+    await expect(
+      getComputedStyle(canvas.getByRole("cell", { name: "サンプル A" })).textAlign,
+    ).not.toBe("right");
   },
 };
 
@@ -157,7 +173,12 @@ const many = Array.from({ length: 40 }, (_, i) => ({
 export const Long: Story = {
   name: "長い表（見出しが残る）",
   render: () => (
-    <div className="h-64 overflow-auto" role="region" aria-label="長い一覧のスクロール領域" tabIndex={0}>
+    <div
+      className="h-64 overflow-auto"
+      role="region"
+      aria-label="長い一覧のスクロール領域"
+      tabIndex={0}
+    >
       <Table aria-label="長い一覧">
         <TableHeader>
           <TableRow className="hover:bg-transparent">

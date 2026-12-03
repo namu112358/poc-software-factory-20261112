@@ -19,7 +19,7 @@
 // このファイルは入口だけ（引数を見て、サブコマンドごとのファイル cmd/<名前>.ts の関数を呼ぶ）。判定は core/、GitHub の読み取りは cmd/ にある。
 // サブコマンドを直すときは、その cmd/・core/ のファイルを直し、ここには足さない（手順書・settings.json の許可が `node scripts/factory/claim.ts *` を前提にしているため、入口は変えない）。
 import { spawnSync } from "node:child_process";
-import { errorActions } from "./core/precheck.ts";
+
 import { loadBudget } from "./cmd/budget.ts";
 import { runCiWait } from "./cmd/ci-wait.ts";
 import { runGate } from "./cmd/gate.ts";
@@ -35,8 +35,12 @@ import { runReviewStatus } from "./cmd/review-status.ts";
 import { runSessionId } from "./cmd/session-id.ts";
 import { runStalled } from "./cmd/stalled.ts";
 import { runWait } from "./cmd/wait.ts";
+import { errorActions } from "./core/precheck.ts";
 
-if ((process.env.HTTPS_PROXY || process.env.https_proxy) && process.env.NODE_USE_ENV_PROXY !== "1") {
+if (
+  (process.env.HTTPS_PROXY || process.env.https_proxy) &&
+  process.env.NODE_USE_ENV_PROXY !== "1"
+) {
   const r = spawnSync(process.execPath, [...process.execArgv, ...process.argv.slice(1)], {
     stdio: "inherit",
     env: { ...process.env, NODE_USE_ENV_PROXY: "1", NODE_NO_WARNINGS: "1" },
@@ -77,7 +81,9 @@ async function main(): Promise<unknown> {
     case "session-id":
       return runSessionId();
     default:
-      throw new Error("pick / precheck / relabel / stalled / gate / ci-wait / handled / budget / merge-check / review-status / wait / session-id / rest-get / rest-write のどれかを指定する");
+      throw new Error(
+        "pick / precheck / relabel / stalled / gate / ci-wait / handled / budget / merge-check / review-status / wait / session-id / rest-get / rest-write のどれかを指定する",
+      );
   }
 }
 
@@ -90,7 +96,13 @@ main().then(
     if ((r as { decision?: string }).decision === "error") process.exit(2);
   },
   (e: unknown) => {
-    console.log(JSON.stringify({ decision: "error", reason: e instanceof Error ? e.message : String(e) }, null, 2));
+    console.log(
+      JSON.stringify(
+        { decision: "error", reason: e instanceof Error ? e.message : String(e) },
+        null,
+        2,
+      ),
+    );
     process.exit(2);
   },
 );

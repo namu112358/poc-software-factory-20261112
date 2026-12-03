@@ -33,13 +33,16 @@ for (const file of walk(target)) {
     .forEach((line, i) => {
       if (line.trim().startsWith("//") || line.trim().startsWith("*")) return;
       for (const rule of rules) {
-        if (rule.re.test(line)) problems.push(`${relative(root, file)}:${i + 1}: ${rule.name}: ${line.trim()}`);
+        if (rule.re.test(line))
+          problems.push(`${relative(root, file)}:${i + 1}: ${rule.name}: ${line.trim()}`);
       }
     });
 }
 
 if (problems.length > 0) {
-  console.error("トークン以外の値が見つかりました（src/styles/theme.css のトークンを使ってください）:");
+  console.error(
+    "トークン以外の値が見つかりました（src/styles/theme.css のトークンを使ってください）:",
+  );
   for (const p of problems) console.error(`  ${p}`);
   process.exit(1);
 }

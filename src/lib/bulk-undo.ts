@@ -1,9 +1,9 @@
+import { checkBodyFields } from "./body-fields.ts";
 // まとめて変えた担当者・ステータスを元に戻す処理（POST /api/tasks/bulk-update/undo）。
 // 記録はまとめて変える処理（bulk-update.ts の updateTasks）が書く。
 import { BULK_UNDO_MINUTES } from "./bulk-select.ts";
 import { getDb, transaction, type Db } from "./db/index.ts";
 import { nextUpdatedAt, type ValidationResult } from "./tasks.ts";
-import { checkBodyFields } from "./body-fields.ts";
 
 export { BULK_UNDO_MINUTES };
 
@@ -25,7 +25,11 @@ export function validateBulkUndoInput(body: unknown): ValidationResult<{ id: num
   });
 }
 
-export type BulkUndoRecord = { changedBy: string | null; changedAt: string; undoneAt: string | null };
+export type BulkUndoRecord = {
+  changedBy: string | null;
+  changedAt: string;
+  undoneAt: string | null;
+};
 
 export type BulkUndoRefusal = "not_found" | "forbidden" | "expired" | "already_undone";
 
@@ -33,7 +37,11 @@ export type BulkUndoRefusal = "not_found" | "forbidden" | "expired" | "already_u
  * 元に戻してよいかの判定。記録が無ければ not_found、変えた本人でなければ forbidden（変えた人が分からない記録はだれも戻せない）、
  * もう戻していれば already_undone、変えてから BULK_UNDO_MINUTES 分を過ぎていれば expired。戻してよければ null。
  */
-export function bulkUndoRefusal(record: BulkUndoRecord | undefined, userId: string, now: Date): BulkUndoRefusal | null {
+export function bulkUndoRefusal(
+  record: BulkUndoRecord | undefined,
+  userId: string,
+  now: Date,
+): BulkUndoRefusal | null {
   if (record === undefined) return "not_found";
   if (record.changedBy === null || record.changedBy !== userId) return "forbidden";
   if (record.undoneAt !== null) return "already_undone";
@@ -64,10 +72,17 @@ type ItemRow = {
  * 戻したタスクの更新日時は前回より必ず後にし（`nextUpdatedAt`）、担当者が変わるときは担当者の変更の履歴を `userId` の名前で足す。
  * 全部か無しか: 1 つのトランザクションで行い、途中で失敗したらどのタスクも戻さず、戻した印も付けない。戻せるのは 1 回だけ。
  */
-export function undoBulkUpdate(id: number, userId: string, db: Db = getDb(), now: Date = new Date()): BulkUndoResult {
+export function undoBulkUpdate(
+  id: number,
+  userId: string,
+  db: Db = getDb(),
+  now: Date = new Date(),
+): BulkUndoResult {
   return transaction(db, () => {
     const record = db
-      .prepare("SELECT changed_by AS changedBy, changed_at AS changedAt, undone_at AS undoneAt FROM bulk_updates WHERE id = ?")
+      .prepare(
+        "SELECT changed_by AS changedBy, changed_at AS changedAt, undone_at AS undoneAt FROM bulk_updates WHERE id = ?",
+      )
       .get(id) as BulkUndoRecord | undefined;
     const refusal = bulkUndoRefusal(record, userId, now);
     if (refusal !== null) return { ok: false, reason: refusal };
@@ -94,19 +109,37 @@ export function undoBulkUpdate(id: number, userId: string, db: Db = getDb(), now
     const restoredIds: number[] = [];
     const skippedIds: number[] = [];
     for (const item of items) {
-      const toSuspended = item.fromAssigneeSuspended === 1 && item.currentAssignee !== item.fromAssignee;
-      if (item.currentUpdatedAt === null || item.currentUpdatedAt !== item.updatedAt || toSuspended) {
+      const toSuspended =
+        item.fromAssigneeSuspended === 1 && item.currentAssignee !== item.fromAssignee;
+      if (
+        item.currentUpdatedAt === null ||
+        item.currentUpdatedAt !== item.updatedAt ||
+        toSuspended
+      ) {
         skippedIds.push(item.taskId);
         continue;
       }
       const updatedAt = nextUpdatedAt(item.currentUpdatedAt, now);
-      const { changes } = restore.run(item.fromStatus, item.fromAssignee, item.fromCompletedAt, updatedAt, item.taskId, item.updatedAt);
+      const { changes } = restore.run(
+        item.fromStatus,
+        item.fromAssignee,
+        item.fromCompletedAt,
+        updatedAt,
+        item.taskId,
+        item.updatedAt,
+      );
       if (Number(changes) === 0) {
         skippedIds.push(item.taskId);
         continue;
       }
       if (item.currentAssignee !== item.fromAssignee) {
-        recordAssigneeChange.run(item.taskId, item.currentAssignee, item.fromAssignee, userId, updatedAt);
+        recordAssigneeChange.run(
+          item.taskId,
+          item.currentAssignee,
+          item.fromAssignee,
+          userId,
+          updatedAt,
+        );
       }
       restoredIds.push(item.taskId);
     }

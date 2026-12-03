@@ -1,6 +1,13 @@
 import { Badge } from "@ds/components/badge/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@ds/components/table/table";
-import { formatPageTitle } from "@/lib/page-title";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@ds/components/table/table";
+
 import {
   countLongWaiting,
   extensionStatusLabel,
@@ -10,6 +17,7 @@ import {
   listPendingExtensions,
   type ExtensionStatus,
 } from "@/lib/extensions";
+import { formatPageTitle } from "@/lib/page-title";
 
 /** 申請の結果の札の色。文言（承認待ち・承認・却下）でも種類が分かる。 */
 const STATUS_BADGE: Record<ExtensionStatus, "neutral" | "ok" | "err"> = {
@@ -19,6 +27,7 @@ const STATUS_BADGE: Record<ExtensionStatus, "neutral" | "ok" | "err"> = {
 };
 import { requireUser } from "@/lib/session";
 import { isCoordinator } from "@/lib/users";
+
 import { PendingExtensionsTable } from "./extension-actions";
 
 export const metadata = { title: formatPageTitle("承認待ちの期限延長") };
@@ -27,7 +36,10 @@ export default async function ExtensionsPage() {
   const user = await requireUser();
   const now = new Date();
   const pending = listPendingExtensions();
-  const longWaiting = countLongWaiting(pending.map((r) => r.createdAt), now);
+  const longWaiting = countLongWaiting(
+    pending.map((r) => r.createdAt),
+    now,
+  );
   const rows = pending.map((r) => ({
     id: r.id,
     taskId: r.taskId,
@@ -80,7 +92,13 @@ export default async function ExtensionsPage() {
                   <Badge variant={STATUS_BADGE[r.status]}>{extensionStatusLabel(r.status)}</Badge>
                 </TableCell>
                 <TableCell>{r.status === "pending" ? "—" : (r.decidedByName ?? "不明")}</TableCell>
-                <TableCell>{r.status === "pending" ? "—" : r.decidedAt ? formatExtensionRequestedAt(r.decidedAt) : "不明"}</TableCell>
+                <TableCell>
+                  {r.status === "pending"
+                    ? "—"
+                    : r.decidedAt
+                      ? formatExtensionRequestedAt(r.decidedAt)
+                      : "不明"}
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>

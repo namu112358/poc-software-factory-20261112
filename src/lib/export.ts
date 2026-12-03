@@ -19,7 +19,15 @@ import { listUsers } from "./users.ts";
 /** Excel でそのまま開けるように、CSV の先頭に付ける UTF-8 の BOM。 */
 export const CSV_BOM = "﻿";
 
-export const CSV_HEADERS = ["ID", "タイトル", "ステータス", "優先度", "担当者", "期限", "タグ"] as const;
+export const CSV_HEADERS = [
+  "ID",
+  "タイトル",
+  "ステータス",
+  "優先度",
+  "担当者",
+  "期限",
+  "タグ",
+] as const;
 
 /** CSV の 1 つの欄を RFC 4180 に沿ってエスケープする。カンマ・ダブルクォート・改行を含むときだけ `"` で囲む。 */
 export function escapeCsvField(value: string): string {
@@ -56,8 +64,16 @@ export function parseTaskFilter(query: URLSearchParams, db: Db = getDb()): TaskF
 export function exportHref(filter: TaskFilter): string {
   const params = new URLSearchParams();
   if (filter.status !== undefined) params.set("status", filter.status);
-  for (const id of new Set([...(filter.assignee === undefined ? [] : [filter.assignee]), ...(filter.assignees ?? [])])) params.append("assignee", id);
-  for (const name of new Set([...(filter.tag === undefined ? [] : [filter.tag]), ...(filter.tags ?? [])])) params.append("tag", name);
+  for (const id of new Set([
+    ...(filter.assignee === undefined ? [] : [filter.assignee]),
+    ...(filter.assignees ?? []),
+  ]))
+    params.append("assignee", id);
+  for (const name of new Set([
+    ...(filter.tag === undefined ? [] : [filter.tag]),
+    ...(filter.tags ?? []),
+  ]))
+    params.append("tag", name);
   if (filter.due !== undefined) params.set("due", filter.due);
   if (filter.q !== undefined) params.set("q", filter.q);
   if (filter.sort !== undefined && filter.sort !== "created") params.set("sort", filter.sort);
@@ -68,7 +84,10 @@ export function exportHref(filter: TaskFilter): string {
 /** タスクの一覧の CSV（BOM 付き・行末は CRLF）。列は ID・タイトル・ステータス・優先度・担当者・期限・タグ。 */
 export function exportTasksCsv(filter: TaskFilter = {}, db: Db = getDb()): string {
   const tasks = listTasks({ ...filter, qInComments: true }, db);
-  const tagsByTask = listTagsByTask(tasks.map((t) => t.id), db);
+  const tagsByTask = listTagsByTask(
+    tasks.map((t) => t.id),
+    db,
+  );
   const userNames = new Map(listUsers(db).map((u) => [u.id, u.name]));
   const rows = tasks.map((t) =>
     toCsvRow([

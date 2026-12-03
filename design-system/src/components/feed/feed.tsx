@@ -22,27 +22,53 @@ function Feed({ className, as = "ul", ...props }: FeedProps) {
 
 /** 1 件の出来事。下に線を引く。 */
 function FeedItem({ className, ...props }: React.ComponentProps<"li">) {
-  return <li data-slot="feed-item" className={cn("flex flex-col gap-1 border-b border-border py-3", className)} {...props} />;
+  return (
+    <li
+      data-slot="feed-item"
+      className={cn("flex flex-col gap-1 border-b border-border py-3", className)}
+      {...props}
+    />
+  );
 }
 
 /** だれが・いつ。弱い色の小さな文字。書いた人の名前は `FeedAuthor` で包む。 */
 function FeedMeta({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="feed-meta" className={cn("flex flex-wrap items-baseline gap-x-2 text-sm text-muted", className)} {...props} />;
+  return (
+    <div
+      data-slot="feed-meta"
+      className={cn("flex flex-wrap items-baseline gap-x-2 text-sm text-muted", className)}
+      {...props}
+    />
+  );
 }
 
 /** 書いた人・した人の名前。濃く出す。 */
 function FeedAuthor({ className, ...props }: React.ComponentProps<"strong">) {
-  return <strong data-slot="feed-author" className={cn("font-semibold text-fg", className)} {...props} />;
+  return (
+    <strong data-slot="feed-author" className={cn("font-semibold text-fg", className)} {...props} />
+  );
 }
 
 /** 本文。改行をそのまま出す。 */
 function FeedBody({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="feed-body" className={cn("whitespace-pre-wrap text-base text-fg", className)} {...props} />;
+  return (
+    <div
+      data-slot="feed-body"
+      className={cn("whitespace-pre-wrap text-base text-fg", className)}
+      {...props}
+    />
+  );
 }
 
 /** その出来事への操作（編集・削除など）。小さなボタンを横に並べる。 */
 function FeedActions({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="feed-actions" className={cn("flex flex-wrap items-center gap-2", className)} {...props} />;
+  return (
+    <div
+      data-slot="feed-actions"
+      className={cn("flex flex-wrap items-center gap-2", className)}
+      {...props}
+    />
+  );
 }
 
 export { Feed, FeedItem, FeedMeta, FeedAuthor, FeedBody, FeedActions };

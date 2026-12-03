@@ -1,5 +1,6 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
 import { formatDaysLeft, todayInJapan } from "../src/lib/tasks.ts";
 
 const today = "2026-11-12";
@@ -16,8 +17,14 @@ describe("formatDaysLeft", () => {
     assert.equal(formatDaysLeft({ status: "todo", dueDate: "2026-11-10" }, today), "2 日超過");
   });
   it("月・年をまたいでも日数が合う", () => {
-    assert.equal(formatDaysLeft({ status: "todo", dueDate: "2027-01-02" }, "2026-12-30"), "あと 3 日");
-    assert.equal(formatDaysLeft({ status: "todo", dueDate: "2026-02-27" }, "2026-03-02"), "3 日超過");
+    assert.equal(
+      formatDaysLeft({ status: "todo", dueDate: "2027-01-02" }, "2026-12-30"),
+      "あと 3 日",
+    );
+    assert.equal(
+      formatDaysLeft({ status: "todo", dueDate: "2026-02-27" }, "2026-03-02"),
+      "3 日超過",
+    );
   });
   it("完了したタスクには表示しない", () => {
     assert.equal(formatDaysLeft({ status: "done", dueDate: "2026-11-20" }, today), undefined);

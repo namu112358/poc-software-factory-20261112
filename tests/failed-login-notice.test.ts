@@ -1,7 +1,8 @@
-// 前回のログインのあとに、自分の ID でパスワードを誤ったログインの回数を、ログイン後に知らせる（#349）。
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
+// 前回のログインのあとに、自分の ID でパスワードを誤ったログインの回数を、ログイン後に知らせる（#349）。
+import { describe, it } from "node:test";
+
 import {
   SESSION_TTL_MS,
   changePassword,
@@ -25,7 +26,9 @@ function tokenOf(result: ReturnType<typeof login>): string {
 
 function counter(db: Db, userId: string): number {
   return (
-    db.prepare("SELECT failed_logins_since_login AS n FROM users WHERE id = ?").get(userId) as { n: number }
+    db.prepare("SELECT failed_logins_since_login AS n FROM users WHERE id = ?").get(userId) as {
+      n: number;
+    }
   ).n;
 }
 
@@ -77,7 +80,10 @@ describe("ログイン後に知らせる、パスワードを誤ったログイ�
     assert.equal(login("sato", "wrong-password", db, at(1)).ok, false);
     assert.equal(login("sato", SEED_PASSWORD, db, at(2)).ok, false);
     const token = tokenOf(login("sato", SEED_PASSWORD, db, new Date(T0.getTime() + LOCK_MS)));
-    assert.equal(getFailedLoginsBefore(token, db, new Date(T0.getTime() + LOCK_MS)), MAX_FAILURES + 2);
+    assert.equal(
+      getFailedLoginsBefore(token, db, new Date(T0.getTime() + LOCK_MS)),
+      MAX_FAILURES + 2,
+    );
   });
 
   it("ほかの利用者の ID への失敗は数えない", () => {
@@ -95,7 +101,9 @@ describe("ログイン後に知らせる、パスワードを誤ったログイ�
     fail(db, "SATO", 1, T0);
     assert.equal(login(undefined, "x", db, T0).ok, false);
     assert.equal(login(123, "x", db, T0).ok, false);
-    const total = (db.prepare("SELECT SUM(failed_logins_since_login) AS n FROM users").get() as { n: number }).n;
+    const total = (
+      db.prepare("SELECT SUM(failed_logins_since_login) AS n FROM users").get() as { n: number }
+    ).n;
     assert.equal(total, 0);
   });
 
@@ -120,7 +128,13 @@ describe("ログイン後に知らせる、パスワードを誤ったログイ�
   it("パスワード変更の画面で今のパスワードを誤っても、ログインの失敗としては数えない", () => {
     const db = openDb();
     const token = tokenOf(login("sato", SEED_PASSWORD, db, T0));
-    const result = changePassword("sato", token, { currentPassword: "wrong", newPassword: "new-password-1" }, db, at(1));
+    const result = changePassword(
+      "sato",
+      token,
+      { currentPassword: "wrong", newPassword: "new-password-1" },
+      db,
+      at(1),
+    );
     assert.deepEqual(result, { ok: false, reason: "wrong-password" });
     assert.equal(counter(db, "sato"), 0);
   });
@@ -133,7 +147,10 @@ describe("回数を読めるのは本人の有効なセッションだけ", () =
     const token = tokenOf(login("sato", SEED_PASSWORD, db, T0));
     assert.equal(getFailedLoginsBefore(undefined, db, T0), undefined);
     assert.equal(getFailedLoginsBefore("unknown", db, T0), undefined);
-    assert.equal(getFailedLoginsBefore(token, db, new Date(T0.getTime() + SESSION_TTL_MS)), undefined);
+    assert.equal(
+      getFailedLoginsBefore(token, db, new Date(T0.getTime() + SESSION_TTL_MS)),
+      undefined,
+    );
   });
 
   it("ほかの利用者のセッションには、自分の回数は出ない", () => {
@@ -158,7 +175,11 @@ describe("ロックの振る舞いは変わらない", () => {
     fail(db, "sato", MAX_FAILURES - 1, T0);
     assert.equal(getLockState("sato", db, T0).locked, false);
     fail(db, "sato", 1, T0);
-    assert.deepEqual(login("sato", SEED_PASSWORD, db, at(1)), { ok: false, reason: "locked", retryAfterMinutes: 14 });
+    assert.deepEqual(login("sato", SEED_PASSWORD, db, at(1)), {
+      ok: false,
+      reason: "locked",
+      retryAfterMinutes: 14,
+    });
   });
 
   it("ロック中の試行でロックは延びず、時間が過ぎればログインでき、ロックの回数は消える", () => {
@@ -181,8 +202,14 @@ describe("ロックの振る舞いは変わらない", () => {
 
 describe("知らせの文言", () => {
   it("1 回以上なら回数を入れた文言、0 回・不明なら出さない", () => {
-    assert.equal(formatFailedLoginNotice(1), "前回のログインのあと、パスワードを誤ったログインが 1 回ありました");
-    assert.equal(formatFailedLoginNotice(12), "前回のログインのあと、パスワードを誤ったログインが 12 回ありました");
+    assert.equal(
+      formatFailedLoginNotice(1),
+      "前回のログインのあと、パスワードを誤ったログインが 1 回ありました",
+    );
+    assert.equal(
+      formatFailedLoginNotice(12),
+      "前回のログインのあと、パスワードを誤ったログインが 12 回ありました",
+    );
     assert.equal(formatFailedLoginNotice(0), undefined);
     assert.equal(formatFailedLoginNotice(undefined), undefined);
   });

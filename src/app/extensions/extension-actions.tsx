@@ -1,11 +1,19 @@
 "use client";
+import { Alert } from "@ds/components/alert/alert";
+import { Button } from "@ds/components/button/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@ds/components/table/table";
 // 承認待ちの申請の一覧。各行の「承認」「却下」は、確認のダイアログで OK したときだけ送り、結果を一覧の上に出して読み込み直す。
 // ボタンは取りまとめる人にだけ出し、自分の申請の行には出さない。
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Alert } from "@ds/components/alert/alert";
-import { Button } from "@ds/components/button/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@ds/components/table/table";
+
 import {
   canDecideExtension,
   confirmAndDecideExtension,
@@ -54,7 +62,11 @@ export function PendingExtensionsTable({
   return (
     <>
       {message && (
-        <Alert variant={message.error ? "err" : "ok"} data-testid="extensions-message" className="mb-4">
+        <Alert
+          variant={message.error ? "err" : "ok"}
+          data-testid="extensions-message"
+          className="mb-4"
+        >
           {message.text}
         </Alert>
       )}
@@ -89,7 +101,10 @@ export function PendingExtensionsTable({
                 <TableCell className="align-top">
                   {r.newDueDate}
                   {r.alreadyExtended && (
-                    <div data-testid="extension-already-extended" className="text-sm font-normal text-muted">
+                    <div
+                      data-testid="extension-already-extended"
+                      className="text-sm font-normal text-muted"
+                    >
                       期限はすでに希望の期限以降です。承認しても期限は変わりません
                     </div>
                   )}

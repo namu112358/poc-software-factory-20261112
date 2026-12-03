@@ -1,7 +1,8 @@
-// ログイン中の端末の一覧の「最後に使った日時」（#397）。
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
+// ログイン中の端末の一覧の「最後に使った日時」（#397）。
+import { describe, it } from "node:test";
+
 import {
   LAST_USED_UPDATE_INTERVAL_MS,
   SESSION_TTL_MS,
@@ -15,18 +16,31 @@ import {
 import { migrate, openDb, type Db } from "../src/lib/db/index.ts";
 import { MIGRATIONS } from "../src/lib/db/migrations.ts";
 import { SEED_PASSWORD } from "../src/lib/db/seed.ts";
-import { formatLastUsedAt, listDeviceSessions, revokeDeviceSession } from "../src/lib/device-sessions.ts";
+import {
+  formatLastUsedAt,
+  listDeviceSessions,
+  revokeDeviceSession,
+} from "../src/lib/device-sessions.ts";
 
 const LOGIN_AT = new Date("2026-11-10T09:00:00.000Z");
 const ms = (base: Date, delta: number) => new Date(base.getTime() + delta);
 
 function lastUsedOf(db: Db, token: string): string | null {
-  return (db.prepare("SELECT last_used_at FROM sessions WHERE token = ?").get(token) as { last_used_at: string | null })
-    .last_used_at;
+  return (
+    db.prepare("SELECT last_used_at FROM sessions WHERE token = ?").get(token) as {
+      last_used_at: string | null;
+    }
+  ).last_used_at;
 }
 
 function loginToken(db: Db, userId: string, at: Date): string {
-  const result = login(userId, SEED_PASSWORD, db, at, "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/131.0.0.0 Safari/537.36");
+  const result = login(
+    userId,
+    SEED_PASSWORD,
+    db,
+    at,
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/131.0.0.0 Safari/537.36",
+  );
   assert.equal(result.ok, true);
   return (result as { token: string }).token;
 }
@@ -111,11 +125,18 @@ describe("最後に使った日時の記録", () => {
     const db = openDb();
     loginToken(db, "sato", ms(LOGIN_AT, -24 * 60 * 60 * 1000));
     const token = loginToken(db, "sato", LOGIN_AT);
-    const before = db.prepare("SELECT expires_at, created_at, previous_login_at FROM sessions WHERE token = ?").get(token);
+    const before = db
+      .prepare("SELECT expires_at, created_at, previous_login_at FROM sessions WHERE token = ?")
+      .get(token);
     const windowBefore = getLoginWindow(token, db, LOGIN_AT);
     const later = ms(LOGIN_AT, 60 * 60 * 1000);
     assert.equal(touchSession(token, db, later), true);
-    assert.deepEqual(db.prepare("SELECT expires_at, created_at, previous_login_at FROM sessions WHERE token = ?").get(token), before);
+    assert.deepEqual(
+      db
+        .prepare("SELECT expires_at, created_at, previous_login_at FROM sessions WHERE token = ?")
+        .get(token),
+      before,
+    );
     assert.deepEqual(getLoginWindow(token, db, later), windowBefore);
     assert.equal(getPreviousLogin(token, db, later), windowBefore!.previousLoginAt);
   });
@@ -136,7 +157,10 @@ describe("最後に使った日時の表示", () => {
     assert.equal(satoList.length, 1);
     assert.equal(satoList[0].lastUsedAt, LOGIN_AT.toISOString());
     const suzukiList = listDeviceSessions(others, db, t)!;
-    assert.deepEqual(suzukiList.map((s) => s.lastUsedAt), [t.toISOString()]);
+    assert.deepEqual(
+      suzukiList.map((s) => s.lastUsedAt),
+      [t.toISOString()],
+    );
     assert.equal(JSON.stringify(suzukiList).includes(mine), false);
   });
 });
@@ -171,6 +195,11 @@ function createSessionBefore21(db: Db, userId: string): string {
   const token = crypto.randomUUID().replaceAll("-", "");
   db.prepare(
     "INSERT INTO sessions (token, user_id, expires_at, created_at, device_id) VALUES (?, ?, ?, ?, lower(hex(randomblob(16))))",
-  ).run(token, userId, ms(LOGIN_AT, SESSION_TTL_MS).toISOString(), ms(LOGIN_AT, -60 * 60 * 1000).toISOString());
+  ).run(
+    token,
+    userId,
+    ms(LOGIN_AT, SESSION_TTL_MS).toISOString(),
+    ms(LOGIN_AT, -60 * 60 * 1000).toISOString(),
+  );
   return token;
 }

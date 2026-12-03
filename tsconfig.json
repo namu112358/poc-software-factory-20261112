@@ -1,11 +1,7 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": [
-      "dom",
-      "dom.iterable",
-      "esnext"
-    ],
+    "lib": ["dom", "dom.iterable", "esnext"],
     "allowJs": false,
     "skipLibCheck": true,
     "strict": true,
@@ -23,12 +19,8 @@
       }
     ],
     "paths": {
-      "@/*": [
-        "./src/*"
-      ],
-      "@ds/*": [
-        "./design-system/src/*"
-      ]
+      "@/*": ["./src/*"],
+      "@ds/*": ["./design-system/src/*"]
     },
     "allowImportingTsExtensions": true
   },
@@ -39,9 +31,5 @@
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts"
   ],
-  "exclude": [
-    "node_modules",
-    "design-system",
-    "e2e"
-  ]
+  "exclude": ["node_modules", "design-system", "e2e"]
 }

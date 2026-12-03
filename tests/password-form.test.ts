@@ -1,5 +1,6 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
 import {
   PASSWORD_FAILED_MESSAGE,
   PASSWORD_MISMATCH_MESSAGE,
@@ -17,12 +18,17 @@ describe("パスワード変更画面の入力の確認", () => {
   });
   it("API が 400 で返した details を、そのまま理由として出す", () => {
     assert.deepEqual(
-      passwordErrorMessages({ error: "入力内容に誤りがあります", details: ["今のパスワードが正しくありません"] }),
+      passwordErrorMessages({
+        error: "入力内容に誤りがあります",
+        details: ["今のパスワードが正しくありません"],
+      }),
       ["今のパスワードが正しくありません"],
     );
   });
   it("details が無ければ error を出し、どちらも無ければ既定の文言にする", () => {
-    assert.deepEqual(passwordErrorMessages({ error: "ログインしてください" }), ["ログインしてください"]);
+    assert.deepEqual(passwordErrorMessages({ error: "ログインしてください" }), [
+      "ログインしてください",
+    ]);
     assert.deepEqual(passwordErrorMessages(undefined), [PASSWORD_FAILED_MESSAGE]);
     assert.deepEqual(passwordErrorMessages({ details: [] }), [PASSWORD_FAILED_MESSAGE]);
   });

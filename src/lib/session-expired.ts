@@ -63,8 +63,16 @@ export type FormFailure = { expired: true } | { expired: false; messages: string
 /** 失敗した応答を読む。401 ならログイン切れ、ほかは details（無ければ error、それも無ければ fallback）を理由にする。 */
 export function readFormFailure(httpStatus: number, body: unknown, fallback: string): FormFailure {
   if (isSessionExpired(httpStatus)) return { expired: true };
-  const { error, details } = (typeof body === "object" && body !== null ? body : {}) as { error?: unknown; details?: unknown };
-  const list = Array.isArray(details) ? details.filter((d): d is string => typeof d === "string") : [];
+  const { error, details } = (typeof body === "object" && body !== null ? body : {}) as {
+    error?: unknown;
+    details?: unknown;
+  };
+  const list = Array.isArray(details)
+    ? details.filter((d): d is string => typeof d === "string")
+    : [];
   if (list.length > 0) return { expired: false, messages: list };
-  return { expired: false, messages: [typeof error === "string" && error !== "" ? error : fallback] };
+  return {
+    expired: false,
+    messages: [typeof error === "string" && error !== "" ? error : fallback],
+  };
 }

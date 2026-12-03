@@ -1,10 +1,15 @@
 "use client";
+import { Button } from "@ds/components/button/button";
 // メンバーの一覧の「仮のパスワードを出し直す」ボタン（#566）。確かめてから出し直し、新しい仮のパスワードをこの場で 1 度だけ見せる。
 // 一覧（「仮のパスワードのまま」の表示）は読み込み直す。仮のパスワードは画面を離れる・再読み込みすると二度と出ない。
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button } from "@ds/components/button/button";
-import { reissueConfirmMessage, reissuedNotice, requestTemporaryPassword } from "@/lib/member-temporary-password";
+
+import {
+  reissueConfirmMessage,
+  reissuedNotice,
+  requestTemporaryPassword,
+} from "@/lib/member-temporary-password";
 
 export function TemporaryPasswordButton({ memberId, name }: { memberId: string; name: string }) {
   const router = useRouter();
@@ -17,7 +22,9 @@ export function TemporaryPasswordButton({ memberId, name }: { memberId: string; 
     setError(undefined);
     setTemporaryPassword(undefined);
     setPending(true);
-    const result = await requestTemporaryPassword(memberId, { fetch: (url, init) => fetch(url, init) });
+    const result = await requestTemporaryPassword(memberId, {
+      fetch: (url, init) => fetch(url, init),
+    });
     setPending(false);
     if (result.status === "error") {
       setError(result.message);
@@ -41,7 +48,10 @@ export function TemporaryPasswordButton({ memberId, name }: { memberId: string; 
       {temporaryPassword && (
         <span role="status" data-testid="member-reissued">
           {" "}
-          仮のパスワード: <code data-testid="reissued-temporary-password">{temporaryPassword}</code> {reissuedNotice(name)}
+          仮のパスワード: <code data-testid="reissued-temporary-password">
+            {temporaryPassword}
+          </code>{" "}
+          {reissuedNotice(name)}
         </span>
       )}
     </>

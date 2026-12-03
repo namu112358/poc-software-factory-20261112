@@ -1,5 +1,6 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
 import { openDb } from "../src/lib/db/index.ts";
 import { countTasksByStatus } from "../src/lib/task-count.ts";
 import { createTask, listTasks, updateTask } from "../src/lib/tasks.ts";
@@ -7,7 +8,9 @@ import { createTask, listTasks, updateTask } from "../src/lib/tasks.ts";
 /** タスクが 1 件も無く、担当者になれるユーザー（sato・suzuki）だけがいる DB。 */
 function emptyDb() {
   const db = openDb(":memory:", { seed: false });
-  db.prepare("INSERT INTO users (id, name, password_hash) VALUES ('sato', '佐藤', 'x'), ('suzuki', '鈴木', 'x')").run();
+  db.prepare(
+    "INSERT INTO users (id, name, password_hash) VALUES ('sato', '佐藤', 'x'), ('suzuki', '鈴木', 'x')",
+  ).run();
   return db;
 }
 
@@ -31,7 +34,11 @@ describe("ステータスごとのタスク数", () => {
   });
 
   it("タスクが 1 件も無いときは、3 つとも 0", () => {
-    assert.deepEqual(countTasksByStatus(openDb(":memory:", { seed: false })), { todo: 0, in_progress: 0, done: 0 });
+    assert.deepEqual(countTasksByStatus(openDb(":memory:", { seed: false })), {
+      todo: 0,
+      in_progress: 0,
+      done: 0,
+    });
   });
 
   it("0 件のステータスもキーを省かず 0 で返す", () => {
@@ -43,9 +50,18 @@ describe("ステータスごとのタスク数", () => {
 
   it("アーカイブしたタスクはどのステータスでも数えず、戻すと再び数える", () => {
     const db = emptyDb();
-    const a = createTask({ title: "a", status: "todo", assignee: "sato", dueDate: "2026-12-01" }, db);
-    const b = createTask({ title: "b", status: "in_progress", assignee: "sato", dueDate: "2026-12-01" }, db);
-    const c = createTask({ title: "c", status: "done", assignee: "sato", dueDate: "2026-12-01" }, db);
+    const a = createTask(
+      { title: "a", status: "todo", assignee: "sato", dueDate: "2026-12-01" },
+      db,
+    );
+    const b = createTask(
+      { title: "b", status: "in_progress", assignee: "sato", dueDate: "2026-12-01" },
+      db,
+    );
+    const c = createTask(
+      { title: "c", status: "done", assignee: "sato", dueDate: "2026-12-01" },
+      db,
+    );
     for (const t of [a, b, c]) updateTask(t.id, { archived: true }, db);
     assert.deepEqual(countTasksByStatus(db), { todo: 0, in_progress: 0, done: 0 });
     updateTask(b.id, { archived: false }, db);

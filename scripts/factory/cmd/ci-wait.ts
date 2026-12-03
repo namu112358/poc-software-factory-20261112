@@ -7,15 +7,31 @@ import { REPO, arg, get, sessionUrl, sleep, type RawPull } from "./github.ts";
 const CI_POLL_MS = Number(process.env.FACTORY_CI_POLL_MS ?? "30000");
 
 /** PR の head・mergeable と、その head の app-check を 1 回読む。読めなければ ok: false（その回は飛ばす） */
-async function readCiWait(n: number): Promise<{ ok: boolean; sha?: string; appCheck?: { status: string; conclusion: string | null } | null; mergeable?: boolean | null }> {
+async function readCiWait(
+  n: number,
+): Promise<{
+  ok: boolean;
+  sha?: string;
+  appCheck?: { status: string; conclusion: string | null } | null;
+  mergeable?: boolean | null;
+}> {
   try {
     const pr = await get<RawPull>(`/repos/${REPO}/pulls/${n}`);
     const sha = pr.data.head?.sha;
     if (pr.status !== 200 || !sha) return { ok: false };
-    const runs = await get<{ check_runs?: { status: string; conclusion: string | null; started_at: string }[] }>(`/repos/${REPO}/commits/${sha}/check-runs?check_name=app-check`);
+    const runs = await get<{
+      check_runs?: { status: string; conclusion: string | null; started_at: string }[];
+    }>(`/repos/${REPO}/commits/${sha}/check-runs?check_name=app-check`);
     if (runs.status !== 200) return { ok: false };
-    const latest = (runs.data.check_runs ?? []).sort((a, b) => (a.started_at < b.started_at ? -1 : 1)).at(-1);
-    return { ok: true, sha, appCheck: latest ? { status: latest.status, conclusion: latest.conclusion } : null, mergeable: pr.data.mergeable ?? null };
+    const latest = (runs.data.check_runs ?? [])
+      .sort((a, b) => (a.started_at < b.started_at ? -1 : 1))
+      .at(-1);
+    return {
+      ok: true,
+      sha,
+      appCheck: latest ? { status: latest.status, conclusion: latest.conclusion } : null,
+      mergeable: pr.data.mergeable ?? null,
+    };
   } catch {
     return { ok: false };
   }
@@ -33,9 +49,23 @@ async function waitForCi(n: number, minutes: number, role: string) {
       const startedAt = new Date(start).toISOString();
       const comment =
         step.result === "timeout"
-          ? stalledComment(role, "ci-timeout", `CI（app-check）が ${minutes} 分たっても終わらないので、待つのをやめる（待ち始め ${startedAt}、打ち切り ${endedAt.toISOString()}）。PR は draft のまま。`, sessionUrl())
+          ? stalledComment(
+              role,
+              "ci-timeout",
+              `CI（app-check）が ${minutes} 分たっても終わらないので、待つのをやめる（待ち始め ${startedAt}、打ち切り ${endedAt.toISOString()}）。PR は draft のまま。`,
+              sessionUrl(),
+            )
           : null;
-      return { pr: n, sha: step.sha, result: step.result, conclusion: step.conclusion, startedAt, endedAt: endedAt.toISOString(), waitedSeconds: Math.round((endedAt.getTime() - start) / 1000), comment };
+      return {
+        pr: n,
+        sha: step.sha,
+        result: step.result,
+        conclusion: step.conclusion,
+        startedAt,
+        endedAt: endedAt.toISOString(),
+        waitedSeconds: Math.round((endedAt.getTime() - start) / 1000),
+        comment,
+      };
     }
     state = step.state;
     await sleep(Math.max(0, Math.min(CI_POLL_MS, state.deadlineMs - Date.now()))); // 時間切れの時刻に最後の読み直しをする

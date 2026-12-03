@@ -27,9 +27,23 @@ export function listOverdueTasks(db: Db = getDb(), today: string = todayInJapan(
        WHERE t.status <> 'done' AND t.archived = 0 AND t.deleted_at IS NULL AND t.due_date < ?
        ORDER BY t.due_date, t.id`,
     )
-    .all(today) as { id: number; title: string; dueDate: string; assigneeName: string | null; suspendedAt: string | null }[];
+    .all(today) as {
+    id: number;
+    title: string;
+    dueDate: string;
+    assigneeName: string | null;
+    suspendedAt: string | null;
+  }[];
   return rows.map((r) => {
     const days = daysOverdue(r.dueDate, today);
-    return { id: r.id, title: r.title, assigneeName: r.assigneeName === null ? "—" : withSuspendedMark(r.assigneeName, r.suspendedAt !== null), dueDate: r.dueDate, daysOverdue: days, label: `${days} 日超過` };
+    return {
+      id: r.id,
+      title: r.title,
+      assigneeName:
+        r.assigneeName === null ? "—" : withSuspendedMark(r.assigneeName, r.suspendedAt !== null),
+      dueDate: r.dueDate,
+      daysOverdue: days,
+      label: `${days} 日超過`,
+    };
   });
 }

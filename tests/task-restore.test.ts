@@ -1,18 +1,25 @@
+import assert from "node:assert/strict";
 // 削除したタスクを、30 日のあいだは元に戻せること（#378）。
 import { describe, it } from "node:test";
-import assert from "node:assert/strict";
+
 import { listNewlyAssignedTasks } from "../src/lib/assignee-history.ts";
+import { updateTasks } from "../src/lib/bulk-update.ts";
 import { createComment, listComments } from "../src/lib/comments.ts";
 import { openDb, type Db } from "../src/lib/db/index.ts";
-import { createExtension, decideExtension, listExtensions, listMyExtensions, listPendingExtensions } from "../src/lib/extensions.ts";
+import { exportTasksCsv } from "../src/lib/export.ts";
+import {
+  createExtension,
+  decideExtension,
+  listExtensions,
+  listMyExtensions,
+  listPendingExtensions,
+} from "../src/lib/extensions.ts";
 import { listMemberWorkload } from "../src/lib/members.ts";
 import { listMyDueTasks } from "../src/lib/my-attention.ts";
 import { listOverdueTasks } from "../src/lib/overdue.ts";
 import { addTag, listTagCounts, listTags } from "../src/lib/tags.ts";
 import { countTasksByStatus } from "../src/lib/task-count.ts";
 import { requestRestoreTask } from "../src/lib/task-delete.ts";
-import { updateTasks } from "../src/lib/bulk-update.ts";
-import { exportTasksCsv } from "../src/lib/export.ts";
 import {
   RESTORE_DAYS,
   completeTasks,
@@ -36,8 +43,13 @@ const after = (ms: number) => new Date(T0.getTime() + ms);
 describe("削除したタスクは、一覧・API・集計に出ない", () => {
   it("タスク一覧（アーカイブを含めても）・詳細・担当者の一覧・CSV に出ない", () => {
     const db = openDb();
-    const solo = createTask({ title: "鈴木だけの削除対象", status: "todo", assignee: "suzuki", dueDate: "2026-11-30" }, db);
-    db.prepare("UPDATE tasks SET assignee = 'sato' WHERE assignee = 'suzuki' AND id <> ?").run(solo.id);
+    const solo = createTask(
+      { title: "鈴木だけの削除対象", status: "todo", assignee: "suzuki", dueDate: "2026-11-30" },
+      db,
+    );
+    db.prepare("UPDATE tasks SET assignee = 'sato' WHERE assignee = 'suzuki' AND id <> ?").run(
+      solo.id,
+    );
     assert.equal(deleteTask(solo.id, "suzuki", db), "deleted");
     assert.equal(getTask(solo.id, db), undefined);
     assert.ok(!listTasks({ includeArchived: true }, db).some((t) => t.id === solo.id));
@@ -73,9 +85,17 @@ describe("削除したタスクは、一覧・API・集計に出ない", () => {
 
   it("承認待ちの延長・自分の延長の申請・新しく担当になったタスクに出ない", () => {
     const db = openDb();
-    createExtension({ taskId: 3, requester: "sato", newDueDate: "2026-12-01", reason: "理由" }, db, T0);
+    createExtension(
+      { taskId: 3, requester: "sato", newDueDate: "2026-12-01", reason: "理由" },
+      db,
+      T0,
+    );
     updateTask(3, { assignee: "tanaka" }, db, "suzuki");
-    const changedAt = (db.prepare("SELECT changed_at FROM task_assignee_changes WHERE task_id = 3").get() as { changed_at: string }).changed_at;
+    const changedAt = (
+      db.prepare("SELECT changed_at FROM task_assignee_changes WHERE task_id = 3").get() as {
+        changed_at: string;
+      }
+    ).changed_at;
     const prev = new Date(Date.parse(changedAt) - 1000).toISOString();
     const login = new Date(Date.parse(changedAt) + 1000).toISOString();
     assert.equal(listNewlyAssignedTasks("tanaka", prev, login, db).length, 1);
@@ -94,7 +114,10 @@ describe("削除したタスクは、変更・複製できない（見つから�
     const task = getTask(3, db)!;
     assert.equal(deleteTask(3, "sato", db), "deleted");
     assert.equal(updateTask(3, { title: "書き換え" }, db), undefined);
-    assert.deepEqual(updateTaskIfUnchanged(3, { title: "書き換え" }, task.updatedAt, db), { ok: false, reason: "not_found" });
+    assert.deepEqual(updateTaskIfUnchanged(3, { title: "書き換え" }, task.updatedAt, db), {
+      ok: false,
+      reason: "not_found",
+    });
     assert.equal(duplicateTask(3, db), undefined);
     assert.equal(restoreTask(3, "sato", db), "restored");
     assert.equal(getTask(3, db)!.title, task.title);
@@ -113,7 +136,11 @@ describe("削除したタスクは、変更・複製できない（見つから�
 
   it("延長の申請を承認しても、削除済みのタスクの期限は変わらない（同時に削除されたとき）", () => {
     const db = openDb();
-    const ext = createExtension({ taskId: 3, requester: "sato", newDueDate: "2026-12-01", reason: "理由" }, db, T0);
+    const ext = createExtension(
+      { taskId: 3, requester: "sato", newDueDate: "2026-12-01", reason: "理由" },
+      db,
+      T0,
+    );
     assert.ok(ext !== "conflict");
     assert.equal(deleteTask(3, "sato", db), "deleted");
     decideExtension(3, ext.id, "approved", "tanaka", db, T0);
@@ -129,7 +156,10 @@ describe("削除したタスクの一覧", () => {
     assert.equal(deleteTask(3, "sato", db, after(60_000)), "deleted");
     assert.equal(deleteTask(1, "sato", db, after(-60_000)), "deleted");
     const rows = listDeletedTasks(db, after(120_000));
-    assert.deepEqual(rows.map((r) => r.id), [3, 4, 1]);
+    assert.deepEqual(
+      rows.map((r) => r.id),
+      [3, 4, 1],
+    );
     assert.deepEqual(rows[1], {
       id: 4,
       title: "DB スキーマ作成",
@@ -160,7 +190,10 @@ describe("期間（30 日）の判定", () => {
     const edge = after(30 * DAY - 1);
     const db1 = openDb();
     deleteTask(3, "sato", db1, T0);
-    assert.deepEqual(listDeletedTasks(db1, edge).map((r) => r.id), [3]);
+    assert.deepEqual(
+      listDeletedTasks(db1, edge).map((r) => r.id),
+      [3],
+    );
     assert.equal(restoreTask(3, "sato", db1, edge), "restored");
 
     const db2 = openDb();
@@ -193,20 +226,31 @@ describe("元に戻す", () => {
     const db = openDb();
     attachAll(3, db);
     const task = getTask(3, db);
-    const before = { comments: listComments(3, db), tags: listTags(3, db), extensions: listExtensions(3, db) };
+    const before = {
+      comments: listComments(3, db),
+      tags: listTags(3, db),
+      extensions: listExtensions(3, db),
+    };
     assert.equal(deleteTask(3, "sato", db, T0), "deleted");
     assert.equal(restoreTask(3, "sato", db, after(DAY)), "restored");
     assert.deepEqual(getTask(3, db), task);
-    assert.deepEqual({ comments: listComments(3, db), tags: listTags(3, db), extensions: listExtensions(3, db) }, before);
+    assert.deepEqual(
+      { comments: listComments(3, db), tags: listTags(3, db), extensions: listExtensions(3, db) },
+      before,
+    );
     assert.ok(listTasks({}, db).some((t) => t.id === 3));
-    const row = db.prepare("SELECT deleted_at, deleted_by FROM tasks WHERE id = 3").get() as { deleted_at: null; deleted_by: null };
+    const row = db.prepare("SELECT deleted_at, deleted_by FROM tasks WHERE id = 3").get() as {
+      deleted_at: null;
+      deleted_by: null;
+    };
     assert.deepEqual({ ...row }, { deleted_at: null, deleted_by: null });
   });
 
   it("担当者だけが戻せる。担当者以外は forbidden で、削除済みのまま", () => {
     const db = openDb();
     deleteTask(3, "sato", db, T0);
-    for (const userId of ["tanaka", "suzuki", ""]) assert.equal(restoreTask(3, userId, db, T0), "forbidden", userId);
+    for (const userId of ["tanaka", "suzuki", ""])
+      assert.equal(restoreTask(3, userId, db, T0), "forbidden", userId);
     assert.equal(getTask(3, db), undefined);
     assert.equal(restoreTask(3, "sato", db, T0), "restored");
   });
@@ -217,7 +261,8 @@ describe("元に戻す", () => {
     db.exec("PRAGMA foreign_keys = OFF");
     db.prepare("UPDATE tasks SET assignee = '' WHERE id = 3").run();
     db.exec("PRAGMA foreign_keys = ON");
-    for (const userId of ["sato", ""]) assert.equal(restoreTask(3, userId, db, T0), "forbidden", userId);
+    for (const userId of ["sato", ""])
+      assert.equal(restoreTask(3, userId, db, T0), "forbidden", userId);
   });
 
   it("削除していない・存在しない・もう戻したタスクは not_found。削除済みをもう一度消すのも not_found", () => {
@@ -257,9 +302,18 @@ describe("requestRestoreTask（削除したタスクの画面の元に戻すボ�
   });
 
   it("断られたら API のエラー文言を、通信に失敗したら決まった文言を返す", async () => {
-    const forbidden = fakeFetch({ ok: false, body: { error: "このタスクを元に戻せるのは担当者だけです" } });
-    assert.deepEqual(await requestRestoreTask(3, { fetch: forbidden.fetch }), { status: "error", message: "このタスクを元に戻せるのは担当者だけです" });
+    const forbidden = fakeFetch({
+      ok: false,
+      body: { error: "このタスクを元に戻せるのは担当者だけです" },
+    });
+    assert.deepEqual(await requestRestoreTask(3, { fetch: forbidden.fetch }), {
+      status: "error",
+      message: "このタスクを元に戻せるのは担当者だけです",
+    });
     const offline = fakeFetch(new Error("network"));
-    assert.deepEqual(await requestRestoreTask(3, { fetch: offline.fetch }), { status: "error", message: "タスクを元に戻せませんでした。" });
+    assert.deepEqual(await requestRestoreTask(3, { fetch: offline.fetch }), {
+      status: "error",
+      message: "タスクを元に戻せませんでした。",
+    });
   });
 });

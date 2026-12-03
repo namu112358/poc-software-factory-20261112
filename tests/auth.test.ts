@@ -1,5 +1,6 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
 import {
   SESSION_TTL_MS,
   authenticate,
@@ -35,7 +36,8 @@ describe("authenticate", () => {
   it("rejects users without a password hash", () => {
     const db = openDb();
     db.prepare("UPDATE users SET password_hash = '' WHERE id = 'sato'").run();
-    for (const pw of ["", SEED_PASSWORD, "dummy-password-for-timing"]) assert.equal(authenticate("sato", pw, db), undefined);
+    for (const pw of ["", SEED_PASSWORD, "dummy-password-for-timing"])
+      assert.equal(authenticate("sato", pw, db), undefined);
   });
 });
 
@@ -45,7 +47,10 @@ describe("sessions", () => {
     const now = new Date("2026-11-09T00:00:00Z");
     const token = createSession("suzuki", db, now);
     assert.equal(getSessionUser(token, db, now)?.id, "suzuki");
-    assert.equal(getSessionUser(token, db, new Date(now.getTime() + SESSION_TTL_MS + 1)), undefined);
+    assert.equal(
+      getSessionUser(token, db, new Date(now.getTime() + SESSION_TTL_MS + 1)),
+      undefined,
+    );
     assert.equal(getSessionUser("unknown", db, now), undefined);
     assert.equal(getSessionUser(undefined, db, now), undefined);
     deleteSession(token, db);
@@ -55,23 +60,47 @@ describe("sessions", () => {
 
 describe("validatePasswordChangeInput", () => {
   it("accepts a new password of exactly 8 characters and rejects 7", () => {
-    assert.equal(validatePasswordChangeInput({ currentPassword: "old", newPassword: "abcdefgh" }).ok, true);
-    assert.equal(validatePasswordChangeInput({ currentPassword: "old", newPassword: "abcdefg" }).ok, false);
+    assert.equal(
+      validatePasswordChangeInput({ currentPassword: "old", newPassword: "abcdefgh" }).ok,
+      true,
+    );
+    assert.equal(
+      validatePasswordChangeInput({ currentPassword: "old", newPassword: "abcdefg" }).ok,
+      false,
+    );
   });
 
   it("counts characters, not UTF-16 units", () => {
-    assert.equal(validatePasswordChangeInput({ currentPassword: "old", newPassword: "😀😀😀😀😀😀😀" }).ok, false);
-    assert.equal(validatePasswordChangeInput({ currentPassword: "old", newPassword: "あいうえおかきく" }).ok, true);
+    assert.equal(
+      validatePasswordChangeInput({ currentPassword: "old", newPassword: "😀😀😀😀😀😀😀" }).ok,
+      false,
+    );
+    assert.equal(
+      validatePasswordChangeInput({ currentPassword: "old", newPassword: "あいうえおかきく" }).ok,
+      true,
+    );
   });
 
   it("rejects a new password equal to the current one", () => {
-    assert.equal(validatePasswordChangeInput({ currentPassword: "samesame1", newPassword: "samesame1" }).ok, false);
+    assert.equal(
+      validatePasswordChangeInput({ currentPassword: "samesame1", newPassword: "samesame1" }).ok,
+      false,
+    );
   });
 
   it("rejects malformed bodies", () => {
-    for (const body of [undefined, null, "x", [], {}, { currentPassword: "old" }, { newPassword: "abcdefgh" },
-      { currentPassword: 1, newPassword: "abcdefgh" }, { currentPassword: "old", newPassword: 12345678 },
-      { currentPassword: "", newPassword: "abcdefgh" }]) {
+    for (const body of [
+      undefined,
+      null,
+      "x",
+      [],
+      {},
+      { currentPassword: "old" },
+      { newPassword: "abcdefgh" },
+      { currentPassword: 1, newPassword: "abcdefgh" },
+      { currentPassword: "old", newPassword: 12345678 },
+      { currentPassword: "", newPassword: "abcdefgh" },
+    ]) {
       assert.equal(validatePasswordChangeInput(body).ok, false, JSON.stringify(body));
     }
   });
@@ -87,10 +116,15 @@ describe("changePassword", () => {
   it("changes the password so only the new one logs in, stored as a hash", () => {
     const db = openDb();
     const current = createSession("sato", db);
-    assert.deepEqual(changePassword("sato", current, { currentPassword: SEED_PASSWORD, newPassword: NEW }, db), { ok: true });
+    assert.deepEqual(
+      changePassword("sato", current, { currentPassword: SEED_PASSWORD, newPassword: NEW }, db),
+      { ok: true },
+    );
     assert.equal(authenticate("sato", NEW, db)?.id, "sato");
     assert.equal(authenticate("sato", SEED_PASSWORD, db), undefined);
-    const { password_hash } = db.prepare("SELECT password_hash FROM users WHERE id = 'sato'").get() as { password_hash: string };
+    const { password_hash } = db
+      .prepare("SELECT password_hash FROM users WHERE id = 'sato'")
+      .get() as { password_hash: string };
     assert.ok(!password_hash.includes(NEW));
     assert.ok(password_hash.startsWith("scrypt$"));
   });
@@ -112,10 +146,13 @@ describe("changePassword", () => {
     const current = createSession("sato", db);
     createSession("sato", db);
     const before = snapshot(db);
-    assert.deepEqual(changePassword("sato", current, { currentPassword: "wrong", newPassword: NEW }, db), {
-      ok: false,
-      reason: "wrong-password",
-    });
+    assert.deepEqual(
+      changePassword("sato", current, { currentPassword: "wrong", newPassword: NEW }, db),
+      {
+        ok: false,
+        reason: "wrong-password",
+      },
+    );
     assert.deepEqual(snapshot(db), before);
     assert.equal(authenticate("sato", SEED_PASSWORD, db)?.id, "sato");
   });
@@ -124,9 +161,16 @@ describe("changePassword", () => {
     const db = openDb();
     const now = new Date("2026-11-12T00:00:00Z");
     const current = createSession("sato", db, now);
-    for (let i = 0; i < MAX_FAILURES; i++) changePassword("sato", current, { currentPassword: "wrong", newPassword: NEW }, db, now);
+    for (let i = 0; i < MAX_FAILURES; i++)
+      changePassword("sato", current, { currentPassword: "wrong", newPassword: NEW }, db, now);
     assert.equal(getLockState("sato", db, now).locked, true);
-    const result = changePassword("sato", current, { currentPassword: SEED_PASSWORD, newPassword: NEW }, db, now);
+    const result = changePassword(
+      "sato",
+      current,
+      { currentPassword: SEED_PASSWORD, newPassword: NEW },
+      db,
+      now,
+    );
     assert.equal(result.ok, false);
     assert.equal(!result.ok && result.reason, "locked");
     assert.equal(authenticate("sato", SEED_PASSWORD, db)?.id, "sato");
@@ -135,7 +179,8 @@ describe("changePassword", () => {
   it("resets the failure count after a successful change", () => {
     const db = openDb();
     const current = createSession("sato", db);
-    for (let i = 0; i < MAX_FAILURES - 1; i++) changePassword("sato", current, { currentPassword: "wrong", newPassword: NEW }, db);
+    for (let i = 0; i < MAX_FAILURES - 1; i++)
+      changePassword("sato", current, { currentPassword: "wrong", newPassword: NEW }, db);
     changePassword("sato", current, { currentPassword: SEED_PASSWORD, newPassword: NEW }, db);
     recordFailure("sato", db);
     assert.equal(getLockState("sato", db).locked, false);
@@ -144,7 +189,12 @@ describe("changePassword", () => {
   it("uses a fresh salt on every change", () => {
     const db = openDb();
     const current = createSession("sato", db);
-    const hashOf = () => (db.prepare("SELECT password_hash FROM users WHERE id = 'sato'").get() as { password_hash: string }).password_hash;
+    const hashOf = () =>
+      (
+        db.prepare("SELECT password_hash FROM users WHERE id = 'sato'").get() as {
+          password_hash: string;
+        }
+      ).password_hash;
     changePassword("sato", current, { currentPassword: SEED_PASSWORD, newPassword: NEW }, db);
     const first = hashOf();
     changePassword("sato", current, { currentPassword: NEW, newPassword: SEED_PASSWORD }, db);
@@ -156,7 +206,11 @@ describe("changePassword", () => {
 describe("logoutAllDevices", () => {
   const now = new Date("2026-11-12T00:00:00Z");
   const countSessions = (db: ReturnType<typeof openDb>, userId: string) =>
-    (db.prepare("SELECT COUNT(*) AS n FROM sessions WHERE user_id = ?").get(userId) as { n: number }).n;
+    (
+      db.prepare("SELECT COUNT(*) AS n FROM sessions WHERE user_id = ?").get(userId) as {
+        n: number;
+      }
+    ).n;
 
   it("deletes every session of the caller, including the calling one and expired ones", () => {
     const db = openDb();
@@ -165,7 +219,8 @@ describe("logoutAllDevices", () => {
     const expired = createSession("sato", db, new Date(now.getTime() - SESSION_TTL_MS - 1));
     assert.equal(logoutAllDevices(current, db, now)?.id, "sato");
     assert.equal(countSessions(db, "sato"), 0);
-    for (const token of [current, other, expired]) assert.equal(getSessionUser(token, db, now), undefined);
+    for (const token of [current, other, expired])
+      assert.equal(getSessionUser(token, db, now), undefined);
   });
 
   it("keeps other users' sessions", () => {

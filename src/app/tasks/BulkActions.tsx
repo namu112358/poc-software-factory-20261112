@@ -1,9 +1,14 @@
 "use client";
+import { Alert } from "@ds/components/alert/alert";
+import { Button } from "@ds/components/button/button";
+import { Checkbox } from "@ds/components/checkbox/checkbox";
+import { InlineSelect } from "@ds/components/inline-select/inline-select";
 // タスク一覧で複数のタスクを選び、担当者・ステータスをまとめて変える部品。
 // 選択の状態は BulkSelection が持つ。絞り込みが変わったら、一覧の画面が key を変えて作り直す（選択が外れる）。
 // ログインが切れていたら（401）、選択と選んだ値を残し、画面を読み直さずに（読み直すとログイン画面へ移る）、ログインし直す案内を出す（#491）。
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+
 import {
   BULK_UNDO_MINUTES,
   canSelectMore,
@@ -14,11 +19,8 @@ import {
   toggleSelection,
   type BulkChoice,
 } from "@/lib/bulk-select";
-import { Alert } from "@ds/components/alert/alert";
-import { Button } from "@ds/components/button/button";
-import { Checkbox } from "@ds/components/checkbox/checkbox";
-import { InlineSelect } from "@ds/components/inline-select/inline-select";
 import { STATUS_LABELS, TASK_STATUSES } from "@/lib/task-types";
+
 import { SessionExpiredNotice } from "../session-expired";
 
 type User = { id: string; name: string; label?: string };
@@ -38,7 +40,13 @@ function useSelection(): State {
 }
 
 /** 選択の状態を持つ。一覧に見えていないタスクは選択に数えない（読み込み直して消えたタスクを残さない）。 */
-export function BulkSelection({ visibleIds, children }: { visibleIds: number[]; children: ReactNode }) {
+export function BulkSelection({
+  visibleIds,
+  children,
+}: {
+  visibleIds: number[];
+  children: ReactNode;
+}) {
   const [raw, setRaw] = useState<number[]>([]);
   const selected = keepVisible(raw, visibleIds);
   const state: State = {
@@ -125,11 +133,20 @@ export function BulkBar({ users }: { users: User[] }) {
   return (
     <>
       {selected.length > 0 && (
-        <div role="group" aria-label="まとめて変更" data-testid="bulk-bar" className="my-2 flex flex-wrap items-center gap-2 rounded-md border border-border bg-surface-soft px-3.5 py-2.5">
+        <div
+          role="group"
+          aria-label="まとめて変更"
+          data-testid="bulk-bar"
+          className="my-2 flex flex-wrap items-center gap-2 rounded-md border border-border bg-surface-soft px-3.5 py-2.5"
+        >
           <span data-testid="bulk-count">選んだ {selected.length} 件を</span>
           <label>
             担当者を{" "}
-            <InlineSelect value={choice.assignee} onChange={(e) => setChoice({ ...choice, assignee: e.target.value })} data-testid="bulk-assignee">
+            <InlineSelect
+              value={choice.assignee}
+              onChange={(e) => setChoice({ ...choice, assignee: e.target.value })}
+              data-testid="bulk-assignee"
+            >
               <option value="">変えない</option>
               {users.map((u) => (
                 <option key={u.id} value={u.id}>
@@ -141,7 +158,11 @@ export function BulkBar({ users }: { users: User[] }) {
           </label>
           <label>
             ステータスを{" "}
-            <InlineSelect value={choice.status} onChange={(e) => setChoice({ ...choice, status: e.target.value })} data-testid="bulk-status">
+            <InlineSelect
+              value={choice.status}
+              onChange={(e) => setChoice({ ...choice, status: e.target.value })}
+              data-testid="bulk-status"
+            >
               <option value="">変えない</option>
               {TASK_STATUSES.map((s) => (
                 <option key={s} value={s}>
@@ -151,14 +172,24 @@ export function BulkBar({ users }: { users: User[] }) {
             </InlineSelect>{" "}
             に
           </label>
-          <Button variant="primary" size="sm" onClick={onSubmit} disabled={pending || !canSubmitBulk(selected, choice)} data-testid="bulk-submit">
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={onSubmit}
+            disabled={pending || !canSubmitBulk(selected, choice)}
+            data-testid="bulk-submit"
+          >
             まとめて変更
           </Button>
         </div>
       )}
       {result && (
         // 完了は role="status"、誤り・ログイン切れは role="alert"（Alert の variant で決まる）。
-        <Alert variant={result.kind === "done" ? "ok" : "err"} data-testid="bulk-result" className="my-2">
+        <Alert
+          variant={result.kind === "done" ? "ok" : "err"}
+          data-testid="bulk-result"
+          className="my-2"
+        >
           {result.kind === "expired" ? (
             <>
               {result.message} <SessionExpiredNotice />

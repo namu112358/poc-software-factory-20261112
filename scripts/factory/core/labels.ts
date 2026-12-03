@@ -40,7 +40,12 @@ export const START_LABELS: readonly string[] = [LABEL.inProgress, LABEL.inProgre
 
 export const STALLED_LABELS: readonly string[] = [LABEL.needsHuman, LABEL.blockedQuestion];
 /** 付いていれば着手させないラベル（作業中・人を待っている・実装しない）。#322 */
-export const NOT_STARTABLE_LABELS: readonly string[] = [...START_LABELS, ...STALLED_LABELS, LABEL.epic, LABEL.kaizen];
+export const NOT_STARTABLE_LABELS: readonly string[] = [
+  ...START_LABELS,
+  ...STALLED_LABELS,
+  LABEL.epic,
+  LABEL.kaizen,
+];
 
 /** 実装の着手のコメントの印（relabel と gate が使う） */
 export const START_MARK_RE = /<!--\s*factory:implement action=start\s*-->/;

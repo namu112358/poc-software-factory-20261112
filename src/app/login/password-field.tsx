@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
 import { Input } from "@ds/components/input/input";
+import { useState } from "react";
+
 import { CAPS_LOCK_MESSAGE, isCapsLockOn } from "@/lib/caps-lock";
 
 export function PasswordField() {

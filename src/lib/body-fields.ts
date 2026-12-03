@@ -6,7 +6,10 @@ import type { ValidationResult } from "./task-types.ts";
 export const SERVER_FIELDS = ["id", "createdAt", "updatedAt", "completedAt"] as const;
 
 /** 本文（オブジェクト）の項目のうち、allowed に無いものを、項目ごとに 1 つの誤りの文言にして返す。無ければ空の配列。 */
-export function unknownFieldErrors(body: Record<string, unknown>, allowed: readonly string[]): string[] {
+export function unknownFieldErrors(
+  body: Record<string, unknown>,
+  allowed: readonly string[],
+): string[] {
   return Object.keys(body)
     .filter((key) => !allowed.includes(key))
     .map((key) =>

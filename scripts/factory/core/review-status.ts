@@ -29,18 +29,36 @@ export const GATE_PATHS = [
 ];
 
 export function touchesGate(files: string[]): string[] {
-  return files.filter((f) => GATE_PATHS.some((g) => (g.endsWith("/") ? f.startsWith(g) : f === g || f.endsWith(`/${g}`))));
+  return files.filter((f) =>
+    GATE_PATHS.some((g) => (g.endsWith("/") ? f.startsWith(g) : f === g || f.endsWith(`/${g}`))),
+  );
 }
 
-export function reviewStatus(mc: ReturnType<typeof mergeCheck>, headSha: string, labels: string[], files: string[] = []): { state: "success" | "failure" | null; description: string } {
-  const onHead = mc.review !== null && (headSha.startsWith(mc.review.commit) || mc.review.commit.startsWith(headSha));
+export function reviewStatus(
+  mc: ReturnType<typeof mergeCheck>,
+  headSha: string,
+  labels: string[],
+  files: string[] = [],
+): { state: "success" | "failure" | null; description: string } {
+  const onHead =
+    mc.review !== null &&
+    (headSha.startsWith(mc.review.commit) || mc.review.commit.startsWith(headSha));
   if (mc.ok) {
-    if (labels.includes(LABEL.riskHigh)) return { state: null, description: "risk:high の PR は、人が merge:requested を付けてキューに入れる。" };
+    if (labels.includes(LABEL.riskHigh))
+      return {
+        state: null,
+        description: "risk:high の PR は、人が merge:requested を付けてキューに入れる。",
+      };
     const gate = touchesGate(files);
-    if (gate.length > 0) return { state: null, description: `品質のゲートを変える PR（${gate.slice(0, 3).join("、")}）は、人が確かめて merge:requested を付ける。` };
+    if (gate.length > 0)
+      return {
+        state: null,
+        description: `品質のゲートを変える PR（${gate.slice(0, 3).join("、")}）は、人が確かめて merge:requested を付ける。`,
+      };
     return { state: "success", description: mc.reason };
   }
-  if (onHead && mc.review !== null && mc.review.verdict !== "ok") return { state: "failure", description: mc.reason };
+  if (onHead && mc.review !== null && mc.review.verdict !== "ok")
+    return { state: "failure", description: mc.reason };
   return { state: null, description: mc.reason };
 }
 
@@ -49,9 +67,15 @@ export function reviewStatus(mc: ReturnType<typeof mergeCheck>, headSha: string,
  * （人がラベルを付けた後の push が、レビューを受けないままマージされたため。#499）。
  * merge-check のレビューの部分と同じ判定で、ok なら success（risk:high・品質のゲートを変える PR でも付く）、最新のコミットへのレビューが ok でなければ failure、それ以外は付けない（null）。
  */
-export function reviewedStatus(mc: ReturnType<typeof mergeCheck>, headSha: string): { state: "success" | "failure" | null; description: string } {
-  const onHead = mc.review !== null && (headSha.startsWith(mc.review.commit) || mc.review.commit.startsWith(headSha));
+export function reviewedStatus(
+  mc: ReturnType<typeof mergeCheck>,
+  headSha: string,
+): { state: "success" | "failure" | null; description: string } {
+  const onHead =
+    mc.review !== null &&
+    (headSha.startsWith(mc.review.commit) || mc.review.commit.startsWith(headSha));
   if (mc.ok) return { state: "success", description: mc.reason };
-  if (onHead && mc.review !== null && mc.review.verdict !== "ok") return { state: "failure", description: mc.reason };
+  if (onHead && mc.review !== null && mc.review.verdict !== "ok")
+    return { state: "failure", description: mc.reason };
   return { state: null, description: mc.reason };
 }

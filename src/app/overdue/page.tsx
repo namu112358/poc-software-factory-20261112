@@ -1,7 +1,15 @@
 import { Badge } from "@ds/components/badge/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@ds/components/table/table";
-import { formatPageTitle } from "@/lib/page-title";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@ds/components/table/table";
+
 import { listOverdueTasks } from "@/lib/overdue";
+import { formatPageTitle } from "@/lib/page-title";
 import { requireUser } from "@/lib/session";
 
 export const metadata = { title: formatPageTitle("期限切れのタスク") };

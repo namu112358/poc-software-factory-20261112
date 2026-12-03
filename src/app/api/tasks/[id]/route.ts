@@ -3,8 +3,17 @@
 // PATCH で担当者が変わったときは、ログイン中の利用者を変更した人として履歴に残す（GET の応答には履歴を含めない）。
 // PATCH の本文に expectedUpdatedAt（編集を始めたときの更新日時）があれば、ほかの人が先に更新していたときは変えずに 409 を返す。
 import { NextResponse } from "next/server";
+
 import { jsonError, readJson, requireApiUser } from "@/lib/api";
-import { deleteTask, getTask, parseExpectedUpdatedAt, parseTaskId, updateTask, updateTaskIfUnchanged, validateTaskInput } from "@/lib/tasks";
+import {
+  deleteTask,
+  getTask,
+  parseExpectedUpdatedAt,
+  parseTaskId,
+  updateTask,
+  updateTaskIfUnchanged,
+  validateTaskInput,
+} from "@/lib/tasks";
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -30,12 +39,17 @@ export async function PATCH(request: Request, { params }: Context) {
     const errors = [...(result.ok ? [] : result.errors), ...(expected.ok ? [] : expected.errors)];
     return jsonError(400, "入力内容に誤りがあります", errors);
   }
-  if (expected.value === undefined) return NextResponse.json({ task: updateTask(id, result.value, undefined, user.id) });
+  if (expected.value === undefined)
+    return NextResponse.json({ task: updateTask(id, result.value, undefined, user.id) });
   const updated = updateTaskIfUnchanged(id, result.value, expected.value, undefined, user.id);
   if (updated.ok) return NextResponse.json({ task: updated.task });
   if (updated.reason === "not_found") return jsonError(404, "タスクが見つかりません");
   return NextResponse.json(
-    { error: "ほかの人が先にこのタスクを更新しました。最新の内容を確かめてから、もう一度保存してください", task: updated.task },
+    {
+      error:
+        "ほかの人が先にこのタスクを更新しました。最新の内容を確かめてから、もう一度保存してください",
+      task: updated.task,
+    },
     { status: 409 },
   );
 }

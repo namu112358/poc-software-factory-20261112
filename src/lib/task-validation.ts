@@ -1,12 +1,23 @@
+import { checkBodyFields, unknownFieldErrors } from "./body-fields.ts";
 import { getDb, type Db } from "./db/index.ts";
+import {
+  isTaskPriority,
+  isTaskStatus,
+  TASK_SORTS,
+  UNASSIGNED,
+  type TaskInput,
+  type TaskSort,
+  type ValidationResult,
+  MEMO_MAX_LENGTH,
+} from "./task-types.ts";
 import { getUser, isAssignableUser } from "./users.ts";
 import { isValidDate } from "./valid-date.ts";
-import { checkBodyFields, unknownFieldErrors } from "./body-fields.ts";
-import { isTaskPriority, isTaskStatus, TASK_SORTS, UNASSIGNED, type TaskInput, type TaskSort, type ValidationResult, MEMO_MAX_LENGTH } from "./task-types.ts";
 
 /** URL のクエリの並び順を検証する。不正な値は「作成順」として扱う。 */
 export function parseSort(value: unknown): TaskSort {
-  return typeof value === "string" && (TASK_SORTS as readonly string[]).includes(value) ? (value as TaskSort) : "created";
+  return typeof value === "string" && (TASK_SORTS as readonly string[]).includes(value)
+    ? (value as TaskSort)
+    : "created";
 }
 
 /**
@@ -55,11 +66,14 @@ export function parseTagFilters(value: unknown, db: Db = getDb()): string[] {
   const names: string[] = [];
   for (const v of values) {
     const name = parseTagFilter(v);
-    if (name === undefined || [...name].length > TAG_FILTER_NAME_MAX || names.includes(name)) continue;
+    if (name === undefined || [...name].length > TAG_FILTER_NAME_MAX || names.includes(name))
+      continue;
     names.push(name);
     if (names.length === TAG_FILTER_MAX) break;
   }
-  return names.filter((name) => db.prepare("SELECT 1 FROM task_tags WHERE name = ? LIMIT 1").get(name) !== undefined);
+  return names.filter(
+    (name) => db.prepare("SELECT 1 FROM task_tags WHERE name = ? LIMIT 1").get(name) !== undefined,
+  );
 }
 
 /** URL のクエリのキーワードを検証する。前後の空白を取り除き、空なら undefined（指定なし）。 */
@@ -79,7 +93,16 @@ export function parseTaskId(value: unknown): number | undefined {
 export const SUSPENDED_ASSIGNEE_ERROR = "ログインを停止しているメンバーは担当者にできません";
 
 /** 作成（POST /api/tasks）の本文で受け付ける項目。 */
-export const TASK_INPUT_FIELDS = ["title", "status", "assignee", "dueDate", "priority", "estimateMinutes", "memo", "archived"] as const;
+export const TASK_INPUT_FIELDS = [
+  "title",
+  "status",
+  "assignee",
+  "dueDate",
+  "priority",
+  "estimateMinutes",
+  "memo",
+  "archived",
+] as const;
 
 /** 更新（PATCH /api/tasks/:id）の本文で受け付ける項目。作成の項目に、編集を始めたときの更新日時を加える。 */
 export const TASK_UPDATE_FIELDS = [...TASK_INPUT_FIELDS, "expectedUpdatedAt"] as const;
@@ -99,7 +122,10 @@ export function validateTaskInput(
     return { ok: false, errors: ["リクエストの形式が正しくありません"] };
   }
   const b = body as Record<string, unknown>;
-  const errors: string[] = unknownFieldErrors(b, options.partial ? TASK_UPDATE_FIELDS : TASK_INPUT_FIELDS);
+  const errors: string[] = unknownFieldErrors(
+    b,
+    options.partial ? TASK_UPDATE_FIELDS : TASK_INPUT_FIELDS,
+  );
   const value: Partial<TaskInput> = {};
   const need = (key: string) => !options.partial || key in b;
 
@@ -114,9 +140,11 @@ export function validateTaskInput(
   }
   if (need("assignee")) {
     const exists =
-      typeof b.assignee === "string" && db.prepare("SELECT 1 FROM users WHERE id = ?").get(b.assignee) !== undefined;
+      typeof b.assignee === "string" &&
+      db.prepare("SELECT 1 FROM users WHERE id = ?").get(b.assignee) !== undefined;
     if (!exists) errors.push("担当者が存在しません");
-    else if (b.assignee !== options.currentAssignee && !isAssignableUser(b.assignee, db)) errors.push(SUSPENDED_ASSIGNEE_ERROR);
+    else if (b.assignee !== options.currentAssignee && !isAssignableUser(b.assignee, db))
+      errors.push(SUSPENDED_ASSIGNEE_ERROR);
     else value.assignee = b.assignee as string;
   }
   if (need("dueDate")) {
@@ -125,7 +153,8 @@ export function validateTaskInput(
     } else value.dueDate = b.dueDate;
   }
   if ("priority" in b) {
-    if (!isTaskPriority(b.priority)) errors.push("優先度は high・medium・low のいずれかにしてください");
+    if (!isTaskPriority(b.priority))
+      errors.push("優先度は high・medium・low のいずれかにしてください");
     else value.priority = b.priority;
   }
   if ("estimateMinutes" in b) {
@@ -141,13 +170,15 @@ export function validateTaskInput(
     } else value.memo = b.memo;
   }
   if ("archived" in b) {
-    if (typeof b.archived !== "boolean") errors.push("archived は true か false で指定してください");
+    if (typeof b.archived !== "boolean")
+      errors.push("archived は true か false で指定してください");
     else value.archived = b.archived;
   }
   return errors.length > 0 ? { ok: false, errors } : { ok: true, value };
 }
 
-const DATE_TIME_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,3})?(?:Z|[+-](\d{2}):(\d{2}))$/;
+const DATE_TIME_RE =
+  /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,3})?(?:Z|[+-](\d{2}):(\d{2}))$/;
 
 /** タイムゾーン付きの ISO 8601 の日時として正しいか（2 月 30 日・24 時のような、Date.parse が繰り上げる値も誤りにする）。 */
 function isDateTime(value: unknown): value is string {
@@ -157,8 +188,15 @@ function isDateTime(value: unknown): value is string {
   const [y, mo, d, hh, mi, ss, tzh, tzm] = m.slice(1).map((x) => Number(x ?? 0));
   const day = new Date(Date.UTC(y, mo - 1, d));
   return (
-    day.getUTCFullYear() === y && day.getUTCMonth() === mo - 1 && day.getUTCDate() === d &&
-    hh < 24 && mi < 60 && ss < 60 && tzh < 24 && tzm < 60 && !Number.isNaN(Date.parse(value))
+    day.getUTCFullYear() === y &&
+    day.getUTCMonth() === mo - 1 &&
+    day.getUTCDate() === d &&
+    hh < 24 &&
+    mi < 60 &&
+    ss < 60 &&
+    tzh < 24 &&
+    tzm < 60 &&
+    !Number.isNaN(Date.parse(value))
   );
 }
 
@@ -168,12 +206,22 @@ function isDateTime(value: unknown): value is string {
  * サーバーの更新日時と比べられるように UTC の `toISOString()` の形にそろえて返す。
  */
 export function parseExpectedUpdatedAt(body: unknown): ValidationResult<string | undefined> {
-  if (typeof body !== "object" || body === null || Array.isArray(body) || !("expectedUpdatedAt" in body)) {
+  if (
+    typeof body !== "object" ||
+    body === null ||
+    Array.isArray(body) ||
+    !("expectedUpdatedAt" in body)
+  ) {
     return { ok: true, value: undefined };
   }
   const v = (body as Record<string, unknown>).expectedUpdatedAt;
   if (!isDateTime(v)) {
-    return { ok: false, errors: ["expectedUpdatedAt は日時（ISO 8601、例: 2026-11-12T09:00:00.000Z）で指定してください"] };
+    return {
+      ok: false,
+      errors: [
+        "expectedUpdatedAt は日時（ISO 8601、例: 2026-11-12T09:00:00.000Z）で指定してください",
+      ],
+    };
   }
   return { ok: true, value: new Date(Date.parse(v)).toISOString() };
 }
@@ -189,12 +237,15 @@ export function validateBulkCompleteInput(body: unknown): ValidationResult<numbe
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
     return { ok: false, errors: ["リクエストの形式が正しくありません"] };
   }
-  return checkBodyFields(body as Record<string, unknown>, ["ids"], (b) => parseBulkCompleteIds(b.ids));
+  return checkBodyFields(body as Record<string, unknown>, ["ids"], (b) =>
+    parseBulkCompleteIds(b.ids),
+  );
 }
 
 function parseBulkCompleteIds(ids: unknown): ValidationResult<number[]> {
   if (ids === undefined) return { ok: false, errors: ["ids を指定してください"] };
-  if (!Array.isArray(ids)) return { ok: false, errors: ["ids はタスクの ID の配列で指定してください"] };
+  if (!Array.isArray(ids))
+    return { ok: false, errors: ["ids はタスクの ID の配列で指定してください"] };
   if (ids.length === 0) return { ok: false, errors: ["ids に 1 件以上の ID を指定してください"] };
   if (!ids.every((id) => typeof id === "number" && Number.isSafeInteger(id) && id > 0)) {
     return { ok: false, errors: ["ids には正の整数だけを指定してください"] };

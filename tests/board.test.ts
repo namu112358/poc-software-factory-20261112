@@ -1,7 +1,8 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { openDb } from "../src/lib/db/index.ts";
+import { describe, it } from "node:test";
+
 import { listBoard, shortenTitle } from "../src/lib/board.ts";
+import { openDb } from "../src/lib/db/index.ts";
 import { createTask } from "../src/lib/tasks.ts";
 
 describe("shortenTitle", () => {
@@ -17,13 +18,22 @@ describe("shortenTitle", () => {
 describe("listBoard", () => {
   it("returns todo, in_progress, done in order with Japanese labels", () => {
     const rows = listBoard(openDb());
-    assert.deepEqual(rows.map((r) => r.status), ["todo", "in_progress", "done"]);
-    assert.deepEqual(rows.map((r) => r.label), ["未着手", "進行中", "完了"]);
+    assert.deepEqual(
+      rows.map((r) => r.status),
+      ["todo", "in_progress", "done"],
+    );
+    assert.deepEqual(
+      rows.map((r) => r.label),
+      ["未着手", "進行中", "完了"],
+    );
   });
 
   it("counts match the seed data (3 / 2 / 2) and equal the task list length", () => {
     const rows = listBoard(openDb());
-    assert.deepEqual(rows.map((r) => r.count), [3, 2, 2]);
+    assert.deepEqual(
+      rows.map((r) => r.count),
+      [3, 2, 2],
+    );
     for (const r of rows) assert.equal(r.tasks.length, r.count);
   });
 
@@ -42,7 +52,16 @@ describe("listBoard", () => {
 
   it("shortens only the displayed title; id and full title stay", () => {
     const db = openDb();
-    const t = createTask({ title: "あ".repeat(12), status: "done", assignee: "sato", dueDate: "2000-01-01", priority: "low" }, db);
+    const t = createTask(
+      {
+        title: "あ".repeat(12),
+        status: "done",
+        assignee: "sato",
+        dueDate: "2000-01-01",
+        priority: "low",
+      },
+      db,
+    );
     const task = listBoard(db)[2].tasks.find((x) => x.id === t.id);
     assert.equal(task?.shortTitle, "あ".repeat(10) + "…");
     assert.equal(task?.title, "あ".repeat(12));

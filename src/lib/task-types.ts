@@ -85,7 +85,17 @@ export const UNASSIGNED = "none";
 
 export type Assignee = { id: string; name: string };
 
-export type TaskInput = Omit<Task, "id" | "priority" | "estimateMinutes" | "memo" | "archived" | "createdAt" | "updatedAt" | "completedAt"> & {
+export type TaskInput = Omit<
+  Task,
+  | "id"
+  | "priority"
+  | "estimateMinutes"
+  | "memo"
+  | "archived"
+  | "createdAt"
+  | "updatedAt"
+  | "completedAt"
+> & {
   priority?: TaskPriority;
   estimateMinutes?: number | null;
   memo?: string;

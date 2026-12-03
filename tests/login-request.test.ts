@@ -1,9 +1,10 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
 import { login } from "../src/lib/auth.ts";
 import { openDb } from "../src/lib/db/index.ts";
-import { MAX_FAILURES, getLockState, recordFailure } from "../src/lib/login-throttle.ts";
 import { loginBodyKind, readLoginRequest } from "../src/lib/login-request.ts";
+import { MAX_FAILURES, getLockState, recordFailure } from "../src/lib/login-throttle.ts";
 
 const URL_ = "http://localhost/api/login";
 const credentials = JSON.stringify({ userId: "sato", password: "password" });
@@ -56,7 +57,9 @@ describe("ログインの API: JSON でもフォームでもない送り方は 4
   });
 
   it("フォームの Content-Type なのに本文が読めない（multipart の境界が無い）ときは 500 ではなく 400", async () => {
-    const body = await readLoginRequest(post("userId=sato", { "content-type": "multipart/form-data" }));
+    const body = await readLoginRequest(
+      post("userId=sato", { "content-type": "multipart/form-data" }),
+    );
     assert.equal(body.ok, false);
     if (body.ok) return;
     assert.equal(body.status, 400);
@@ -70,7 +73,13 @@ describe("読めない送り方は、ログインの判定（誤りの回数・�
   it("何度送っても誤りの回数は増えず、ロックされない", async () => {
     const db = openDb();
     for (let i = 0; i < MAX_FAILURES + 1; i++) {
-      const res = await handle(post(JSON.stringify({ userId: "sato", password: "wrong" }), { "content-type": "text/plain" }), db, now);
+      const res = await handle(
+        post(JSON.stringify({ userId: "sato", password: "wrong" }), {
+          "content-type": "text/plain",
+        }),
+        db,
+        now,
+      );
       assert.equal(res.status, 415);
     }
     assert.deepEqual(getLockState("sato", db, now), { locked: false });
@@ -92,14 +101,28 @@ describe("JSON とフォームのログインは今までどおり読める", ()
 
   it("application/json の本文から userId と password を読み、ログインできる", async () => {
     const db = openDb();
-    const res = await handle(post(credentials, { "content-type": "application/json; charset=utf-8" }), db, now);
+    const res = await handle(
+      post(credentials, { "content-type": "application/json; charset=utf-8" }),
+      db,
+      now,
+    );
     assert.equal(res.result?.ok, true);
   });
 
   it("application/x-www-form-urlencoded の本文から userId・password・next を読む", async () => {
-    const form = new URLSearchParams({ userId: "sato", password: "password", next: "/tasks?status=todo" });
+    const form = new URLSearchParams({
+      userId: "sato",
+      password: "password",
+      next: "/tasks?status=todo",
+    });
     const body = await readLoginRequest(post(form));
-    assert.deepEqual(body, { ok: true, kind: "form", userId: "sato", password: "password", next: "/tasks?status=todo" });
+    assert.deepEqual(body, {
+      ok: true,
+      kind: "form",
+      userId: "sato",
+      password: "password",
+      next: "/tasks?status=todo",
+    });
   });
 
   it("multipart/form-data の本文から userId と password を読む", async () => {
@@ -117,7 +140,13 @@ describe("JSON とフォームのログインは今までどおり読める", ()
 
   it("パスワード違いは今までどおり login() の失敗になり、回数が数えられる", async () => {
     const db = openDb();
-    const res = await handle(post(JSON.stringify({ userId: "sato", password: "wrong" }), { "content-type": "application/json" }), db, now);
+    const res = await handle(
+      post(JSON.stringify({ userId: "sato", password: "wrong" }), {
+        "content-type": "application/json",
+      }),
+      db,
+      now,
+    );
     assert.deepEqual(res.result, { ok: false, reason: "invalid" });
     for (let i = 1; i < MAX_FAILURES; i++) {
       await handle(post(new URLSearchParams({ userId: "sato", password: "wrong" })), db, now);
@@ -128,7 +157,13 @@ describe("JSON とフォームのログインは今までどおり読める", ()
   it("JSON の Content-Type で本文が壊れている・空のときは、今までどおり値なしで login() に進む（401 の扱い）", async () => {
     for (const raw of ["{broken", ""]) {
       const body = await readLoginRequest(post(raw, { "content-type": "application/json" }));
-      assert.deepEqual(body, { ok: true, kind: "json", userId: undefined, password: undefined, next: undefined });
+      assert.deepEqual(body, {
+        ok: true,
+        kind: "json",
+        userId: undefined,
+        password: undefined,
+        next: undefined,
+      });
     }
   });
 });

@@ -1,8 +1,16 @@
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@ds/components/table/table";
-import { formatPageTitle } from "@/lib/page-title";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@ds/components/table/table";
+
 import { listBoard } from "@/lib/board";
-import { VISIBLE_TASK_LIMIT, boardMoreHref, splitVisible } from "@/lib/task-overflow";
+import { formatPageTitle } from "@/lib/page-title";
 import { requireUser } from "@/lib/session";
+import { VISIBLE_TASK_LIMIT, boardMoreHref, splitVisible } from "@/lib/task-overflow";
 
 export const metadata = { title: formatPageTitle("ステータス別のタスク") };
 

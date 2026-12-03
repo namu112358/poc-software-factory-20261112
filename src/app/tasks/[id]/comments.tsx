@@ -1,13 +1,15 @@
 "use client";
+import { Alert } from "@ds/components/alert/alert";
+import { Button } from "@ds/components/button/button";
+import { Textarea } from "@ds/components/textarea/textarea";
 // コメントの投稿フォーム・編集・削除・元に戻すボタン。操作のあと、サーバー側の一覧を読み直す。
 // 投稿・編集でログインが切れていたら（401）、本文を残したまま、ログインし直す案内を出す（#491）。
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { Alert } from "@ds/components/alert/alert";
-import { Button } from "@ds/components/button/button";
-import { Textarea } from "@ds/components/textarea/textarea";
+
 import { confirmAndDeleteComment, requestRestoreComment } from "@/lib/comment-delete";
 import { readFormFailure } from "@/lib/session-expired";
+
 import { SessionExpiredNotice } from "../../session-expired";
 
 export function CommentForm({ taskId }: { taskId: number }) {
@@ -30,7 +32,11 @@ export function CommentForm({ taskId }: { taskId: number }) {
         body: JSON.stringify({ body }),
       });
       if (!res.ok) {
-        const failure = readFormFailure(res.status, await res.json().catch(() => undefined), "コメントを投稿できませんでした。");
+        const failure = readFormFailure(
+          res.status,
+          await res.json().catch(() => undefined),
+          "コメントを投稿できませんでした。",
+        );
         if (failure.expired) setExpired(true);
         else setError(failure.messages.join(" "));
         return;
@@ -60,7 +66,15 @@ export function CommentForm({ taskId }: { taskId: number }) {
   );
 }
 
-export function DeleteCommentButton({ taskId, commentId, body }: { taskId: number; commentId: number; body: string }) {
+export function DeleteCommentButton({
+  taskId,
+  commentId,
+  body,
+}: {
+  taskId: number;
+  commentId: number;
+  body: string;
+}) {
   const router = useRouter();
   const [error, setError] = useState<string>();
 
@@ -89,7 +103,15 @@ export function DeleteCommentButton({ taskId, commentId, body }: { taskId: numbe
   );
 }
 
-export function EditCommentForm({ taskId, commentId, body }: { taskId: number; commentId: number; body: string }) {
+export function EditCommentForm({
+  taskId,
+  commentId,
+  body,
+}: {
+  taskId: number;
+  commentId: number;
+  body: string;
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string>();
@@ -109,7 +131,11 @@ export function EditCommentForm({ taskId, commentId, body }: { taskId: number; c
         body: JSON.stringify({ body: text }),
       });
       if (!res.ok) {
-        const failure = readFormFailure(res.status, await res.json().catch(() => undefined), "コメントを編集できませんでした。");
+        const failure = readFormFailure(
+          res.status,
+          await res.json().catch(() => undefined),
+          "コメントを編集できませんでした。",
+        );
         if (failure.expired) setExpired(true);
         else setError(failure.messages.join(" "));
         return;
@@ -132,7 +158,11 @@ export function EditCommentForm({ taskId, commentId, body }: { taskId: number; c
   }
 
   return (
-    <form aria-label="コメントの編集" onSubmit={onSubmit} className="my-2 flex max-w-120 flex-col gap-2">
+    <form
+      aria-label="コメントの編集"
+      onSubmit={onSubmit}
+      className="my-2 flex max-w-120 flex-col gap-2"
+    >
       <Textarea name="body" rows={3} label="編集する本文" defaultValue={body} />
       {error && <Alert variant="err">{error}</Alert>}
       {expired && (

@@ -1,10 +1,18 @@
+import { unknownFieldErrors } from "./body-fields.ts";
 // タスクのステータス・担当者をまとめて変える処理（POST /api/tasks/bulk-update）。
 import { BULK_SELECT_MAX } from "./bulk-select.ts";
-import { isAssignableUser } from "./users.ts";
-import { SUSPENDED_ASSIGNEE_ERROR } from "./task-validation.ts";
-import { unknownFieldErrors } from "./body-fields.ts";
 import { getDb, transaction, type Db } from "./db/index.ts";
-import { COMPLETED_AT_SQL, getTask, isTaskStatus, nextUpdatedAt, type Task, type TaskStatus, type ValidationResult } from "./tasks.ts";
+import { SUSPENDED_ASSIGNEE_ERROR } from "./task-validation.ts";
+import {
+  COMPLETED_AT_SQL,
+  getTask,
+  isTaskStatus,
+  nextUpdatedAt,
+  type Task,
+  type TaskStatus,
+  type ValidationResult,
+} from "./tasks.ts";
+import { isAssignableUser } from "./users.ts";
 
 /** まとめて変えられるタスクの最大件数（一括完了と同じ）。 */
 export const BULK_UPDATE_MAX = BULK_SELECT_MAX;
@@ -25,7 +33,10 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
  * `changes` は `status` と `assignee` のうち 1 つ以上だけを持つオブジェクト。担当者が存在するかは DB で確認する。
  * ログインを停止した利用者は担当者にできない（#522）。本文に `ids`・`changes` のほかの項目があれば誤り（#527）。
  */
-export function validateBulkUpdateInput(body: unknown, db: Db = getDb()): ValidationResult<BulkUpdateInput> {
+export function validateBulkUpdateInput(
+  body: unknown,
+  db: Db = getDb(),
+): ValidationResult<BulkUpdateInput> {
   if (!isPlainObject(body)) return { ok: false, errors: ["リクエストの形式が正しくありません"] };
   const errors: string[] = unknownFieldErrors(body, ["ids", "changes"]);
 
@@ -36,7 +47,8 @@ export function validateBulkUpdateInput(body: unknown, db: Db = getDb()): Valida
   else if (!ids.every((id) => typeof id === "number" && Number.isSafeInteger(id) && id > 0)) {
     errors.push("ids には正の整数だけを指定してください");
   } else if (new Set(ids).size !== ids.length) errors.push("ids に同じ ID が重複しています");
-  else if (ids.length > BULK_UPDATE_MAX) errors.push(`ids は ${BULK_UPDATE_MAX} 件以内で指定してください`);
+  else if (ids.length > BULK_UPDATE_MAX)
+    errors.push(`ids は ${BULK_UPDATE_MAX} 件以内で指定してください`);
 
   const changes = body.changes;
   const value: BulkUpdateChanges = {};
@@ -46,7 +58,9 @@ export function validateBulkUpdateInput(body: unknown, db: Db = getDb()): Valida
     const keys = Object.keys(changes);
     const unknown = keys.filter((k) => !(BULK_UPDATE_FIELDS as readonly string[]).includes(k));
     if (unknown.length > 0) {
-      errors.push(`changes に指定できるのは status と assignee だけです（指定できない項目: ${unknown.join("、")}）`);
+      errors.push(
+        `changes に指定できるのは status と assignee だけです（指定できない項目: ${unknown.join("、")}）`,
+      );
     } else if (keys.length === 0) {
       errors.push("changes に status か assignee を指定してください");
     }
@@ -64,7 +78,9 @@ export function validateBulkUpdateInput(body: unknown, db: Db = getDb()): Valida
     }
   }
 
-  return errors.length > 0 ? { ok: false, errors } : { ok: true, value: { ids: ids as number[], changes: value } };
+  return errors.length > 0
+    ? { ok: false, errors }
+    : { ok: true, value: { ids: ids as number[], changes: value } };
 }
 
 /**
@@ -73,7 +89,9 @@ export function validateBulkUpdateInput(body: unknown, db: Db = getDb()): Valida
  */
 export type BulkUndoTicket = { id: number; count: number } | null;
 
-export type BulkUpdateResult = { ok: true; tasks: Task[]; undo: BulkUndoTicket } | { ok: false; missingIds: number[] };
+export type BulkUpdateResult =
+  | { ok: true; tasks: Task[]; undo: BulkUndoTicket }
+  | { ok: false; missingIds: number[] };
 
 /**
  * 指定したタスクに同じ変更をまとめて入れる。全部か無しか: 存在しない ID が 1 つでもあれば何も変えず、
@@ -95,7 +113,9 @@ export function updateTasks(
     const found = ids.map((id) => getTask(id, db));
     const missingIds = ids.filter((_, i) => found[i] === undefined);
     if (missingIds.length > 0) return { ok: false, missingIds };
-    const update = db.prepare(`UPDATE tasks SET status = :status, assignee = :assignee, updated_at = :now, ${COMPLETED_AT_SQL} WHERE id = :id AND deleted_at IS NULL`);
+    const update = db.prepare(
+      `UPDATE tasks SET status = :status, assignee = :assignee, updated_at = :now, ${COMPLETED_AT_SQL} WHERE id = :id AND deleted_at IS NULL`,
+    );
     const recordAssigneeChange = db.prepare(
       "INSERT INTO task_assignee_changes (task_id, from_assignee, to_assignee, changed_by, changed_at) VALUES (?, ?, ?, ?, ?)",
     );
@@ -106,7 +126,8 @@ export function updateTasks(
       if (status === task.status && assignee === task.assignee) continue;
       const updatedAt = nextUpdatedAt(task.updatedAt, now);
       update.run({ status, assignee, now: updatedAt, id: task.id });
-      if (assignee !== task.assignee) recordAssigneeChange.run(task.id, task.assignee, assignee, changedBy, updatedAt);
+      if (assignee !== task.assignee)
+        recordAssigneeChange.run(task.id, task.assignee, assignee, changedBy, updatedAt);
       changed.push({ task, updatedAt });
     }
     let undo: BulkUndoTicket = null;

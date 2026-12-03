@@ -60,7 +60,9 @@ export const Secondary: Story = {
   ),
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "保存する" }));
-    await expect(canvas.getByRole("form", { name: "見本のフォーム" })).not.toHaveAttribute("data-submitted");
+    await expect(canvas.getByRole("form", { name: "見本のフォーム" })).not.toHaveAttribute(
+      "data-submitted",
+    );
   },
 };
 

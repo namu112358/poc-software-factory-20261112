@@ -1,7 +1,8 @@
 import { randomInt } from "node:crypto";
+
+import { unknownFieldErrors } from "./body-fields.ts";
 import { getDb, transaction, type Db } from "./db/index.ts";
 import { hashPassword } from "./password.ts";
-import { unknownFieldErrors } from "./body-fields.ts";
 import type { ValidationResult } from "./task-types.ts";
 import { isUserRole, type UserRole } from "./user-role.ts";
 
@@ -24,9 +25,9 @@ export function getUser(id: string, db: Db = getDb()): User | undefined {
  * ログインを停止した利用者は含めない（担当者にできないため。#522）。
  */
 export function listUserOptions(db: Db = getDb()): User[] {
-  return (db.prepare("SELECT id, name FROM users WHERE suspended_at IS NULL ORDER BY id").all() as User[]).map(
-    ({ id, name }) => ({ id, name }),
-  );
+  return (
+    db.prepare("SELECT id, name FROM users WHERE suspended_at IS NULL ORDER BY id").all() as User[]
+  ).map(({ id, name }) => ({ id, name }));
 }
 
 export type UserSummary = User & { suspended: boolean };
@@ -36,7 +37,9 @@ export type UserListItem = UserSummary & { role: UserRole; mustChangePassword: b
 
 /** 利用者の全員と、ログインを停止しているか・役割・仮のパスワードのままか（GET /api/users。役割は #524、仮のパスワードは #566）。並びは ID 順。 */
 export function listUserSummaries(db: Db = getDb()): UserListItem[] {
-  const rows = db.prepare("SELECT id, name, suspended_at, role, must_change_password FROM users ORDER BY id").all() as {
+  const rows = db
+    .prepare("SELECT id, name, suspended_at, role, must_change_password FROM users ORDER BY id")
+    .all() as {
     id: string;
     name: string;
     suspended_at: string | null;
@@ -58,21 +61,27 @@ function toRole(value: string | undefined): UserRole {
 
 /** 利用者の役割。見つからない ID は undefined。 */
 export function getUserRole(userId: string, db: Db = getDb()): UserRole | undefined {
-  const row = db.prepare("SELECT role FROM users WHERE id = ?").get(userId) as { role: string } | undefined;
+  const row = db.prepare("SELECT role FROM users WHERE id = ?").get(userId) as
+    | { role: string }
+    | undefined;
   return row ? toRole(row.role) : undefined;
 }
 
 /** 利用者が担当の、未完了・アーカイブしていない・削除していないタスクの件数（停止した後に残ったタスクの案内に使う。#538）。 */
 export function countOpenTasksOf(userId: string, db: Db = getDb()): number {
   const row = db
-    .prepare("SELECT COUNT(*) AS n FROM tasks WHERE assignee = ? AND status <> 'done' AND archived = 0 AND deleted_at IS NULL")
+    .prepare(
+      "SELECT COUNT(*) AS n FROM tasks WHERE assignee = ? AND status <> 'done' AND archived = 0 AND deleted_at IS NULL",
+    )
     .get(userId) as { n: number };
   return row.n;
 }
 
 /** ログインを停止している利用者か。見つからない ID は false。 */
 export function isSuspended(userId: string, db: Db = getDb()): boolean {
-  const row = db.prepare("SELECT suspended_at FROM users WHERE id = ?").get(userId) as { suspended_at: string | null } | undefined;
+  const row = db.prepare("SELECT suspended_at FROM users WHERE id = ?").get(userId) as
+    | { suspended_at: string | null }
+    | undefined;
   return row !== undefined && row.suspended_at !== null;
 }
 
@@ -80,20 +89,25 @@ export function isSuspended(userId: string, db: Db = getDb()): boolean {
 export function isAssignableUser(userId: unknown, db: Db = getDb()): boolean {
   return (
     typeof userId === "string" &&
-    db.prepare("SELECT 1 FROM users WHERE id = ? AND suspended_at IS NULL").get(userId) !== undefined
+    db.prepare("SELECT 1 FROM users WHERE id = ? AND suspended_at IS NULL").get(userId) !==
+      undefined
   );
 }
 
 /** 取りまとめる人（role が coordinator）か。延長の申請を承認・却下できるのは取りまとめる人だけ。見つからない ID は false。 */
 export function isCoordinator(userId: string, db: Db = getDb()): boolean {
-  const row = db.prepare("SELECT role FROM users WHERE id = ?").get(userId) as { role: string } | undefined;
+  const row = db.prepare("SELECT role FROM users WHERE id = ?").get(userId) as
+    | { role: string }
+    | undefined;
   return row?.role === "coordinator";
 }
 
 /** 停止・再開を断った理由。forbidden は 403、not_found は 404、self は 400 にする。 */
 export type SuspensionRefusal = "forbidden" | "not_found" | "self";
 
-export type SuspensionResult = { ok: true; user: UserSummary } | { ok: false; reason: SuspensionRefusal };
+export type SuspensionResult =
+  | { ok: true; user: UserSummary }
+  | { ok: false; reason: SuspensionRefusal };
 
 /** 停止・再開を断るときの文言。 */
 export const SUSPENSION_REFUSAL_MESSAGES: Record<SuspensionRefusal, string> = {
@@ -121,13 +135,21 @@ function canManage(actorId: string, db: Db): boolean {
  * 停止の記録と、相手のセッション（期限切れを含む）をすべて消すことは、1 つのトランザクションで行う。
  * すでに停止していれば何も変えずに成功を返す（停止した日時は最初のまま）。
  */
-export function suspendUser(actorId: string, targetId: string, db: Db = getDb(), now: Date = new Date()): SuspensionResult {
+export function suspendUser(
+  actorId: string,
+  targetId: string,
+  db: Db = getDb(),
+  now: Date = new Date(),
+): SuspensionResult {
   return transaction(db, () => {
     if (!canManage(actorId, db)) return { ok: false, reason: "forbidden" };
     if (!getUser(targetId, db)) return { ok: false, reason: "not_found" };
     if (targetId === actorId) return { ok: false, reason: "self" };
     if (isSuspended(targetId, db)) return { ok: true, user: summary(targetId, db) };
-    db.prepare("UPDATE users SET suspended_at = ? WHERE id = ? AND suspended_at IS NULL").run(now.toISOString(), targetId);
+    db.prepare("UPDATE users SET suspended_at = ? WHERE id = ? AND suspended_at IS NULL").run(
+      now.toISOString(),
+      targetId,
+    );
     db.prepare("DELETE FROM sessions WHERE user_id = ?").run(targetId);
     return { ok: true, user: summary(targetId, db) };
   });
@@ -151,24 +173,39 @@ export function resumeUser(actorId: string, targetId: string, db: Db = getDb()):
 // ---- 役割の付け替え（#524） ----
 
 /** 役割の変更を断った理由。forbidden は 403、invalid は 400（errors を details に）、not_found は 404、suspended と last_coordinator は 409 にする。 */
-export type RoleChangeRefusal = "forbidden" | "invalid" | "not_found" | "suspended" | "last_coordinator";
+export type RoleChangeRefusal =
+  | "forbidden"
+  | "invalid"
+  | "not_found"
+  | "suspended"
+  | "last_coordinator";
 
 export const ROLE_CHANGE_REFUSAL_MESSAGES: Record<RoleChangeRefusal, string> = {
   forbidden: "役割を替えられるのは、取りまとめる人だけです",
   invalid: "入力内容に誤りがあります",
   not_found: "利用者が見つかりません",
-  suspended: "ログインを停止しているメンバーは、取りまとめる人にできません。先にログインを再開してください",
-  last_coordinator: "取りまとめる人が 1 人もいなくなるため、メンバーに戻せません。先にほかのメンバーを取りまとめる人にしてください",
+  suspended:
+    "ログインを停止しているメンバーは、取りまとめる人にできません。先にログインを再開してください",
+  last_coordinator:
+    "取りまとめる人が 1 人もいなくなるため、メンバーに戻せません。先にほかのメンバーを取りまとめる人にしてください",
 };
 
 /** 役割の変更の本文（`{ role }`）を検証する。 */
 export function validateRoleInput(body: unknown): ValidationResult<{ role: UserRole }> {
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
-    return { ok: false, errors: ["リクエストの形式が正しくありません。{ \"role\": \"coordinator\" } か { \"role\": \"member\" } の JSON で送ってください"] };
+    return {
+      ok: false,
+      errors: [
+        'リクエストの形式が正しくありません。{ "role": "coordinator" } か { "role": "member" } の JSON で送ってください',
+      ],
+    };
   }
   const { role } = body as Record<string, unknown>;
   const errors: string[] = unknownFieldErrors(body as Record<string, unknown>, ["role"]);
-  if (!isUserRole(role)) errors.push("役割（role）は \"coordinator\"（取りまとめる人）か \"member\"（メンバー）にしてください");
+  if (!isUserRole(role))
+    errors.push(
+      '役割（role）は "coordinator"（取りまとめる人）か "member"（メンバー）にしてください',
+    );
   if (errors.length > 0) return { ok: false, errors };
   return { ok: true, value: { role: role as UserRole } };
 }
@@ -186,7 +223,12 @@ export type RoleChangeResult =
  * 数えるのも書き込むのも 1 つのトランザクションの中で行う（同時に自分を戻しても、最後の 1 人は残る）。
  * 役割は要求のたびに DB から読むので（isCoordinator）、替えた次の要求から、延長の承認などができる人が変わる。
  */
-export function changeUserRole(actorId: string, targetId: string, body: unknown, db: Db = getDb()): RoleChangeResult {
+export function changeUserRole(
+  actorId: string,
+  targetId: string,
+  body: unknown,
+  db: Db = getDb(),
+): RoleChangeResult {
   return transaction(db, (): RoleChangeResult => {
     if (!canManage(actorId, db)) return { ok: false, reason: "forbidden" };
     const input = validateRoleInput(body);
@@ -196,10 +238,13 @@ export function changeUserRole(actorId: string, targetId: string, body: unknown,
     const { role } = input.value;
     const result = { ok: true as const, user: { id: target.id, name: target.name, role } };
     if (getUserRole(targetId, db) === role) return result;
-    if (role === "coordinator" && isSuspended(targetId, db)) return { ok: false, reason: "suspended" };
+    if (role === "coordinator" && isSuspended(targetId, db))
+      return { ok: false, reason: "suspended" };
     if (role === "member") {
       const others = db
-        .prepare("SELECT COUNT(*) AS n FROM users WHERE role = 'coordinator' AND suspended_at IS NULL AND id <> ?")
+        .prepare(
+          "SELECT COUNT(*) AS n FROM users WHERE role = 'coordinator' AND suspended_at IS NULL AND id <> ?",
+        )
         .get(targetId) as { n: number };
       if (others.n === 0) return { ok: false, reason: "last_coordinator" };
     }
@@ -223,16 +268,25 @@ export type NewMemberInput = { userId: string; name: string };
 /** アカウントの作成の本文（`{ userId, name }`）を検証する。名前は前後の空白を除いた値にする。誤りは、何が悪いかとどう直すかの文言。 */
 export function validateNewMemberInput(body: unknown): ValidationResult<NewMemberInput> {
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
-    return { ok: false, errors: ["リクエストの形式が正しくありません。{ \"userId\": ..., \"name\": ... } の JSON で送ってください"] };
+    return {
+      ok: false,
+      errors: [
+        'リクエストの形式が正しくありません。{ "userId": ..., "name": ... } の JSON で送ってください',
+      ],
+    };
   }
   const { userId, name } = body as Record<string, unknown>;
   const errors: string[] = unknownFieldErrors(body as Record<string, unknown>, ["userId", "name"]);
   if (typeof userId !== "string" || userId === "") {
     errors.push("ID を入力してください");
   } else if (userId.length < USER_ID_MIN_LENGTH || userId.length > USER_ID_MAX_LENGTH) {
-    errors.push(`ID は ${USER_ID_MIN_LENGTH}〜${USER_ID_MAX_LENGTH} 文字にしてください（今は ${[...userId].length} 文字）`);
+    errors.push(
+      `ID は ${USER_ID_MIN_LENGTH}〜${USER_ID_MAX_LENGTH} 文字にしてください（今は ${[...userId].length} 文字）`,
+    );
   } else if (!USER_ID_PATTERN.test(userId)) {
-    errors.push("ID に使えない文字があります。英小文字・数字・「-」・「_」だけを使い、先頭は英小文字にしてください（大文字は小文字に直してください）");
+    errors.push(
+      "ID に使えない文字があります。英小文字・数字・「-」・「_」だけを使い、先頭は英小文字にしてください（大文字は小文字に直してください）",
+    );
   }
   const trimmed = typeof name === "string" ? name.trim() : undefined;
   if (trimmed === undefined || trimmed === "") {
@@ -240,7 +294,9 @@ export function validateNewMemberInput(body: unknown): ValidationResult<NewMembe
   } else if (CONTROL_CHARS.test(trimmed)) {
     errors.push("名前に改行や制御文字は使えません。1 行の文字だけにしてください");
   } else if ([...trimmed].length > USER_NAME_MAX_LENGTH) {
-    errors.push(`名前は ${USER_NAME_MAX_LENGTH} 文字以内にしてください（今は ${[...trimmed].length} 文字）`);
+    errors.push(
+      `名前は ${USER_NAME_MAX_LENGTH} 文字以内にしてください（今は ${[...trimmed].length} 文字）`,
+    );
   }
   if (errors.length > 0) return { ok: false, errors };
   return { ok: true, value: { userId: userId as string, name: trimmed as string } };
@@ -254,7 +310,8 @@ const TEMPORARY_PASSWORD_CHARS = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWX
 /** 仮のパスワードを作る（暗号用の乱数で、偏りなく文字を選ぶ）。 */
 export function generateTemporaryPassword(): string {
   let out = "";
-  for (let i = 0; i < TEMPORARY_PASSWORD_LENGTH; i++) out += TEMPORARY_PASSWORD_CHARS[randomInt(TEMPORARY_PASSWORD_CHARS.length)];
+  for (let i = 0; i < TEMPORARY_PASSWORD_LENGTH; i++)
+    out += TEMPORARY_PASSWORD_CHARS[randomInt(TEMPORARY_PASSWORD_CHARS.length)];
   return out;
 }
 
@@ -305,8 +362,10 @@ export function mustChangePassword(userId: string, db: Db = getDb()): boolean {
 }
 
 /** 仮のパスワードの間に、ほかの画面・API を断るときの文言。 */
-export const PASSWORD_CHANGE_REQUIRED_MESSAGE = "仮のパスワードでログインしています。パスワードを変更するまで、ほかの画面と操作は使えません";
-export const PASSWORD_CHANGE_REQUIRED_DETAIL = "パスワード変更の画面（/settings/password）か POST /api/password で、自分のパスワードに変えてください";
+export const PASSWORD_CHANGE_REQUIRED_MESSAGE =
+  "仮のパスワードでログインしています。パスワードを変更するまで、ほかの画面と操作は使えません";
+export const PASSWORD_CHANGE_REQUIRED_DETAIL =
+  "パスワード変更の画面（/settings/password）か POST /api/password で、自分のパスワードに変えてください";
 
 // ---- 仮のパスワードの出し直し（#566） ----
 
@@ -318,7 +377,8 @@ export const REISSUE_REFUSAL_MESSAGES: Record<ReissueRefusal, string> = {
   invalid: "入力内容に誤りがあります",
   not_found: "利用者が見つかりません",
   self: "自分自身には仮のパスワードを出し直せません。自分のパスワードは、パスワード変更の画面で変えてください",
-  suspended: "ログインを停止しているメンバーには、仮のパスワードを出し直せません。先にログインを再開してください",
+  suspended:
+    "ログインを停止しているメンバーには、仮のパスワードを出し直せません。先にログインを再開してください",
 };
 
 /** 出し直しの本文を検証する。本文は受け付けない（無い・`{}` だけを通し、項目があれば 400。#527 の決まり）。 */
@@ -327,7 +387,9 @@ export function validateReissueInput(body: unknown): ValidationResult<null> {
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
     return { ok: false, errors: ["本文は送らないでください（送るなら空の {} にしてください）"] };
   }
-  const errors = Object.keys(body).map((key) => `${key} は受け付けない項目です（この操作は本文の項目を受け付けません）`);
+  const errors = Object.keys(body).map(
+    (key) => `${key} は受け付けない項目です（この操作は本文の項目を受け付けません）`,
+  );
   if (errors.length > 0) return { ok: false, errors };
   return { ok: true, value: null };
 }
@@ -361,13 +423,14 @@ export function reissueTemporaryPassword(
     if (targetId === actorId) return { ok: false, reason: "self" };
     if (isSuspended(targetId, db)) return { ok: false, reason: "suspended" };
     const temporaryPassword = generateTemporaryPassword();
-    db.prepare("UPDATE users SET password_hash = ?, must_change_password = 1 WHERE id = ?").run(hashPassword(temporaryPassword), targetId);
-    db.prepare("DELETE FROM sessions WHERE user_id = ?").run(targetId);
-    db.prepare("INSERT INTO temporary_password_reissues (user_id, issued_by, issued_at) VALUES (?, ?, ?)").run(
+    db.prepare("UPDATE users SET password_hash = ?, must_change_password = 1 WHERE id = ?").run(
+      hashPassword(temporaryPassword),
       targetId,
-      actorId,
-      now.toISOString(),
     );
+    db.prepare("DELETE FROM sessions WHERE user_id = ?").run(targetId);
+    db.prepare(
+      "INSERT INTO temporary_password_reissues (user_id, issued_by, issued_at) VALUES (?, ?, ?)",
+    ).run(targetId, actorId, now.toISOString());
     return { ok: true, user: { id: target.id, name: target.name }, temporaryPassword };
   });
 }
@@ -379,7 +442,10 @@ export type TemporaryPasswordReissue = { issuedBy: User; issuedAt: string };
  * 仮のパスワードのままの利用者に、いちばん新しい出し直しの記録を返す（パスワード変更の画面の知らせ。#566）。
  * 仮のパスワードのままでない人・出し直されていない人（作ったばかりの人）は undefined。
  */
-export function latestPendingReissue(userId: string, db: Db = getDb()): TemporaryPasswordReissue | undefined {
+export function latestPendingReissue(
+  userId: string,
+  db: Db = getDb(),
+): TemporaryPasswordReissue | undefined {
   if (!mustChangePassword(userId, db)) return undefined;
   const row = db
     .prepare(
@@ -387,5 +453,7 @@ export function latestPendingReissue(userId: string, db: Db = getDb()): Temporar
        WHERE r.user_id = ? ORDER BY r.id DESC LIMIT 1`,
     )
     .get(userId) as { issued_by: string; name: string; issued_at: string } | undefined;
-  return row ? { issuedBy: { id: row.issued_by, name: row.name }, issuedAt: row.issued_at } : undefined;
+  return row
+    ? { issuedBy: { id: row.issued_by, name: row.name }, issuedAt: row.issued_at }
+    : undefined;
 }

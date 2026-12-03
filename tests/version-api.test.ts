@@ -1,6 +1,7 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { describe, it } from "node:test";
+
 import { SESSION_TTL_MS, createSession, getSessionUser } from "../src/lib/auth.ts";
 import { openDb } from "../src/lib/db/index.ts";
 
@@ -11,7 +12,9 @@ describe("GET /api/version が返す版", () => {
     const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
     assert.equal(typeof pkg.version, "string");
     assert.ok(pkg.version.length > 0);
-    assert.deepEqual(JSON.parse(JSON.stringify({ version: pkg.version })), { version: pkg.version });
+    assert.deepEqual(JSON.parse(JSON.stringify({ version: pkg.version })), {
+      version: pkg.version,
+    });
   });
 });
 

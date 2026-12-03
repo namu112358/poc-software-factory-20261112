@@ -1,11 +1,14 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { describe, it } from "node:test";
+
 import { SESSION_TTL_MS, createSession, deleteSession, getSessionUser } from "../src/lib/auth.ts";
 import { openDb } from "../src/lib/db/index.ts";
 
 const now = new Date("2026-11-12T00:00:00Z");
-const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { name?: unknown };
+const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as {
+  name?: unknown;
+};
 const route = readFileSync(new URL("../src/app/api/app-name/route.ts", import.meta.url), "utf8");
 
 describe("GET /api/app-name の応答", () => {

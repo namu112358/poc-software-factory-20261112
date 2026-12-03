@@ -1,7 +1,8 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { openDb } from "../src/lib/db/index.ts";
+import { describe, it } from "node:test";
+
 import { BULK_UPDATE_MAX, updateTasks, validateBulkUpdateInput } from "../src/lib/bulk-update.ts";
+import { openDb } from "../src/lib/db/index.ts";
 import { getTask, listTasks } from "../src/lib/tasks.ts";
 
 // 初期データ: id 1 と 7 が done、2・3 が in_progress、4・5・6 が todo。
@@ -17,8 +18,14 @@ function errorsOf(body: unknown) {
 
 describe("validateBulkUpdateInput", () => {
   it("accepts ids with status and assignee changes", () => {
-    const r = validateBulkUpdateInput({ ids: [1, 2, 3], changes: { status: "in_progress", assignee: "suzuki" } }, openDb());
-    assert.deepEqual(r, { ok: true, value: { ids: [1, 2, 3], changes: { status: "in_progress", assignee: "suzuki" } } });
+    const r = validateBulkUpdateInput(
+      { ids: [1, 2, 3], changes: { status: "in_progress", assignee: "suzuki" } },
+      openDb(),
+    );
+    assert.deepEqual(r, {
+      ok: true,
+      value: { ids: [1, 2, 3], changes: { status: "in_progress", assignee: "suzuki" } },
+    });
   });
 
   it("accepts status only or assignee only", () => {
@@ -34,7 +41,11 @@ describe("validateBulkUpdateInput", () => {
   });
 
   it("rejects fields other than status and assignee, even alongside allowed ones", () => {
-    for (const changes of [{ title: "x" }, { status: "todo", dueDate: "2026-12-01" }, { assignee: "sato", memo: "" }]) {
+    for (const changes of [
+      { title: "x" },
+      { status: "todo", dueDate: "2026-12-01" },
+      { assignee: "sato", memo: "" },
+    ]) {
       const errors = errorsOf({ ids: [1], changes });
       assert.ok(errors.length > 0);
     }
@@ -52,13 +63,19 @@ describe("validateBulkUpdateInput", () => {
 
   it("rejects an invalid status", () => {
     for (const status of ["closed", "", null, 1, "DONE"]) {
-      assert.ok(errorsOf({ ids: [1], changes: { status } }).length > 0, `status=${JSON.stringify(status)}`);
+      assert.ok(
+        errorsOf({ ids: [1], changes: { status } }).length > 0,
+        `status=${JSON.stringify(status)}`,
+      );
     }
   });
 
   it("rejects an assignee who does not exist, including null and non-strings", () => {
     for (const assignee of ["nobody", "", null, 1, "none"]) {
-      assert.ok(errorsOf({ ids: [1], changes: { assignee } }).length > 0, `assignee=${JSON.stringify(assignee)}`);
+      assert.ok(
+        errorsOf({ ids: [1], changes: { assignee } }).length > 0,
+        `assignee=${JSON.stringify(assignee)}`,
+      );
     }
   });
 
@@ -70,13 +87,19 @@ describe("validateBulkUpdateInput", () => {
 
   it("rejects missing, non-array and empty ids", () => {
     for (const ids of [undefined, 1, "1,2", { 0: 1 }, null, []]) {
-      assert.ok(errorsOf({ ids, changes: { status: "todo" } }).length > 0, `ids=${JSON.stringify(ids)}`);
+      assert.ok(
+        errorsOf({ ids, changes: { status: "todo" } }).length > 0,
+        `ids=${JSON.stringify(ids)}`,
+      );
     }
   });
 
   it("rejects elements that are not positive integers", () => {
     for (const bad of ["1", 1.5, 0, -1, null, Number.MAX_SAFE_INTEGER + 1]) {
-      assert.ok(errorsOf({ ids: [1, bad], changes: { status: "todo" } }).length > 0, `element=${String(bad)}`);
+      assert.ok(
+        errorsOf({ ids: [1, bad], changes: { status: "todo" } }).length > 0,
+        `element=${String(bad)}`,
+      );
     }
   });
 
@@ -88,7 +111,13 @@ describe("validateBulkUpdateInput", () => {
     const db = openDb();
     const max = Array.from({ length: BULK_UPDATE_MAX }, (_, i) => i + 1);
     assert.equal(validateBulkUpdateInput({ ids: max, changes: { status: "todo" } }, db).ok, true);
-    assert.equal(validateBulkUpdateInput({ ids: [...max, BULK_UPDATE_MAX + 1], changes: { status: "todo" } }, db).ok, false);
+    assert.equal(
+      validateBulkUpdateInput(
+        { ids: [...max, BULK_UPDATE_MAX + 1], changes: { status: "todo" } },
+        db,
+      ).ok,
+      false,
+    );
   });
 });
 
@@ -131,7 +160,9 @@ describe("updateTasks", () => {
 
   it("rolls back every change when an update fails midway", () => {
     const db = openDb();
-    db.exec("CREATE TRIGGER fail_on_5 BEFORE UPDATE ON tasks WHEN NEW.id = 5 BEGIN SELECT RAISE(ABORT, 'boom'); END");
+    db.exec(
+      "CREATE TRIGGER fail_on_5 BEFORE UPDATE ON tasks WHEN NEW.id = 5 BEGIN SELECT RAISE(ABORT, 'boom'); END",
+    );
     assert.throws(() => updateTasks([4, 5, 6], { status: "done" }, db));
     assert.equal(getTask(4, db)?.status, "todo");
     assert.equal(getTask(6, db)?.status, "todo");
@@ -147,7 +178,10 @@ describe("updateTasks", () => {
       assert.notEqual(after.updatedAt, OLD);
       // 完了にしたので、完了日時は更新時刻になる（ほかの項目は変わらない）。
       assert.equal(after.completedAt, after.updatedAt);
-      assert.deepEqual({ ...after, status: before[i].status, updatedAt: OLD, completedAt: before[i].completedAt }, before[i]);
+      assert.deepEqual(
+        { ...after, status: before[i].status, updatedAt: OLD, completedAt: before[i].completedAt },
+        before[i],
+      );
     }
     assert.equal(result.tasks[0].updatedAt, result.tasks[1].updatedAt);
   });

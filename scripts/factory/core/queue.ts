@@ -47,11 +47,15 @@ export function parseQueued(body: string): { wait: Wait | null; files: string[] 
   return { wait, files: splitFiles(f?.[1]) };
 }
 
-function latest<T>(comments: Comment[], parse: (body: string) => T | null): { value: T; createdAt: string } | null {
+function latest<T>(
+  comments: Comment[],
+  parse: (body: string) => T | null,
+): { value: T; createdAt: string } | null {
   let found: { value: T; createdAt: string } | null = null;
   for (const c of comments) {
     const v = parse(c.body);
-    if (v !== null && (found === null || c.createdAt >= found.createdAt)) found = { value: v, createdAt: c.createdAt };
+    if (v !== null && (found === null || c.createdAt >= found.createdAt))
+      found = { value: v, createdAt: c.createdAt };
   }
   return found;
 }
@@ -68,7 +72,8 @@ export function latestQueued(issue: IssueInfo) {
 export function waitingSince(issue: IssueInfo): string | null {
   let first: string | null = null;
   for (const c of issue.comments) {
-    if (parseQueued(c.body) !== null && (first === null || c.createdAt < first)) first = c.createdAt;
+    if (parseQueued(c.body) !== null && (first === null || c.createdAt < first))
+      first = c.createdAt;
   }
   return first;
 }
@@ -127,7 +132,10 @@ export function dependencies(issue: IssueInfo): number[] {
  * labels: 番号ごとのラベル。prIssue: PR の番号 → その PR の Issue（claude/issue-<番号>）の番号。
  * PR は、PR 自身か、その Issue のどちらかに印があれば止まっているとみなす（止まるときに印を付けるのは Issue のことが多いため）。
  */
-export function makeIsStalled(labels: Map<number, string[]>, prIssue: Map<number, number>): (n: number) => boolean {
+export function makeIsStalled(
+  labels: Map<number, string[]>,
+  prIssue: Map<number, number>,
+): (n: number) => boolean {
   const marked = (n: number) => (labels.get(n) ?? []).some((l) => STALLED_LABELS.includes(l));
   return (n: number) => {
     if (marked(n)) return true;
@@ -143,7 +151,9 @@ export function makeIsStalled(labels: Map<number, string[]>, prIssue: Map<number
  */
 /** 人が決めた依存（blocked by・本文の「#N の後」）のうち、まだ開いているもの。同じファイル待ち（wait=#N）は含めない */
 export function hardDeps(issue: IssueInfo, isOpen: (n: number) => boolean): number[] {
-  const out = new Set<number>([...(issue.blockedBy ?? []), ...bodyDeps(issue.body)].filter((n) => isOpen(n)));
+  const out = new Set<number>(
+    [...(issue.blockedBy ?? []), ...bodyDeps(issue.body)].filter((n) => isOpen(n)),
+  );
   out.delete(issue.number);
   return [...out].sort((a, b) => a - b);
 }
@@ -160,7 +170,14 @@ export function blockingDeps(
   const out = new Set<number>([...hard].filter((n) => isOpen(n)));
   const q = latestQueued(issue);
   // 待ち先がキューにいるだけ（動いていない）なら、依存にはしない。キューの中の順番は予約で決める（数珠つなぎにしないため。#275）
-  if (q && typeof q.value.wait === "number" && !hard.has(q.value.wait) && isOpen(q.value.wait) && !isStalled(q.value.wait) && isActive(q.value.wait)) {
+  if (
+    q &&
+    typeof q.value.wait === "number" &&
+    !hard.has(q.value.wait) &&
+    isOpen(q.value.wait) &&
+    !isStalled(q.value.wait) &&
+    isActive(q.value.wait)
+  ) {
     // 待ち先の今のファイルが分かり、自分の変えるファイルと重ならなければ、待つ理由が無くなったので待たない（#262）
     const now = currentFilesOf(q.value.wait);
     if (now === null || files.length === 0 || overlap(files, now).length > 0) out.add(q.value.wait);
@@ -173,7 +190,11 @@ export function blockingDeps(
  * 待ち先（Issue か PR）の今の変えるファイル。分からなければ null（そのときは待ち続ける）。
  * PR は変更ファイル。Issue は、PR があればその変更ファイル、無ければ作業中なら最新の factory:touch、queued なら記録の files=。
  */
-export function makeCurrentFilesOf(ctx: { openPrs: PrInfo[]; inProgress: IssueInfo[]; queued: IssueInfo[] }): (n: number) => string[] | null {
+export function makeCurrentFilesOf(ctx: {
+  openPrs: PrInfo[];
+  inProgress: IssueInfo[];
+  queued: IssueInfo[];
+}): (n: number) => string[] | null {
   return (n: number) => {
     const pr = ctx.openPrs.find((p) => p.number === n);
     if (pr) return pr.files;
@@ -184,7 +205,11 @@ export function makeCurrentFilesOf(ctx: { openPrs: PrInfo[]; inProgress: IssueIn
     // PR があれば、実際の変更ファイルを使う（factory:touch・files= は着手の前の見積もりで、分けたファイルの古い名前が残ることがある）
     if (ownPr) return ownPr.files;
     // 記録が無い・空なら、重ならないのではなく「分からない」として待ち続ける（着手してから記録するまでの数秒など）
-    const recorded = working ? (latestTouch(working)?.value ?? []) : waiting ? plannedFiles(waiting) : [];
+    const recorded = working
+      ? (latestTouch(working)?.value ?? [])
+      : waiting
+        ? plannedFiles(waiting)
+        : [];
     return recorded.length > 0 ? recorded : null;
   };
 }
@@ -193,7 +218,11 @@ export function makeCurrentFilesOf(ctx: { openPrs: PrInfo[]; inProgress: IssueIn
  * 番号（Issue か PR）が動いている作業か: 開いている PR、作業中の Issue、PR を持つ Issue。
  * キューにいるだけの Issue は動いていない。どちらとも分からない番号は、動いているとみなす（待つほうに倒す）。
  */
-export function makeIsActive(ctx: { openPrs: PrInfo[]; inProgress: IssueInfo[]; queued: IssueInfo[] }): (n: number) => boolean {
+export function makeIsActive(ctx: {
+  openPrs: PrInfo[];
+  inProgress: IssueInfo[];
+  queued: IssueInfo[];
+}): (n: number) => boolean {
   return (n: number) => {
     if (ctx.openPrs.some((p) => p.number === n || p.headRef === `claude/issue-${n}`)) return true;
     if (ctx.inProgress.some((i) => i.number === n)) return true;

@@ -3,18 +3,12 @@
     "playwright": {
       "type": "stdio",
       "command": "npx",
-      "args": [
-        "-y",
-        "@playwright/mcp@0.0.84"
-      ]
+      "args": ["-y", "@playwright/mcp@0.0.84"]
     },
     "next-devtools": {
       "type": "stdio",
       "command": "npx",
-      "args": [
-        "-y",
-        "next-devtools-mcp@0.4.0"
-      ]
+      "args": ["-y", "next-devtools-mcp@0.4.0"]
     }
   }
 }

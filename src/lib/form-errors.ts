@@ -22,7 +22,8 @@ export function toFormErrorItems(messages: string[], values: { dueDate: string }
   return messages.map((message) => {
     const hit = FIELD_BY_MESSAGE_PREFIX.find(([prefix]) => message.startsWith(prefix));
     const field = hit?.[1];
-    if (field === "dueDate" && values.dueDate === "") return { message: DUE_DATE_EMPTY_MESSAGE, field };
+    if (field === "dueDate" && values.dueDate === "")
+      return { message: DUE_DATE_EMPTY_MESSAGE, field };
     return field ? { message, field } : { message };
   });
 }
@@ -44,5 +45,8 @@ export function fieldErrorProps(
 
 /** 欄ごとの誤りの文（同じ欄に複数あれば読点でつなぐ）。 */
 export function fieldErrorText(items: FormErrorItem[], field: TaskFormField): string {
-  return items.filter((i) => i.field === field).map((i) => i.message).join("、");
+  return items
+    .filter((i) => i.field === field)
+    .map((i) => i.message)
+    .join("、");
 }

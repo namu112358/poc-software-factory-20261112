@@ -1,7 +1,7 @@
+import { unknownFieldErrors } from "./body-fields.ts";
 import { getDb, type Db } from "./db/index.ts";
 import { getTask, type Task } from "./tasks.ts";
 import type { ValidationResult } from "./tasks.ts";
-import { unknownFieldErrors } from "./body-fields.ts";
 import { isCoordinator } from "./users.ts";
 import { isValidDate } from "./valid-date.ts";
 
@@ -56,7 +56,10 @@ export const EXTENSION_NOT_AFTER_MESSAGE = "希望の期限は、今の期限よ
  * 申請の本文（newDueDate・reason）を検証する。希望の期限は、タスクの今の期限より後の日付だけ。理由は前後の空白を除いて 1〜500 文字。
  * `newDueDate`・`reason` のほかの項目があれば誤り（#527）。
  */
-export function validateExtensionInput(body: unknown, currentDueDate: string): ValidationResult<{ newDueDate: string; reason: string }> {
+export function validateExtensionInput(
+  body: unknown,
+  currentDueDate: string,
+): ValidationResult<{ newDueDate: string; reason: string }> {
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
     return { ok: false, errors: ["リクエストの形式が正しくありません"] };
   }
@@ -68,7 +71,11 @@ export function validateExtensionInput(body: unknown, currentDueDate: string): V
     errors.push(EXTENSION_NOT_AFTER_MESSAGE);
   }
   const reason = typeof b.reason === "string" ? b.reason.trim() : "";
-  if (typeof b.reason !== "string" || reason.length < 1 || reason.length > EXTENSION_REASON_MAX_LENGTH) {
+  if (
+    typeof b.reason !== "string" ||
+    reason.length < 1 ||
+    reason.length > EXTENSION_REASON_MAX_LENGTH
+  ) {
     errors.push(`理由は 1〜${EXTENSION_REASON_MAX_LENGTH} 文字で入力してください`);
   }
   if (errors.length > 0) return { ok: false, errors };
@@ -152,7 +159,9 @@ export function decideExtension(
     }
     if (decision === "approved") {
       const updated = db
-        .prepare("UPDATE tasks SET due_date = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL AND due_date < ?")
+        .prepare(
+          "UPDATE tasks SET due_date = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL AND due_date < ?",
+        )
         .run(current.newDueDate, now.toISOString(), taskId, current.newDueDate);
       dueDateChanged = Number(updated.changes) > 0;
     }
@@ -161,7 +170,12 @@ export function decideExtension(
     db.exec("ROLLBACK");
     throw e;
   }
-  return { result: "decided", extension: getExtension(extensionId, db)!, task: getTask(taskId, db)!, dueDateChanged };
+  return {
+    result: "decided",
+    extension: getExtension(extensionId, db)!,
+    task: getTask(taskId, db)!,
+    dueDateChanged,
+  };
 }
 
 /** 今の期限が希望の期限以降で、承認しても期限が変わらないか（YYYY-MM-DD の文字列で比べる）。 */
@@ -174,13 +188,27 @@ export function dueDateUnchangedNotice(currentDueDate: string, newDueDate: strin
   return `タスクの期限（${currentDueDate}）がすでに希望の期限（${newDueDate}）以降のため、期限は変えずに承認しました`;
 }
 
-export type ApproveResponse = { extension: Extension; task: Task; dueDateChanged: boolean; notice?: string };
+export type ApproveResponse = {
+  extension: Extension;
+  task: Task;
+  dueDateChanged: boolean;
+  notice?: string;
+};
 
 /** 承認の API の応答の本文。期限を変えなかったときは、その理由（notice）を付ける。 */
-export function approveResponse(decided: { extension: Extension; task: Task; dueDateChanged: boolean }): ApproveResponse {
+export function approveResponse(decided: {
+  extension: Extension;
+  task: Task;
+  dueDateChanged: boolean;
+}): ApproveResponse {
   const { extension, task, dueDateChanged } = decided;
   if (dueDateChanged) return { extension, task, dueDateChanged };
-  return { extension, task, dueDateChanged, notice: dueDateUnchangedNotice(task.dueDate, extension.newDueDate) };
+  return {
+    extension,
+    task,
+    dueDateChanged,
+    notice: dueDateUnchangedNotice(task.dueDate, extension.newDueDate),
+  };
 }
 
 export type WithdrawResult =
@@ -292,7 +320,11 @@ export type MyExtensionRow = {
 };
 
 /** 自分が出した延長申請を、直近 30 日分、申請の新しい順に返す（承認待ち・承認・却下のすべて）。 */
-export function listMyExtensions(userId: string, db: Db = getDb(), now: Date = new Date()): MyExtensionRow[] {
+export function listMyExtensions(
+  userId: string,
+  db: Db = getDb(),
+  now: Date = new Date(),
+): MyExtensionRow[] {
   const since = new Date(now.getTime() - MY_EXTENSIONS_DAYS * 24 * 60 * 60 * 1000).toISOString();
   const rows = db
     .prepare(

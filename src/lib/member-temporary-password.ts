@@ -5,7 +5,10 @@
 export const TEMPORARY_PASSWORD_PENDING_LABEL = "仮のパスワードのまま";
 
 /** メンバーの一覧で、その行に出し直しの操作を出すか。取りまとめる人だけに出し、自分の行と停止中の人の行には出さない。 */
-export function showReissueControl(viewer: { id: string; isCoordinator: boolean }, member: { id: string; suspended: boolean }): boolean {
+export function showReissueControl(
+  viewer: { id: string; isCoordinator: boolean },
+  member: { id: string; suspended: boolean },
+): boolean {
   return viewer.isCoordinator && viewer.id !== member.id && !member.suspended;
 }
 
@@ -19,21 +22,36 @@ export function reissuedNotice(name: string): string {
   return `${name} さんの仮のパスワードを出し直しました。この画面を離れると二度と表示されません。いま本人に伝えてください。`;
 }
 
-export type ReissueOutcome = { status: "done"; temporaryPassword: string } | { status: "error"; message: string };
+export type ReissueOutcome =
+  | { status: "done"; temporaryPassword: string }
+  | { status: "error"; message: string };
 
 type Deps = {
-  fetch: (url: string, init: { method: "POST" }) => Promise<{ ok: boolean; json(): Promise<unknown> }>;
+  fetch: (
+    url: string,
+    init: { method: "POST" },
+  ) => Promise<{ ok: boolean; json(): Promise<unknown> }>;
 };
 
 const FALLBACK = "仮のパスワードを出し直せませんでした。";
 
 /** 仮のパスワードを出し直す。成功したら新しい仮のパスワードを、失敗したら画面に出す日本語の理由を返す。 */
-export async function requestTemporaryPassword(memberId: string, deps: Deps): Promise<ReissueOutcome> {
+export async function requestTemporaryPassword(
+  memberId: string,
+  deps: Deps,
+): Promise<ReissueOutcome> {
   try {
-    const res = await deps.fetch(`/api/users/${encodeURIComponent(memberId)}/temporary-password`, { method: "POST" });
-    const data = (await res.json().catch(() => ({}))) as { temporaryPassword?: unknown; error?: unknown };
-    if (res.ok && typeof data?.temporaryPassword === "string") return { status: "done", temporaryPassword: data.temporaryPassword };
-    if (!res.ok && typeof data?.error === "string" && data.error !== "") return { status: "error", message: data.error };
+    const res = await deps.fetch(`/api/users/${encodeURIComponent(memberId)}/temporary-password`, {
+      method: "POST",
+    });
+    const data = (await res.json().catch(() => ({}))) as {
+      temporaryPassword?: unknown;
+      error?: unknown;
+    };
+    if (res.ok && typeof data?.temporaryPassword === "string")
+      return { status: "done", temporaryPassword: data.temporaryPassword };
+    if (!res.ok && typeof data?.error === "string" && data.error !== "")
+      return { status: "error", message: data.error };
     return { status: "error", message: FALLBACK };
   } catch {
     return { status: "error", message: FALLBACK };

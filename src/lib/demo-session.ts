@@ -19,7 +19,12 @@ function sign(payload: string, secret: string): string {
 
 /** 利用者の ID と有効期限（ミリ秒）と署名を入れたトークンを作る。 */
 export function signDemoToken(userId: string, expiresAtMs: number, secret: string): string {
-  const payload = [PREFIX, Buffer.from(userId).toString("base64url"), String(expiresAtMs), randomBytes(16).toString("hex")].join(".");
+  const payload = [
+    PREFIX,
+    Buffer.from(userId).toString("base64url"),
+    String(expiresAtMs),
+    randomBytes(16).toString("hex"),
+  ].join(".");
   return `${payload}.${sign(payload, secret)}`;
 }
 
@@ -43,6 +48,10 @@ export function verifyDemoToken(
 }
 
 /** 新しいセッションのトークン。鍵があれば署名つき、無ければランダム。 */
-export function newSessionToken(userId: string, expiresAtMs: number, secret: string | undefined = demoSessionSecret()): string {
+export function newSessionToken(
+  userId: string,
+  expiresAtMs: number,
+  secret: string | undefined = demoSessionSecret(),
+): string {
   return secret ? signDemoToken(userId, expiresAtMs, secret) : randomBytes(32).toString("hex");
 }

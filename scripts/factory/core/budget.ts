@@ -11,6 +11,14 @@
 export const READY_EVENTS_PER_HOUR_BUDGET = 45;
 
 /** 直近 60 分のきっかけの数から、あと何回 status:in-progress を付けてよいか */
-export function readyBudget(startsLastHour: number): { startsLastHour: number; budget: number; remaining: number } {
-  return { startsLastHour, budget: READY_EVENTS_PER_HOUR_BUDGET, remaining: Math.max(0, READY_EVENTS_PER_HOUR_BUDGET - startsLastHour) };
+export function readyBudget(startsLastHour: number): {
+  startsLastHour: number;
+  budget: number;
+  remaining: number;
+} {
+  return {
+    startsLastHour,
+    budget: READY_EVENTS_PER_HOUR_BUDGET,
+    remaining: Math.max(0, READY_EVENTS_PER_HOUR_BUDGET - startsLastHour),
+  };
 }

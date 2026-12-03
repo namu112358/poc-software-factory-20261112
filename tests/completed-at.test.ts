@@ -1,9 +1,10 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
+import { describe, it } from "node:test";
+
+import { updateTasks } from "../src/lib/bulk-update.ts";
 import { migrate, openDb } from "../src/lib/db/index.ts";
 import { MIGRATIONS } from "../src/lib/db/migrations.ts";
-import { updateTasks } from "../src/lib/bulk-update.ts";
 import {
   completeTasks,
   createTask,
@@ -53,7 +54,10 @@ describe("完了日時: 1 件の更新", () => {
     const db = openDb();
     updateTask(4, { status: "done" }, db);
     setCompletedAt(db, 4, "2026-11-01T00:00:00.000Z");
-    assert.equal(updateTask(4, { status: "done", title: "改題" }, db)!.completedAt, "2026-11-01T00:00:00.000Z");
+    assert.equal(
+      updateTask(4, { status: "done", title: "改題" }, db)!.completedAt,
+      "2026-11-01T00:00:00.000Z",
+    );
   });
 
   it("完了日時が空の完了済みタスクは、更新や done の再送では空のまま。戻してから完了にすると記録される", () => {
@@ -72,8 +76,15 @@ describe("完了日時: 1 件の更新", () => {
 
   it("本文に completedAt があれば検証で誤りになり、利用者が完了日時を書き換えられない（#527）", () => {
     const db = openDb();
-    const r = validateTaskInput({ memo: "x", completedAt: "2000-01-01T00:00:00.000Z" }, { partial: true }, db);
-    assert.deepEqual(r, { ok: false, errors: ["completedAt はサーバーが付ける項目のため、送れません"] });
+    const r = validateTaskInput(
+      { memo: "x", completedAt: "2000-01-01T00:00:00.000Z" },
+      { partial: true },
+      db,
+    );
+    assert.deepEqual(r, {
+      ok: false,
+      errors: ["completedAt はサーバーが付ける項目のため、送れません"],
+    });
     assert.equal(getTask(2, db)!.completedAt, null);
   });
 });
@@ -81,9 +92,15 @@ describe("完了日時: 1 件の更新", () => {
 describe("完了日時: 作成と複製", () => {
   it("done で作成すると作成時刻、それ以外は null", () => {
     const db = openDb();
-    const done = createTask({ title: "a", status: "done", assignee: "sato", dueDate: "2026-12-01" }, db);
+    const done = createTask(
+      { title: "a", status: "done", assignee: "sato", dueDate: "2026-12-01" },
+      db,
+    );
     assert.equal(done.completedAt, done.createdAt);
-    const todo = createTask({ title: "b", status: "todo", assignee: "sato", dueDate: "2026-12-01" }, db);
+    const todo = createTask(
+      { title: "b", status: "todo", assignee: "sato", dueDate: "2026-12-01" },
+      db,
+    );
     assert.equal(todo.completedAt, null);
   });
 
@@ -150,7 +167,9 @@ describe("完了日時: マイグレーションと取得", () => {
     const before = MIGRATIONS.filter((m) => m.version < 11);
     migrate(db, before);
     db.prepare("INSERT INTO users (id, name) VALUES ('sato', '佐藤')").run();
-    db.prepare("INSERT INTO tasks (title, status, assignee, due_date) VALUES ('済', 'done', 'sato', '2026-11-01')").run();
+    db.prepare(
+      "INSERT INTO tasks (title, status, assignee, due_date) VALUES ('済', 'done', 'sato', '2026-11-01')",
+    ).run();
     migrate(db);
     assert.equal(getTask(1, db)!.completedAt, null);
   });

@@ -2,7 +2,12 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
 
 import { Badge } from "../badge/badge";
-import { DescriptionDetails, DescriptionItem, DescriptionList, DescriptionTerm } from "./description-list";
+import {
+  DescriptionDetails,
+  DescriptionItem,
+  DescriptionList,
+  DescriptionTerm,
+} from "./description-list";
 
 /**
  * DescriptionList は、1 つのものの項目と値を並べる。
@@ -21,7 +26,10 @@ const rows = [
   { term: "状態", details: <Badge variant="ok">完了</Badge> },
   { term: "担当", details: "見本の担当者" },
   { term: "期限", details: "2026-12-24" },
-  { term: "メモ", details: "長い値は折り返す。見本の文章をここに入れて、値の列の中で折り返されることを見る。" },
+  {
+    term: "メモ",
+    details: "長い値は折り返す。見本の文章をここに入れて、値の列の中で折り返されることを見る。",
+  },
 ];
 
 function Sample({ label }: { label: string }) {

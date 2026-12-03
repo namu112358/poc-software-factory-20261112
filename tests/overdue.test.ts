@@ -1,13 +1,23 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
 import { openDb } from "../src/lib/db/index.ts";
-import { createTask, type TaskInput } from "../src/lib/tasks.ts";
 import { daysOverdue, listOverdueTasks } from "../src/lib/overdue.ts";
+import { createTask, type TaskInput } from "../src/lib/tasks.ts";
 
 const TODAY = "2026-11-12";
 
-function add(db: ReturnType<typeof openDb>, title: string, dueDate: string, status: TaskInput["status"], assignee = "sato") {
-  return createTask({ title, status, assignee, dueDate, priority: "medium", estimateMinutes: null, memo: "" }, db);
+function add(
+  db: ReturnType<typeof openDb>,
+  title: string,
+  dueDate: string,
+  status: TaskInput["status"],
+  assignee = "sato",
+) {
+  return createTask(
+    { title, status, assignee, dueDate, priority: "medium", estimateMinutes: null, memo: "" },
+    db,
+  );
 }
 
 function emptyDb() {
@@ -32,7 +42,10 @@ describe("listOverdueTasks", () => {
     add(db, "昨日・完了", "2026-11-11", "done");
     add(db, "今日まで", "2026-11-12", "todo");
     add(db, "明日", "2026-11-13", "todo");
-    assert.deepEqual(listOverdueTasks(db, TODAY).map((r) => r.title), ["昨日・未着手", "昨日・進行中"]);
+    assert.deepEqual(
+      listOverdueTasks(db, TODAY).map((r) => r.title),
+      ["昨日・未着手", "昨日・進行中"],
+    );
   });
 
   it("returns title, assignee name, due date and 'N 日超過' for each row", () => {
@@ -52,7 +65,10 @@ describe("listOverdueTasks", () => {
     add(db, "10 日", "2026-11-02", "todo");
     add(db, "3 日 A", "2026-11-09", "todo");
     add(db, "3 日 B", "2026-11-09", "todo");
-    assert.deepEqual(listOverdueTasks(db, TODAY).map((r) => r.title), ["10 日", "3 日 A", "3 日 B", "1 日"]);
+    assert.deepEqual(
+      listOverdueTasks(db, TODAY).map((r) => r.title),
+      ["10 日", "3 日 A", "3 日 B", "1 日"],
+    );
   });
 
   it("returns an empty list when nothing is overdue", () => {

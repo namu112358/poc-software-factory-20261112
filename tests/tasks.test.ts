@@ -1,6 +1,7 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
+import { describe, it } from "node:test";
+
 import { migrate, openDb } from "../src/lib/db/index.ts";
 import { MIGRATIONS } from "../src/lib/db/migrations.ts";
 import {
@@ -113,11 +114,21 @@ describe("担当者なしの絞り込み", () => {
       "CREATE TABLE tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, status TEXT NOT NULL, assignee TEXT, due_date TEXT NOT NULL, priority TEXT NOT NULL DEFAULT 'medium', estimate_minutes INTEGER, memo TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT '', completed_at TEXT, archived INTEGER NOT NULL DEFAULT 0, deleted_at TEXT, deleted_by TEXT)",
     );
     db.exec("INSERT INTO tasks SELECT * FROM tasks_bak");
-    db.exec("INSERT INTO tasks (title, status, assignee, due_date) VALUES ('未割当', 'todo', NULL, '2026-12-01')");
-    db.exec("INSERT INTO tasks (title, status, assignee, due_date) VALUES ('未割当完了', 'done', NULL, '2026-12-01')");
+    db.exec(
+      "INSERT INTO tasks (title, status, assignee, due_date) VALUES ('未割当', 'todo', NULL, '2026-12-01')",
+    );
+    db.exec(
+      "INSERT INTO tasks (title, status, assignee, due_date) VALUES ('未割当完了', 'done', NULL, '2026-12-01')",
+    );
     const none = listTasks({ assignee: "none" }, db);
-    assert.deepEqual(none.map((t) => t.title), ["未割当", "未割当完了"]);
-    assert.deepEqual(listTasks({ assignee: "none", status: "todo" }, db).map((t) => t.title), ["未割当"]);
+    assert.deepEqual(
+      none.map((t) => t.title),
+      ["未割当", "未割当完了"],
+    );
+    assert.deepEqual(
+      listTasks({ assignee: "none", status: "todo" }, db).map((t) => t.title),
+      ["未割当"],
+    );
   });
 });
 
@@ -135,20 +146,23 @@ describe("getTask", () => {
   it("returns a task by id, or undefined", () => {
     const db = openDb();
     const task = getTask(1, db);
-    assert.deepEqual({ ...task, createdAt: "", updatedAt: "" }, {
-      id: 1,
-      createdAt: "",
-      updatedAt: "",
-      completedAt: null,
-      title: "要件定義書のレビュー",
-      status: "done",
-      assignee: "sato",
-      estimateMinutes: null,
-      memo: "",
-      archived: false,
-      dueDate: "2026-11-02",
-      priority: "medium",
-    });
+    assert.deepEqual(
+      { ...task, createdAt: "", updatedAt: "" },
+      {
+        id: 1,
+        createdAt: "",
+        updatedAt: "",
+        completedAt: null,
+        title: "要件定義書のレビュー",
+        status: "done",
+        assignee: "sato",
+        estimateMinutes: null,
+        memo: "",
+        archived: false,
+        dueDate: "2026-11-02",
+        priority: "medium",
+      },
+    );
     assert.equal(getTask(999, db), undefined);
   });
 });
@@ -156,12 +170,18 @@ describe("getTask", () => {
 describe("parseTaskId", () => {
   it("accepts positive integers only", () => {
     assert.equal(parseTaskId("3"), 3);
-    for (const bad of ["0", "-1", "1.5", "abc", "", "01", undefined]) assert.equal(parseTaskId(bad), undefined, String(bad));
+    for (const bad of ["0", "-1", "1.5", "abc", "", "01", undefined])
+      assert.equal(parseTaskId(bad), undefined, String(bad));
   });
 });
 
 describe("validateTaskInput", () => {
-  const valid = { title: " 新しいタスク ", status: "todo", assignee: "tanaka", dueDate: "2026-12-01" };
+  const valid = {
+    title: " 新しいタスク ",
+    status: "todo",
+    assignee: "tanaka",
+    dueDate: "2026-12-01",
+  };
 
   it("accepts a complete input and trims the title", () => {
     const r = validateTaskInput(valid, {}, openDb());
@@ -169,7 +189,11 @@ describe("validateTaskInput", () => {
   });
 
   it("reports every invalid field", () => {
-    const r = validateTaskInput({ title: "", status: "x", assignee: "nobody", dueDate: "12/01" }, {}, openDb());
+    const r = validateTaskInput(
+      { title: "", status: "x", assignee: "nobody", dueDate: "12/01" },
+      {},
+      openDb(),
+    );
     assert.equal(r.ok, false);
     assert.equal(!r.ok && r.errors.length, 4);
   });
@@ -193,7 +217,8 @@ describe("validateTaskInput", () => {
   });
 
   it("rejects non-object bodies", () => {
-    for (const body of [undefined, null, "x", []]) assert.equal(validateTaskInput(body, {}, openDb()).ok, false);
+    for (const body of [undefined, null, "x", []])
+      assert.equal(validateTaskInput(body, {}, openDb()).ok, false);
   });
 
   it("validates only the given fields when partial", () => {
@@ -208,11 +233,19 @@ describe("validateTaskInput", () => {
 describe("createTask / updateTask", () => {
   it("creates a task and updates only the given fields", () => {
     const db = openDb();
-    const created = createTask({ title: "新規", status: "todo", assignee: "sato", dueDate: "2026-12-01" }, db);
+    const created = createTask(
+      { title: "新規", status: "todo", assignee: "sato", dueDate: "2026-12-01" },
+      db,
+    );
     assert.equal(created.id, 8);
     assert.equal(listTasks({}, db).length, 8);
     const updated = updateTask(created.id, { status: "done" }, db);
-    assert.deepEqual(updated, { ...created, status: "done", updatedAt: updated!.updatedAt, completedAt: updated!.updatedAt });
+    assert.deepEqual(updated, {
+      ...created,
+      status: "done",
+      updatedAt: updated!.updatedAt,
+      completedAt: updated!.updatedAt,
+    });
     assert.equal(updateTask(999, { status: "done" }, db), undefined);
   });
 });
@@ -221,9 +254,15 @@ describe("priority", () => {
   it("defaults to medium for existing and new tasks, and can be set and updated", () => {
     const db = openDb();
     assert.ok(listTasks({}, db).every((t) => t.priority === "medium"));
-    const defaulted = createTask({ title: "既定", status: "todo", assignee: "sato", dueDate: "2026-12-01" }, db);
+    const defaulted = createTask(
+      { title: "既定", status: "todo", assignee: "sato", dueDate: "2026-12-01" },
+      db,
+    );
     assert.equal(defaulted.priority, "medium");
-    const high = createTask({ title: "高", status: "todo", assignee: "sato", dueDate: "2026-12-01", priority: "high" }, db);
+    const high = createTask(
+      { title: "高", status: "todo", assignee: "sato", dueDate: "2026-12-01", priority: "high" },
+      db,
+    );
     assert.equal(getTask(high.id, db)!.priority, "high");
     assert.equal(updateTask(high.id, { priority: "low" }, db)!.priority, "low");
     assert.equal(updateTask(high.id, { status: "done" }, db)!.priority, "low");
@@ -275,8 +314,12 @@ describe("isOverdue", () => {
 });
 
 describe("sort by priority", () => {
-  const mk = (db: ReturnType<typeof openDb>, title: string, priority: "high" | "medium" | "low", assignee = "sato") =>
-    createTask({ title, status: "todo", assignee, dueDate: "2026-12-01", priority }, db);
+  const mk = (
+    db: ReturnType<typeof openDb>,
+    title: string,
+    priority: "high" | "medium" | "low",
+    assignee = "sato",
+  ) => createTask({ title, status: "todo", assignee, dueDate: "2026-12-01", priority }, db);
 
   it("orders high → medium → low, and by creation order within the same priority", () => {
     const db = openDb();
@@ -287,7 +330,10 @@ describe("sort by priority", () => {
     const ids = listTasks({ sort: "priority" }, db).map((t) => t.id);
     const ps = listTasks({ sort: "priority" }, db).map((t) => t.priority);
     const rank = { high: 0, medium: 1, low: 2 };
-    assert.deepEqual(ps, [...ps].sort((a, b) => rank[a] - rank[b]));
+    assert.deepEqual(
+      ps,
+      [...ps].sort((a, b) => rank[a] - rank[b]),
+    );
     assert.ok(ids.indexOf(h1.id) < ids.indexOf(h2.id));
     assert.ok(ids.indexOf(h2.id) < ids.indexOf(m1.id));
     assert.ok(ids.indexOf(m1.id) < ids.indexOf(l1.id));
@@ -298,14 +344,38 @@ describe("sort by priority", () => {
     mk(db, "低", "low");
     mk(db, "高", "high");
     const ids = listTasks({}, db).map((t) => t.id);
-    assert.deepEqual(ids, [...ids].sort((a, b) => a - b));
-    assert.deepEqual(listTasks({ sort: "created" }, db).map((t) => t.id), ids);
+    assert.deepEqual(
+      ids,
+      [...ids].sort((a, b) => a - b),
+    );
+    assert.deepEqual(
+      listTasks({ sort: "created" }, db).map((t) => t.id),
+      ids,
+    );
   });
 
   it("works together with the status filter", () => {
     const db = openDb();
-    const done = createTask({ title: "完了の低", status: "done", assignee: "sato", dueDate: "2026-12-01", priority: "low" }, db);
-    createTask({ title: "完了の高", status: "done", assignee: "sato", dueDate: "2026-12-01", priority: "high" }, db);
+    const done = createTask(
+      {
+        title: "完了の低",
+        status: "done",
+        assignee: "sato",
+        dueDate: "2026-12-01",
+        priority: "low",
+      },
+      db,
+    );
+    createTask(
+      {
+        title: "完了の高",
+        status: "done",
+        assignee: "sato",
+        dueDate: "2026-12-01",
+        priority: "high",
+      },
+      db,
+    );
     const r = listTasks({ status: "done", sort: "priority" }, db);
     assert.ok(r.every((t) => t.status === "done"));
     assert.equal(r[0].priority, "high");
@@ -314,7 +384,8 @@ describe("sort by priority", () => {
 
   it("treats invalid sort values as creation order", () => {
     assert.equal(parseSort("priority"), "priority");
-    for (const v of [undefined, "", "bogus", "PRIORITY", ["priority"], 1]) assert.equal(parseSort(v), "created");
+    for (const v of [undefined, "", "bogus", "PRIORITY", ["priority"], 1])
+      assert.equal(parseSort(v), "created");
   });
 });
 
@@ -339,11 +410,13 @@ describe("estimateMinutes", () => {
 
   it("validates range and integer-ness", () => {
     const db = openDb();
-    const check = (v: unknown) => validateTaskInput({ estimateMinutes: v }, { partial: true }, db).ok;
+    const check = (v: unknown) =>
+      validateTaskInput({ estimateMinutes: v }, { partial: true }, db).ok;
     assert.equal(check(1), true);
     assert.equal(check(10000), true);
     assert.equal(check(null), true);
-    for (const bad of [0, 10001, -5, 1.5, "90", NaN, true]) assert.equal(check(bad), false, String(bad));
+    for (const bad of [0, 10001, -5, 1.5, "90", NaN, true])
+      assert.equal(check(bad), false, String(bad));
     const r = validateTaskInput({ estimateMinutes: 0 }, { partial: true }, db);
     assert.ok(!r.ok && r.errors.length > 0);
   });
@@ -376,7 +449,11 @@ describe("作成日時・更新日時", () => {
   it("更新すると更新日時だけが変わる", () => {
     const db = openDb();
     const task = createTask(base, db);
-    db.prepare("UPDATE tasks SET created_at = ?, updated_at = ? WHERE id = ?").run("2026-01-01T00:00:00.000Z", "2026-01-01T00:00:00.000Z", task.id);
+    db.prepare("UPDATE tasks SET created_at = ?, updated_at = ? WHERE id = ?").run(
+      "2026-01-01T00:00:00.000Z",
+      "2026-01-01T00:00:00.000Z",
+      task.id,
+    );
     const updated = updateTask(task.id, { status: "done" }, db)!;
     assert.equal(updated.createdAt, "2026-01-01T00:00:00.000Z");
     assert.notEqual(updated.updatedAt, "2026-01-01T00:00:00.000Z");
@@ -385,9 +462,14 @@ describe("作成日時・更新日時", () => {
 
   it("既存のタスクには、マイグレーションを入れた時点の日時が入る", () => {
     const old = new DatabaseSync(":memory:");
-    migrate(old, MIGRATIONS.filter((m) => m.version < 10));
+    migrate(
+      old,
+      MIGRATIONS.filter((m) => m.version < 10),
+    );
     old.exec("INSERT INTO users (id, name) VALUES ('u', 'U')");
-    old.exec("INSERT INTO tasks (title, status, assignee, due_date) VALUES ('既存', 'todo', 'u', '2026-01-01')");
+    old.exec(
+      "INSERT INTO tasks (title, status, assignee, due_date) VALUES ('既存', 'todo', 'u', '2026-01-01')",
+    );
     const t0 = Date.now();
     migrate(old);
     const task = getTask(1, old)!;
@@ -413,10 +495,14 @@ describe("duplicateTask", () => {
     const { duplicateTask, getTask } = await import("../src/lib/tasks.ts");
     const { addTag, listTags } = await import("../src/lib/tags.ts");
     const db = openDb();
-    db.prepare("UPDATE tasks SET status = 'done', priority = 'high', estimate_minutes = 90 WHERE id = 1").run();
+    db.prepare(
+      "UPDATE tasks SET status = 'done', priority = 'high', estimate_minutes = 90 WHERE id = 1",
+    ).run();
     addTag(1, "急ぎ", db);
     addTag(1, "週次", db);
-    db.prepare("INSERT INTO comments (task_id, author, body, created_at) VALUES (1, 'sato', 'メモ', '2026-01-01 00:00:00')").run();
+    db.prepare(
+      "INSERT INTO comments (task_id, author, body, created_at) VALUES (1, 'sato', 'メモ', '2026-01-01 00:00:00')",
+    ).run();
     const source = getTask(1, db)!;
     const copy = duplicateTask(1, db)!;
     assert.notEqual(copy.id, 1);
@@ -427,7 +513,9 @@ describe("duplicateTask", () => {
     assert.equal(copy.priority, "high");
     assert.equal(copy.estimateMinutes, 90);
     assert.deepEqual(listTags(copy.id, db), ["急ぎ", "週次"]);
-    const n = db.prepare("SELECT COUNT(*) AS n FROM comments WHERE task_id = ?").get(copy.id) as { n: number };
+    const n = db.prepare("SELECT COUNT(*) AS n FROM comments WHERE task_id = ?").get(copy.id) as {
+      n: number;
+    };
     assert.equal(n.n, 0);
     assert.equal(getTask(1, db)!.status, "done");
   });
@@ -491,7 +579,8 @@ describe("memo", () => {
     const check = (v: unknown) => validateTaskInput({ memo: v }, { partial: true }, db).ok;
     assert.equal(check(""), true);
     assert.equal(check("あ".repeat(2000)), true);
-    for (const bad of ["あ".repeat(2001), 1, null, true, ["a"]]) assert.equal(check(bad), false, String(bad));
+    for (const bad of ["あ".repeat(2001), 1, null, true, ["a"]])
+      assert.equal(check(bad), false, String(bad));
     const r = validateTaskInput({ memo: "a".repeat(2001) }, { partial: true }, db);
     assert.ok(!r.ok && r.errors.length > 0);
   });
@@ -528,7 +617,14 @@ describe("memoTooltip", () => {
 
 describe("TASK_LIST_HELP", () => {
   it("使い方の説明が指定の文言である", () => {
-    for (const word of ["キーワード", "ステータス", "担当者", "タグ", "期限で絞り込み", "期限の近い順"]) {
+    for (const word of [
+      "キーワード",
+      "ステータス",
+      "担当者",
+      "タグ",
+      "期限で絞り込み",
+      "期限の近い順",
+    ]) {
       assert.ok(TASK_LIST_HELP.includes(word), word);
     }
   });
@@ -536,7 +632,14 @@ describe("TASK_LIST_HELP", () => {
 
 describe("見積もり時間の合計", () => {
   it("未設定のタスクは数えない", () => {
-    assert.equal(sumEstimateMinutes([{ estimateMinutes: 90 }, { estimateMinutes: null }, { estimateMinutes: 300 }]), 390);
+    assert.equal(
+      sumEstimateMinutes([
+        { estimateMinutes: 90 },
+        { estimateMinutes: null },
+        { estimateMinutes: 300 },
+      ]),
+      390,
+    );
     assert.equal(sumEstimateMinutes([]), 0);
   });
 
@@ -552,7 +655,10 @@ describe("見積もり時間の合計", () => {
     const all = sumEstimateMinutes(listTasks({}, db));
     const todo = sumEstimateMinutes(listTasks({ status: "todo" }, db));
     assert.ok(todo <= all);
-    assert.equal(todo, listTasks({ status: "todo" }, db).reduce((s, t) => s + (t.estimateMinutes ?? 0), 0));
+    assert.equal(
+      todo,
+      listTasks({ status: "todo" }, db).reduce((s, t) => s + (t.estimateMinutes ?? 0), 0),
+    );
   });
 });
 

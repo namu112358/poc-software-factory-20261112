@@ -7,12 +7,24 @@ import type { Comment } from "./queue.ts";
 import { isOwnHead } from "./repo.ts";
 
 /** 高リスクの変更ファイル（レビューで risk:high の目印にする） */
-export const RISK_FILES: readonly string[] = ["src/lib/db/migrations.ts", "src/lib/auth.ts", "src/lib/session.ts", "src/lib/api.ts"];
+export const RISK_FILES: readonly string[] = [
+  "src/lib/db/migrations.ts",
+  "src/lib/auth.ts",
+  "src/lib/session.ts",
+  "src/lib/api.ts",
+];
 const FIX_ROUND_LIMIT = 3;
 
 export type GateReview = { verdict: string; commit: string }; // 書き込み権限のある人の factory:review（古い順）
 /** headRepo: PR の head のリポジトリ（head.repo.full_name。フォークの PR は別の名前。消えていれば null） */
-type GatePr = { open: boolean; draft: boolean; headRef: string; headSha: string; labels: string[]; headRepo: string | null };
+type GatePr = {
+  open: boolean;
+  draft: boolean;
+  headRef: string;
+  headSha: string;
+  labels: string[];
+  headRepo: string | null;
+};
 
 export type GateInput =
   | {
@@ -26,7 +38,13 @@ export type GateInput =
       lastStartAt: string | null; // 起動のラベルの最後の labeled の時刻。イベントが読めなければ null
       labeler: string | null; // 起動のラベルを付けた人（その labeled の actor の login）。読めなければ null
       comments: Comment[]; // 書き込み権限のある人のコメント
-      closingPrs: { number: number; headRef: string; headRepo: string | null; draft: boolean; reviewed: boolean }[]; // Closes #N で参照する開いている PR
+      closingPrs: {
+        number: number;
+        headRef: string;
+        headRepo: string | null;
+        draft: boolean;
+        reviewed: boolean;
+      }[]; // Closes #N で参照する開いている PR
       branchExists: boolean; // claude/issue-<N> がある
     }
   | {
@@ -65,7 +83,11 @@ export type GateResult = {
 };
 
 /** mergeable が null（計算中）なら wait してから読み直す。tries 回読んでも null なら衝突（false）として扱う */
-export async function settleMergeable(read: () => Promise<boolean | null>, wait: () => Promise<void>, tries = 3): Promise<boolean> {
+export async function settleMergeable(
+  read: () => Promise<boolean | null>,
+  wait: () => Promise<void>,
+  tries = 3,
+): Promise<boolean> {
   for (let i = 0; i < tries; i++) {
     const v = await read();
     if (v !== null) return v;
@@ -80,9 +102,18 @@ export async function settleMergeable(read: () => Promise<boolean | null>, wait:
  */
 export function gateDecision(input: GateInput): GateResult {
   const base = { role: input.role, number: input.number };
-  const stopBase = (reason: string): GateResult => ({ ...base, decision: "stop", reason, pr: null, branch: null, ops: null, ...(input.role === "fix" ? { fix: null } : {}) });
+  const stopBase = (reason: string): GateResult => ({
+    ...base,
+    decision: "stop",
+    reason,
+    pr: null,
+    branch: null,
+    ops: null,
+    ...(input.role === "fix" ? { fix: null } : {}),
+  });
   const stop = stopBase;
-  const note = (text: string, action: string) => stalledComment(input.role, action, text, input.sessionUrl);
+  const note = (text: string, action: string) =>
+    stalledComment(input.role, action, text, input.sessionUrl);
 
   if (input.role === "implement") {
     const withLabeler = (r: GateResult): GateResult => ({ ...r, labeler: input.labeler });
@@ -91,37 +122,71 @@ export function gateDecision(input: GateInput): GateResult {
     const hasStart = input.labels.some((l) => START_LABELS.includes(l));
     if (!input.issueOpen) return stop("Issue が閉じている。");
     if (!hasStart) return stop("起動のラベルが付いていない。");
-    const blocker = [LABEL.epic, LABEL.blockedQuestion, LABEL.needsHuman].find((l) => input.labels.includes(l));
+    const blocker = [LABEL.epic, LABEL.blockedQuestion, LABEL.needsHuman].find((l) =>
+      input.labels.includes(l),
+    );
     if (blocker) return stop(`${blocker} が付いている。`);
-    if (input.comments.some((c) => START_MARK_RE.test(c.body) && c.createdAt > (input.lastStartAt ?? "")))
+    if (
+      input.comments.some(
+        (c) => START_MARK_RE.test(c.body) && c.createdAt > (input.lastStartAt ?? ""),
+      )
+    )
       return stop("起動のラベルが付いた後に、着手のコメントがもうある。");
     // フォークの PR は数えない（外の人が「Closes #N」の PR を出して、実装の着手を止められないように）
     const closing = input.closingPrs.filter((p) => isOwnHead(p.headRepo, input.repo));
     if (closing.length > 0) {
       const own = closing.find((p) => p.headRef === branch && p.draft && !p.reviewed);
-      if (own) return withLabeler({ ...base, decision: "takeover", reason: `残った draft の PR #${own.number} がある（レビュー前）。引き継ぐ。`, pr: own.number, branch, ops: null });
+      if (own)
+        return withLabeler({
+          ...base,
+          decision: "takeover",
+          reason: `残った draft の PR #${own.number} がある（レビュー前）。引き継ぐ。`,
+          pr: own.number,
+          branch,
+          ops: null,
+        });
       return stop(`この Issue を Closes で参照する開いている PR（#${closing[0].number}）がある。`);
     }
-    if (input.branchExists) return withLabeler({ ...base, decision: "takeover", reason: `ブランチ ${branch} が残っている（PR は無い）。取り出して続ける。`, pr: null, branch, ops: null });
-    return withLabeler({ ...base, decision: "lock", reason: `着手の鍵（ブランチ ${branch}）を作ってよい。`, pr: null, branch, ops: null });
+    if (input.branchExists)
+      return withLabeler({
+        ...base,
+        decision: "takeover",
+        reason: `ブランチ ${branch} が残っている（PR は無い）。取り出して続ける。`,
+        pr: null,
+        branch,
+        ops: null,
+      });
+    return withLabeler({
+      ...base,
+      decision: "lock",
+      reason: `着手の鍵（ブランチ ${branch}）を作ってよい。`,
+      pr: null,
+      branch,
+      ops: null,
+    });
   }
 
   const pr = input.pr;
   if (input.role === "review") {
     if (!pr.open) return stop("PR が閉じている。");
     if (pr.draft) return stop("PR が draft。");
-    if (!isOwnHead(pr.headRepo, input.repo)) return stop("PR の head がこのリポジトリのブランチでない（フォークの PR）。");
+    if (!isOwnHead(pr.headRepo, input.repo))
+      return stop("PR の head がこのリポジトリのブランチでない（フォークの PR）。");
     if (!pr.headRef.startsWith("claude/")) return stop("head のブランチが claude/ で始まらない。");
     if (pr.labels.includes(LABEL.needsHuman)) return stop("status:needs-human が付いている。");
-    if (input.reviews.some((r) => sameCommit(r.commit, pr.headSha))) return stop("最新のコミットへのレビューがもうある。");
+    if (input.reviews.some((r) => sameCommit(r.commit, pr.headSha)))
+      return stop("最新のコミットへのレビューがもうある。");
     const after = input.afterOk;
-    if (after && after.length > 0 && after.every((c) => c.mergeOnly)) return stop("最新の ok のレビューの後は、取り込みだけのコミットだけ。");
+    if (after && after.length > 0 && after.every((c) => c.mergeOnly))
+      return stop("最新の ok のレビューの後は、取り込みだけのコミットだけ。");
     const light = after !== null && after.length > 0 && after.every((c) => c.merge === true);
     const riskFiles = input.files.filter((f) => RISK_FILES.includes(f));
     return {
       ...base,
       decision: "go",
-      reason: light ? "ok の後が、マージのコミット（衝突の解消あり）だけ。軽い再レビュー。" : "レビューする。",
+      reason: light
+        ? "ok の後が、マージのコミット（衝突の解消あり）だけ。軽い再レビュー。"
+        : "レビューする。",
       pr: input.number,
       branch: null,
       ops: null,
@@ -133,13 +198,16 @@ export function gateDecision(input: GateInput): GateResult {
   // fix
   if (!pr.open) return stop("PR が閉じている。");
   if (!pr.draft) return stop("PR が draft でない。");
-  if (!isOwnHead(pr.headRepo, input.repo)) return stop("PR の head がこのリポジトリのブランチでない（フォークの PR）。");
-  if (!pr.headRef.startsWith("claude/issue-")) return stop("head のブランチが claude/issue- で始まらない。");
+  if (!isOwnHead(pr.headRepo, input.repo))
+    return stop("PR の head がこのリポジトリのブランチでない（フォークの PR）。");
+  if (!pr.headRef.startsWith("claude/issue-"))
+    return stop("head のブランチが claude/issue- で始まらない。");
   if (pr.labels.includes(LABEL.needsHuman)) return stop("status:needs-human が付いている。");
   const latest = input.reviews.at(-1);
   const changes = !!latest && latest.verdict === "changes" && sameCommit(latest.commit, pr.headSha);
   const conflict = !input.mergeable;
-  if (!changes && !conflict) return stop("直すものが無い（最新のレビューの指摘は直してあり、衝突も無い）。");
+  if (!changes && !conflict)
+    return stop("直すものが無い（最新のレビューの指摘は直してあり、衝突も無い）。");
   const rounds = input.reviews.filter((r) => r.verdict === "changes").length;
   if (rounds >= FIX_ROUND_LIMIT)
     return {
@@ -148,13 +216,20 @@ export function gateDecision(input: GateInput): GateResult {
       reason: `verdict=changes のレビューが ${rounds} 件ある。`,
       pr: input.number,
       branch: null,
-      ops: { removeLabels: [], addLabels: [LABEL.needsHuman], comment: note("2 往復直しても指摘が残っているので、人に回す。", "round-limit") },
+      ops: {
+        removeLabels: [],
+        addLabels: [LABEL.needsHuman],
+        comment: note("2 往復直しても指摘が残っているので、人に回す。", "round-limit"),
+      },
       fix: null,
     };
   return {
     ...base,
     decision: "go",
-    reason: [changes ? "最新のレビューの指摘が未対応" : null, conflict ? "main と衝突している" : null].filter(Boolean).join("。") + "。",
+    reason:
+      [changes ? "最新のレビューの指摘が未対応" : null, conflict ? "main と衝突している" : null]
+        .filter(Boolean)
+        .join("。") + "。",
     pr: input.number,
     branch: null,
     ops: null,

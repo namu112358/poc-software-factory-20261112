@@ -1,5 +1,6 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
 import { STATUS_LABELS, TASK_STATUSES } from "../src/lib/tasks.ts";
 
 // GET /api/statuses（src/app/api/statuses/route.ts）は、ここで確かめる定数をそのまま並べて返す。

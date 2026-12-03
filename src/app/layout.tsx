@@ -1,8 +1,11 @@
+import { Alert } from "@ds/components/alert/alert";
+import { Button } from "@ds/components/button/button";
 import type { ReactNode } from "react";
-import { APP_TITLE } from "@/lib/page-title";
-import { HEADER_NAV_LINKS } from "@/lib/nav";
+
 import { formatFailedLoginNotice, formatLockNotice, formatPreviousLogin } from "@/lib/auth";
 import { formatLoginNotice } from "@/lib/login-notices";
+import { HEADER_NAV_LINKS } from "@/lib/nav";
+import { APP_TITLE } from "@/lib/page-title";
 import {
   getCurrentFailedLoginsBefore,
   getCurrentLockNotice,
@@ -11,10 +14,10 @@ import {
   getCurrentUser,
 } from "@/lib/session";
 import { TOUCH_CSS } from "@/lib/touch-css";
-import { LoginNoticeBanner } from "./login-notice";
 import { getUserRole, USER_ROLE_LABELS } from "@/lib/users";
-import { Alert } from "@ds/components/alert/alert";
-import { Button } from "@ds/components/button/button";
+
+import { LoginNoticeBanner } from "./login-notice";
+
 import "./design-system.css";
 
 export const metadata = { title: `PoC ${APP_TITLE}` };
@@ -25,7 +28,9 @@ const SKIP_LINK_CSS = `.skip-link{position:absolute;left:-9999px;top:0}.skip-lin
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const user = await getCurrentUser();
   const previousLogin = user ? await getCurrentPreviousLogin() : undefined;
-  const failedLoginNotice = user ? formatFailedLoginNotice(await getCurrentFailedLoginsBefore()) : undefined;
+  const failedLoginNotice = user
+    ? formatFailedLoginNotice(await getCurrentFailedLoginsBefore())
+    : undefined;
   const lockNotice = user ? formatLockNotice(await getCurrentLockNotice()) : undefined;
   const loginNotice = user ? await getCurrentLoginNotice() : undefined;
   const role = user ? getUserRole(user.id) : undefined;
@@ -43,7 +48,15 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           </>
         )}
         {user && (
-          <header style={{ display: "flex", flexWrap: "wrap", gap: "8px 12px", alignItems: "center", marginBottom: 16 }}>
+          <header
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: "8px 12px",
+              alignItems: "center",
+              marginBottom: 16,
+            }}
+          >
             <nav aria-label="メインメニュー" style={{ display: "contents" }}>
               {HEADER_NAV_LINKS.map((link) => (
                 <a key={link.href} href={link.href} style={{ whiteSpace: "nowrap" }}>
@@ -51,7 +64,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                 </a>
               ))}
             </nav>
-            <span data-testid="header-user">{user.name}（{user.id}）</span>
+            <span data-testid="header-user">
+              {user.name}（{user.id}）
+            </span>
             {role && <span data-testid="header-role">役割: {USER_ROLE_LABELS[role]}</span>}
             <span data-testid="previous-login">{formatPreviousLogin(previousLogin ?? null)}</span>
             <form method="post" action="/api/logout">
@@ -76,7 +91,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             {lockNotice}
           </Alert>
         )}
-        {user && loginNotice && <LoginNoticeBanner throughId={loginNotice.throughId} lines={formatLoginNotice(loginNotice)} />}
+        {user && loginNotice && (
+          <LoginNoticeBanner
+            throughId={loginNotice.throughId}
+            lines={formatLoginNotice(loginNotice)}
+          />
+        )}
         {children}
       </body>
     </html>

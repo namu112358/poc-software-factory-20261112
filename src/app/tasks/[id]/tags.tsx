@@ -1,13 +1,15 @@
 "use client";
+import { Alert } from "@ds/components/alert/alert";
+import { Button } from "@ds/components/button/button";
+import { Input } from "@ds/components/input/input";
 // タグの追加フォームと外すボタン。操作のあと、サーバー側の一覧を読み直す。
 // 追加でログインが切れていたら（401）、入力を残したまま、ログインし直す案内を出す（#491）。
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { Alert } from "@ds/components/alert/alert";
-import { Button } from "@ds/components/button/button";
-import { Input } from "@ds/components/input/input";
+
 import { readFormFailure } from "@/lib/session-expired";
 import { TAG_MAX_LENGTH, formatTagLimitHint } from "@/lib/tag-limits";
+
 import { SessionExpiredNotice } from "../../session-expired";
 
 export function TagForm({ taskId, suggestions = [] }: { taskId: number; suggestions?: string[] }) {
@@ -30,7 +32,11 @@ export function TagForm({ taskId, suggestions = [] }: { taskId: number; suggesti
         body: JSON.stringify({ name }),
       });
       if (!res.ok) {
-        const failure = readFormFailure(res.status, await res.json().catch(() => undefined), "タグを追加できませんでした。");
+        const failure = readFormFailure(
+          res.status,
+          await res.json().catch(() => undefined),
+          "タグを追加できませんでした。",
+        );
         if (failure.expired) setExpired(true);
         else setError(failure.messages.join(" "));
         return;
@@ -79,7 +85,9 @@ export function RemoveTagButton({ taskId, name }: { taskId: number; name: string
   async function onClick() {
     setError(undefined);
     try {
-      const res = await fetch(`/api/tasks/${taskId}/tags/${encodeURIComponent(name)}`, { method: "DELETE" });
+      const res = await fetch(`/api/tasks/${taskId}/tags/${encodeURIComponent(name)}`, {
+        method: "DELETE",
+      });
       if (!res.ok) {
         setError("タグを外せませんでした。");
         return;

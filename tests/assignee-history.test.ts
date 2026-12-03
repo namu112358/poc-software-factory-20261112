@@ -1,8 +1,20 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
+import {
+  formatAssigneeChange,
+  listAssigneeChanges,
+  type AssigneeChange,
+} from "../src/lib/assignee-history.ts";
 import { openDb, type Db } from "../src/lib/db/index.ts";
-import { formatAssigneeChange, listAssigneeChanges, type AssigneeChange } from "../src/lib/assignee-history.ts";
-import { deleteTask, getTask, restoreTask, updateTask, updateTaskIfUnchanged, validateTaskInput } from "../src/lib/tasks.ts";
+import {
+  deleteTask,
+  getTask,
+  restoreTask,
+  updateTask,
+  updateTaskIfUnchanged,
+  validateTaskInput,
+} from "../src/lib/tasks.ts";
 
 // 担当者の変更の履歴（#99）。初期データのタスク 1 の担当者は sato（佐藤）。
 
@@ -92,10 +104,13 @@ describe("履歴を増やさない更新", () => {
   it("タスクが無い（404）ときは増えない", () => {
     const db = openDb();
     assert.equal(updateTask(9999, { assignee: "tanaka" }, db, "sato"), undefined);
-    assert.deepEqual(updateTaskIfUnchanged(9999, { assignee: "tanaka" }, "2026-11-12T00:00:00.000Z", db, "sato"), {
-      ok: false,
-      reason: "not_found",
-    });
+    assert.deepEqual(
+      updateTaskIfUnchanged(9999, { assignee: "tanaka" }, "2026-11-12T00:00:00.000Z", db, "sato"),
+      {
+        ok: false,
+        reason: "not_found",
+      },
+    );
     assert.equal(count(db), 0);
   });
 
@@ -122,7 +137,9 @@ describe("タスクの更新と履歴の記録は全部か無しか", () => {
   it("確認つきの更新でも、履歴の書き込みが失敗したらタスクは変わらない", () => {
     const db = openDb();
     const before = getTask(1, db)!;
-    assert.throws(() => updateTaskIfUnchanged(1, { assignee: "tanaka" }, before.updatedAt, db, "ghost"));
+    assert.throws(() =>
+      updateTaskIfUnchanged(1, { assignee: "tanaka" }, before.updatedAt, db, "ghost"),
+    );
     assert.deepEqual(getTask(1, db), before);
     assert.equal(count(db), 0);
   });

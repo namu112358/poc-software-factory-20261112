@@ -3,6 +3,7 @@
 // 成功は 201 で { user: { id, name }, temporaryPassword }。仮のパスワードはこの応答にだけ含み、あとから取り出せない。
 // 出し直すと、その人の前のパスワードは使えなくなり、ログイン中の端末はすべてログインが切れる。
 import { NextResponse } from "next/server";
+
 import { jsonError, requireApiUser } from "@/lib/api";
 import { parseOptionalJson } from "@/lib/body-fields";
 import { REISSUE_REFUSAL_MESSAGES, reissueTemporaryPassword } from "@/lib/users";
@@ -14,7 +15,11 @@ const STATUS = { forbidden: 403, invalid: 400, not_found: 404, self: 400, suspen
 export async function POST(request: Request, { params }: Context) {
   const user = await requireApiUser();
   if (user instanceof NextResponse) return user;
-  const result = reissueTemporaryPassword(user.id, (await params).id, parseOptionalJson(await request.text().catch(() => "")));
+  const result = reissueTemporaryPassword(
+    user.id,
+    (await params).id,
+    parseOptionalJson(await request.text().catch(() => "")),
+  );
   if (!result.ok) {
     return jsonError(
       STATUS[result.reason],
@@ -27,4 +32,3 @@ export async function POST(request: Request, { params }: Context) {
     { status: 201, headers: { "Cache-Control": "no-store" } },
   );
 }
-

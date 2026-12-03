@@ -1,5 +1,6 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
 import { backToTaskListHref, taskRowAnchorId } from "../src/lib/task-list-anchor.ts";
 
 describe("一覧へ戻るリンク", () => {

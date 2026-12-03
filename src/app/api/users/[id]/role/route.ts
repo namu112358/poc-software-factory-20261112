@@ -3,12 +3,19 @@
 // 停止中の人を取りまとめる人にする・取りまとめる人が 1 人もいなくなる変更は 409（error に理由）。
 // 成功したら { user: { id, name, role } } を返す。今と同じ役割なら何も変えずに 200。
 import { NextResponse } from "next/server";
+
 import { jsonError, readJson, requireApiUser } from "@/lib/api";
 import { changeUserRole, ROLE_CHANGE_REFUSAL_MESSAGES } from "@/lib/users";
 
 type Context = { params: Promise<{ id: string }> };
 
-const STATUS = { forbidden: 403, invalid: 400, not_found: 404, suspended: 409, last_coordinator: 409 } as const;
+const STATUS = {
+  forbidden: 403,
+  invalid: 400,
+  not_found: 404,
+  suspended: 409,
+  last_coordinator: 409,
+} as const;
 
 export async function PUT(request: Request, { params }: Context) {
   const user = await requireApiUser();

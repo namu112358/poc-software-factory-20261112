@@ -1,11 +1,17 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
 import { countUnestimated, formatUnestimatedCount } from "../src/lib/tasks.ts";
 
 describe("countUnestimated", () => {
   it("見積もりが未設定（null）のタスクだけを数える（0 分は設定済み）", () => {
     assert.equal(
-      countUnestimated([{ estimateMinutes: null }, { estimateMinutes: 0 }, { estimateMinutes: 30 }, { estimateMinutes: null }]),
+      countUnestimated([
+        { estimateMinutes: null },
+        { estimateMinutes: 0 },
+        { estimateMinutes: 30 },
+        { estimateMinutes: null },
+      ]),
       2,
     );
   });

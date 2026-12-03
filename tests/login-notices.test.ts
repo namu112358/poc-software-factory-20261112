@@ -1,7 +1,8 @@
-// ほかの端末で新しくログインがあったとき、ログイン中の自分の端末に知らせる（#478）。
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
+// ほかの端末で新しくログインがあったとき、ログイン中の自分の端末に知らせる（#478）。
+import { describe, it } from "node:test";
+
 import {
   SESSION_TTL_MS,
   changePassword,
@@ -31,7 +32,8 @@ import { toMeResponse } from "../src/lib/me.ts";
 
 const T0 = new Date("2026-11-13T01:00:00.000Z");
 const at = (minutes: number) => new Date(T0.getTime() + minutes * 60_000);
-const PC_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
+const PC_UA =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
 const BOT_UA = "python-requests/2.31";
 
 function signIn(db: Db, userId: string, now: Date, ua: string | null = PC_UA): string {
@@ -59,7 +61,10 @@ describe("ほかの端末で新しくログインがあったときの知らせ"
     const n = notice(db, a, at(50));
     assert.equal(n.count, 1);
     assert.deepEqual(n.latest, { device: "不明な端末", loggedInAt: at(49).toISOString() });
-    assert.equal(formatLoginNotice(n)[0], "新しいログインがありました: 不明な端末、2026/11/13 10:49");
+    assert.equal(
+      formatLoginNotice(n)[0],
+      "新しいログインがありました: 不明な端末、2026/11/13 10:49",
+    );
   });
 
   it("端末 B の種類は User-Agent から出す（ブラウザ / OS）", () => {
@@ -190,7 +195,10 @@ describe("端末 B の側の表示は今のまま", () => {
     fail(db, "sato", 3, at(1));
     const b = signIn(db, "sato", at(2), BOT_UA);
     assert.equal(getPreviousLogin(b, db, at(3)), T0.toISOString());
-    assert.equal(formatFailedLoginNotice(getFailedLoginsBefore(b, db, at(3))), "前回のログインのあと、パスワードを誤ったログインが 3 回ありました");
+    assert.equal(
+      formatFailedLoginNotice(getFailedLoginsBefore(b, db, at(3))),
+      "前回のログインのあと、パスワードを誤ったログインが 3 回ありました",
+    );
   });
 });
 
@@ -256,7 +264,11 @@ describe("「確かめた」と、ログイン中の端末の画面を開いた�
     signIn(db, "sato", at(1), BOT_UA);
     signIn(db, "suzuki", at(2));
     signIn(db, "sato", at(3), BOT_UA);
-    const suzukiLatest = (db.prepare("SELECT MAX(id) AS id FROM login_events WHERE user_id = 'suzuki'").get() as { id: number }).id;
+    const suzukiLatest = (
+      db.prepare("SELECT MAX(id) AS id FROM login_events WHERE user_id = 'suzuki'").get() as {
+        id: number;
+      }
+    ).id;
     acknowledgeLoginNotices(a, suzukiLatest, db, at(4));
     const n = notice(db, a, at(4));
     assert.equal(n.count, 1);
@@ -280,7 +292,10 @@ describe("「確かめた」と、ログイン中の端末の画面を開いた�
     const id = notice(db, a, at(2)).throughId;
     assert.equal(acknowledgeLoginNotices("unknown", id, db, at(2)), false);
     assert.equal(acknowledgeLoginNotices(undefined, id, db, at(2)), false);
-    assert.equal(acknowledgeLoginNotices(a, id, db, new Date(T0.getTime() + SESSION_TTL_MS)), false);
+    assert.equal(
+      acknowledgeLoginNotices(a, id, db, new Date(T0.getTime() + SESSION_TTL_MS)),
+      false,
+    );
     assert.equal(notice(db, a, at(2)).count, 1);
   });
 
@@ -319,7 +334,13 @@ describe("ほかの入口から同じセッション・記録を変えたとき"
     const a = signIn(db, "sato", T0);
     signIn(db, "sato", at(1), BOT_UA);
     assert.deepEqual(
-      changePassword("sato", a, { currentPassword: SEED_PASSWORD, newPassword: "new-password-1" }, db, at(2)),
+      changePassword(
+        "sato",
+        a,
+        { currentPassword: SEED_PASSWORD, newPassword: "new-password-1" },
+        db,
+        at(2),
+      ),
       { ok: true },
     );
     assert.equal(notice(db, a, at(3)).count, 1);
@@ -346,25 +367,41 @@ describe("マイグレーション（ログインの記録）", () => {
   it("マイグレーションの前からあるセッションには、マイグレーションの後のログインだけを知らせる", () => {
     const db = new DatabaseSync(":memory:");
     db.exec("PRAGMA foreign_keys = ON");
-    migrate(db, MIGRATIONS.filter((m) => m.version < 26));
+    migrate(
+      db,
+      MIGRATIONS.filter((m) => m.version < 26),
+    );
     db.prepare("INSERT INTO users (id, name, password_hash) VALUES ('sato', '佐藤', 'x')").run();
     db.prepare(
       "INSERT INTO sessions (token, user_id, expires_at, created_at, device_id) VALUES ('old', 'sato', ?, ?, 'd0')",
     ).run(at(60 * 24).toISOString(), T0.toISOString());
     migrate(db);
     assert.equal(getLoginNotice("old", db, at(1)), null);
-    db.prepare("INSERT INTO login_events (user_id, logged_in_at, user_agent) VALUES ('sato', ?, ?)").run(
-      at(2).toISOString(),
-      BOT_UA,
-    );
+    db.prepare(
+      "INSERT INTO login_events (user_id, logged_in_at, user_agent) VALUES ('sato', ?, ?)",
+    ).run(at(2).toISOString(), BOT_UA);
     assert.equal(getLoginNotice("old", db, at(3))?.count, 1);
   });
 });
 
 describe("「確かめた」の入力（POST /api/login-notices）", () => {
   it("1 以上の整数の throughId だけを受け付ける", () => {
-    assert.deepEqual(validateAcknowledgeInput({ throughId: 3 }), { ok: true, value: { throughId: 3 } });
-    for (const body of [undefined, null, [], "3", {}, { throughId: "3" }, { throughId: 0 }, { throughId: -1 }, { throughId: 1.5 }, { throughId: Number.MAX_SAFE_INTEGER + 1 }]) {
+    assert.deepEqual(validateAcknowledgeInput({ throughId: 3 }), {
+      ok: true,
+      value: { throughId: 3 },
+    });
+    for (const body of [
+      undefined,
+      null,
+      [],
+      "3",
+      {},
+      { throughId: "3" },
+      { throughId: 0 },
+      { throughId: -1 },
+      { throughId: 1.5 },
+      { throughId: Number.MAX_SAFE_INTEGER + 1 },
+    ]) {
       assert.equal(validateAcknowledgeInput(body).ok, false, JSON.stringify(body));
     }
   });
@@ -378,13 +415,21 @@ describe("「確かめた」の入力（POST /api/login-notices）", () => {
       },
     });
     assert.deepEqual(result, { status: "acknowledged" });
-    assert.deepEqual(calls, [{ url: "/api/login-notices", body: JSON.stringify({ throughId: 7 }) }]);
+    assert.deepEqual(calls, [
+      { url: "/api/login-notices", body: JSON.stringify({ throughId: 7 }) },
+    ]);
   });
 
   it("失敗したら、応答のエラーの文言（無ければ決まった文言）を返す", async () => {
-    const err = await acknowledgeLoginNotice(7, { fetch: async () => ({ ok: false, json: async () => ({ error: "ログインしてください" }) }) });
+    const err = await acknowledgeLoginNotice(7, {
+      fetch: async () => ({ ok: false, json: async () => ({ error: "ログインしてください" }) }),
+    });
     assert.deepEqual(err, { status: "error", message: "ログインしてください" });
-    const down = await acknowledgeLoginNotice(7, { fetch: async () => { throw new Error("offline"); } });
+    const down = await acknowledgeLoginNotice(7, {
+      fetch: async () => {
+        throw new Error("offline");
+      },
+    });
     assert.deepEqual(down, { status: "error", message: "知らせを消せませんでした。" });
   });
 });
@@ -395,7 +440,10 @@ describe("GET /api/me の知らせ（API で使う人向け）", () => {
     const a = signIn(db, "sato", T0);
     fail(db, "sato", 3, at(48));
     signIn(db, "sato", at(49), BOT_UA);
-    const body = toMeResponse({ id: "sato", name: "佐藤", role: "member" }, getLoginNotice(a, db, at(50)) ?? null);
+    const body = toMeResponse(
+      { id: "sato", name: "佐藤", role: "member" },
+      getLoginNotice(a, db, at(50)) ?? null,
+    );
     assert.deepEqual(body.loginNotice, {
       throughId: body.loginNotice!.throughId,
       count: 1,
@@ -406,8 +454,16 @@ describe("GET /api/me の知らせ（API で使う人向け）", () => {
 
   it("知らせが無ければ loginNotice は null。知らせに別の項目が混ざっていても出さない", () => {
     assert.equal(toMeResponse({ id: "sato", name: "佐藤", role: "member" }).loginNotice, null);
-    const leaky = { throughId: 1, count: 1, latest: { device: "x", loggedInAt: T0.toISOString(), user_agent: "secret" }, failedLogins: 0, token: "secret" };
-    const text = JSON.stringify(toMeResponse({ id: "sato", name: "佐藤", role: "member" }, leaky as unknown as LoginNotice));
+    const leaky = {
+      throughId: 1,
+      count: 1,
+      latest: { device: "x", loggedInAt: T0.toISOString(), user_agent: "secret" },
+      failedLogins: 0,
+      token: "secret",
+    };
+    const text = JSON.stringify(
+      toMeResponse({ id: "sato", name: "佐藤", role: "member" }, leaky as unknown as LoginNotice),
+    );
     assert.ok(!text.includes("secret"));
   });
 });

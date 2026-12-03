@@ -38,10 +38,13 @@ export function getLockState(
   const pair = db
     .prepare("SELECT locked_until FROM login_attempts WHERE user_id = ? AND source = ?")
     .get(userId, sourceKey(source)) as { locked_until: string | null } | undefined;
-  const account = db.prepare("SELECT locked_until FROM account_login_locks WHERE user_id = ?").get(userId) as
-    | { locked_until: string }
-    | undefined;
-  const states = [lockStateUntil(pair?.locked_until, now), lockStateUntil(account?.locked_until, now)];
+  const account = db
+    .prepare("SELECT locked_until FROM account_login_locks WHERE user_id = ?")
+    .get(userId) as { locked_until: string } | undefined;
+  const states = [
+    lockStateUntil(pair?.locked_until, now),
+    lockStateUntil(account?.locked_until, now),
+  ];
   const minutes = states.map((s) => (s.locked ? s.retryAfterMinutes : 0));
   const max = Math.max(...minutes);
   return max > 0 ? { locked: true, retryAfterMinutes: max } : { locked: false };
@@ -66,9 +69,13 @@ export function recordFailure(
     const row = db
       .prepare("SELECT failures, locked_until FROM login_attempts WHERE user_id = ? AND source = ?")
       .get(userId, key) as { failures: number; locked_until: string | null } | undefined;
-    const expired = row?.locked_until !== null && row?.locked_until !== undefined && new Date(row.locked_until) <= now;
+    const expired =
+      row?.locked_until !== null &&
+      row?.locked_until !== undefined &&
+      new Date(row.locked_until) <= now;
     const failures = (row && !expired ? row.failures : 0) + 1;
-    const pairLockedUntil = failures >= MAX_FAILURES ? new Date(now.getTime() + LOCK_MS).toISOString() : null;
+    const pairLockedUntil =
+      failures >= MAX_FAILURES ? new Date(now.getTime() + LOCK_MS).toISOString() : null;
     db.prepare(
       `INSERT INTO login_attempts (user_id, source, failures, locked_until) VALUES (?, ?, ?, ?)
        ON CONFLICT(user_id, source) DO UPDATE SET failures = excluded.failures, locked_until = excluded.locked_until`,
@@ -76,10 +83,9 @@ export function recordFailure(
 
     const accountLocked = recordAccountFailure(userId, db, now);
     if (!pairLockedUntil && !accountLocked) return { locked: false };
-    db.prepare("UPDATE users SET locks_since_login = locks_since_login + 1, last_locked_at = ? WHERE id = ?").run(
-      now.toISOString(),
-      userId,
-    );
+    db.prepare(
+      "UPDATE users SET locks_since_login = locks_since_login + 1, last_locked_at = ? WHERE id = ?",
+    ).run(now.toISOString(), userId);
     return { locked: true, retryAfterMinutes: Math.ceil(LOCK_MS / 60_000) };
   });
 }
@@ -87,8 +93,14 @@ export function recordFailure(
 /** アカウント全体の失敗を 1 回記録し、直前 ACCOUNT_WINDOW_MS の数が上限に達したらロックする。ロックしたら true。 */
 function recordAccountFailure(userId: string, db: Db, now: Date): boolean {
   const windowStart = new Date(now.getTime() - ACCOUNT_WINDOW_MS).toISOString();
-  db.prepare("DELETE FROM login_failure_log WHERE user_id = ? AND failed_at <= ?").run(userId, windowStart);
-  db.prepare("INSERT INTO login_failure_log (user_id, failed_at) VALUES (?, ?)").run(userId, now.toISOString());
+  db.prepare("DELETE FROM login_failure_log WHERE user_id = ? AND failed_at <= ?").run(
+    userId,
+    windowStart,
+  );
+  db.prepare("INSERT INTO login_failure_log (user_id, failed_at) VALUES (?, ?)").run(
+    userId,
+    now.toISOString(),
+  );
   const { n } = db
     .prepare("SELECT COUNT(*) AS n FROM login_failure_log WHERE user_id = ? AND failed_at > ?")
     .get(userId, windowStart) as { n: number };
@@ -105,6 +117,13 @@ function recordAccountFailure(userId: string, db: Db, now: Date): boolean {
  * ログインできたときに、その組（ID と接続元）の失敗の回数を 0 に戻す。
  * アカウント全体の数とロックは戻さない（本人がほかの場所からログインしても、総当たりへの守りを消さないため）。
  */
-export function clearFailures(userId: string, db: Db = getDb(), source: string | null = null): void {
-  db.prepare("DELETE FROM login_attempts WHERE user_id = ? AND source = ?").run(userId, sourceKey(source));
+export function clearFailures(
+  userId: string,
+  db: Db = getDb(),
+  source: string | null = null,
+): void {
+  db.prepare("DELETE FROM login_attempts WHERE user_id = ? AND source = ?").run(
+    userId,
+    sourceKey(source),
+  );
 }

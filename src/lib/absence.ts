@@ -1,8 +1,8 @@
+import { unknownFieldErrors } from "./body-fields.ts";
 // メンバーの休みの期間（1 人につき 1 つ）。登録・取り消しはログイン中の本人だけができる。
 import { getDb, type Db } from "./db/index.ts";
 import { todayInJapan } from "./task-dates.ts";
 import type { ValidationResult } from "./task-types.ts";
-import { unknownFieldErrors } from "./body-fields.ts";
 
 /** 休みの期間。日付は日本時間の YYYY-MM-DD で、開始日と終了日を両方含む。 */
 export type Absence = { startDate: string; endDate: string };
@@ -24,7 +24,10 @@ export const ABSENCE_INPUT_FIELDS = ["startDate", "endDate", "userId"] as const;
  * ABSENCE_INPUT_FIELDS のほかの項目があれば誤り（#527）。
  */
 export function validateAbsenceInput(body: unknown): ValidationResult<Absence> {
-  const record = typeof body === "object" && body !== null && !Array.isArray(body) ? (body as Record<string, unknown>) : {};
+  const record =
+    typeof body === "object" && body !== null && !Array.isArray(body)
+      ? (body as Record<string, unknown>)
+      : {};
   const errors: string[] = unknownFieldErrors(record, ABSENCE_INPUT_FIELDS);
   const check = (key: "startDate" | "endDate", label: string): string | undefined => {
     const value = record[key];
@@ -40,7 +43,8 @@ export function validateAbsenceInput(body: unknown): ValidationResult<Absence> {
   };
   const startDate = check("startDate", "開始日");
   const endDate = check("endDate", "終了日");
-  if (startDate && endDate && endDate < startDate) errors.push("終了日は開始日と同じ日か、それより後にしてください");
+  if (startDate && endDate && endDate < startDate)
+    errors.push("終了日は開始日と同じ日か、それより後にしてください");
   if (errors.length > 0 || !startDate || !endDate) return { ok: false, errors };
   return { ok: true, value: { startDate, endDate } };
 }
@@ -50,14 +54,18 @@ export function validateAbsenceInput(body: unknown): ValidationResult<Absence> {
  * 対象（userId）を指定しなければ本人。本人以外を指定していれば false（API は 403 を返す）。
  */
 export function isOwnAbsenceTarget(currentUserId: string, requestedUserId: unknown): boolean {
-  return requestedUserId === undefined || requestedUserId === null || requestedUserId === currentUserId;
+  return (
+    requestedUserId === undefined || requestedUserId === null || requestedUserId === currentUserId
+  );
 }
 
 /** メンバーの休みの期間。登録が無ければ null。 */
 export function getAbsence(userId: string, db: Db = getDb()): Absence | null {
-  const row = db.prepare("SELECT start_date AS startDate, end_date AS endDate FROM user_absences WHERE user_id = ?").get(userId) as
-    | Absence
-    | undefined;
+  const row = db
+    .prepare(
+      "SELECT start_date AS startDate, end_date AS endDate FROM user_absences WHERE user_id = ?",
+    )
+    .get(userId) as Absence | undefined;
   return row ? { startDate: row.startDate, endDate: row.endDate } : null;
 }
 
@@ -79,9 +87,14 @@ export function isOnLeave(absence: Absence | null, today: string = todayInJapan(
 }
 
 /** 休み中の全メンバーの、休みの終了日（ユーザー ID → YYYY-MM-DD）。 */
-export function listLeaveEndDates(db: Db = getDb(), today: string = todayInJapan()): Map<string, string> {
+export function listLeaveEndDates(
+  db: Db = getDb(),
+  today: string = todayInJapan(),
+): Map<string, string> {
   const rows = db
-    .prepare("SELECT user_id AS userId, end_date AS endDate FROM user_absences WHERE start_date <= ? AND ? <= end_date")
+    .prepare(
+      "SELECT user_id AS userId, end_date AS endDate FROM user_absences WHERE start_date <= ? AND ? <= end_date",
+    )
     .all(today, today) as { userId: string; endDate: string }[];
   return new Map(rows.map((r) => [r.userId, r.endDate]));
 }
@@ -90,7 +103,10 @@ export function listLeaveEndDates(db: Db = getDb(), today: string = todayInJapan
  * 登録済みで、まだ終わっていない休み（休み中と、これから始まる休み）の終了日（ユーザー ID → YYYY-MM-DD）。
  * 担当者の選択肢で、先の休みにも気づけるようにするために使う。
  */
-export function listUpcomingLeaveEndDates(db: Db = getDb(), today: string = todayInJapan()): Map<string, string> {
+export function listUpcomingLeaveEndDates(
+  db: Db = getDb(),
+  today: string = todayInJapan(),
+): Map<string, string> {
   const rows = db
     .prepare("SELECT user_id AS userId, end_date AS endDate FROM user_absences WHERE ? <= end_date")
     .all(today) as { userId: string; endDate: string }[];

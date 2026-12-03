@@ -1,7 +1,14 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
 import { openDb, type Db } from "../src/lib/db/index.ts";
-import { getTask, nextUpdatedAt, parseExpectedUpdatedAt, updateTask, updateTaskIfUnchanged } from "../src/lib/tasks.ts";
+import {
+  getTask,
+  nextUpdatedAt,
+  parseExpectedUpdatedAt,
+  updateTask,
+  updateTaskIfUnchanged,
+} from "../src/lib/tasks.ts";
 
 // PATCH /api/tasks/:id の expectedUpdatedAt（同時編集の上書きを防ぐ確認）の判定。
 
@@ -21,7 +28,12 @@ describe("updateTaskIfUnchanged（expectedUpdatedAt つきの更新）", () => {
     const start = getTask(1, db)!;
     updateTask(1, { dueDate: "2030-01-31" }, db); // 鈴木さんが先に期限を変える
     const latest = getTask(1, db)!;
-    const result = updateTaskIfUnchanged(1, { memo: "佐藤さんのメモ", dueDate: start.dueDate }, start.updatedAt, db);
+    const result = updateTaskIfUnchanged(
+      1,
+      { memo: "佐藤さんのメモ", dueDate: start.dueDate },
+      start.updatedAt,
+      db,
+    );
     assert.equal(result.ok, false);
     assert.ok(!result.ok && result.reason === "conflict");
     assert.deepEqual(result.task, latest);
@@ -56,7 +68,11 @@ describe("updateTaskIfUnchanged（expectedUpdatedAt つきの更新）", () => {
           return typeof value === "function" ? value.bind(target) : value;
         }
         return (sql: string) => {
-          if (!interleaved && sql.startsWith("UPDATE tasks") && sql.includes(":expectedUpdatedAt")) {
+          if (
+            !interleaved &&
+            sql.startsWith("UPDATE tasks") &&
+            sql.includes(":expectedUpdatedAt")
+          ) {
             interleaved = true;
             updateTask(1, { dueDate: "2030-01-31" }, target);
           }
@@ -87,17 +103,27 @@ describe("expectedUpdatedAt を付けない更新", () => {
     const db = openDb();
     const times = [getTask(1, db)!.updatedAt];
     for (let i = 0; i < 5; i++) times.push(updateTask(1, { memo: String(i) }, db)!.updatedAt);
-    for (let i = 1; i < times.length; i++) assert.ok(times[i] > times[i - 1], `${times[i]} > ${times[i - 1]}`);
+    for (let i = 1; i < times.length; i++)
+      assert.ok(times[i] > times[i - 1], `${times[i]} > ${times[i - 1]}`);
   });
 });
 
 describe("nextUpdatedAt", () => {
   it("今の時刻が前の値より後なら今の時刻", () => {
-    assert.equal(nextUpdatedAt("2026-11-12T00:00:00.000Z", new Date("2026-11-12T00:00:01.000Z")), "2026-11-12T00:00:01.000Z");
+    assert.equal(
+      nextUpdatedAt("2026-11-12T00:00:00.000Z", new Date("2026-11-12T00:00:01.000Z")),
+      "2026-11-12T00:00:01.000Z",
+    );
   });
   it("同じか前なら、前の値の 1 ミリ秒後", () => {
-    assert.equal(nextUpdatedAt("2026-11-12T00:00:00.000Z", new Date("2026-11-12T00:00:00.000Z")), "2026-11-12T00:00:00.001Z");
-    assert.equal(nextUpdatedAt("2026-11-12T00:00:05.000Z", new Date("2026-11-12T00:00:00.000Z")), "2026-11-12T00:00:05.001Z");
+    assert.equal(
+      nextUpdatedAt("2026-11-12T00:00:00.000Z", new Date("2026-11-12T00:00:00.000Z")),
+      "2026-11-12T00:00:00.001Z",
+    );
+    assert.equal(
+      nextUpdatedAt("2026-11-12T00:00:05.000Z", new Date("2026-11-12T00:00:00.000Z")),
+      "2026-11-12T00:00:05.001Z",
+    );
   });
 });
 
@@ -108,12 +134,30 @@ describe("parseExpectedUpdatedAt", () => {
   });
 
   it("日時なら UTC の toISOString() の形にそろえて返す", () => {
-    assert.deepEqual(parseExpectedUpdatedAt({ expectedUpdatedAt: "2026-11-12T09:00:00.123Z" }), { ok: true, value: "2026-11-12T09:00:00.123Z" });
-    assert.deepEqual(parseExpectedUpdatedAt({ expectedUpdatedAt: "2026-11-12T18:00:00+09:00" }), { ok: true, value: "2026-11-12T09:00:00.000Z" });
+    assert.deepEqual(parseExpectedUpdatedAt({ expectedUpdatedAt: "2026-11-12T09:00:00.123Z" }), {
+      ok: true,
+      value: "2026-11-12T09:00:00.123Z",
+    });
+    assert.deepEqual(parseExpectedUpdatedAt({ expectedUpdatedAt: "2026-11-12T18:00:00+09:00" }), {
+      ok: true,
+      value: "2026-11-12T09:00:00.000Z",
+    });
   });
 
   it("日時の形でなければ誤り", () => {
-    for (const v of [null, 0, "", "abc", "2026-11-12", "2026-11-12 09:00:00", "2026-11-12T09:00:00", "2026-02-30T00:00:00Z", "2026-01-01T24:00:00Z", "2026-13-01T00:00:00Z", "2026-01-01T00:00:00+09:60"]) {
+    for (const v of [
+      null,
+      0,
+      "",
+      "abc",
+      "2026-11-12",
+      "2026-11-12 09:00:00",
+      "2026-11-12T09:00:00",
+      "2026-02-30T00:00:00Z",
+      "2026-01-01T24:00:00Z",
+      "2026-13-01T00:00:00Z",
+      "2026-01-01T00:00:00+09:60",
+    ]) {
       const result = parseExpectedUpdatedAt({ expectedUpdatedAt: v });
       assert.equal(result.ok, false, JSON.stringify(v));
     }

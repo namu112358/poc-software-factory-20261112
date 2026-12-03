@@ -1,5 +1,5 @@
-import { getDb, type Db } from "./db/index.ts";
 import { formatLeaveNote, listLeaveEndDates, listUpcomingLeaveEndDates } from "./absence.ts";
+import { getDb, type Db } from "./db/index.ts";
 import { todayInJapan } from "./task-dates.ts";
 import type { UserRole } from "./user-role.ts";
 
@@ -33,7 +33,9 @@ export function truncateTitle(title: string): string {
  * ログインを停止したメンバーも含め、`suspended` で分かるようにする（#522）。仮のパスワードのままかは `mustChangePassword`（#566）。
  */
 export function listMemberWorkload(db: Db = getDb(), today: string = todayInJapan()): MemberRow[] {
-  const users = db.prepare("SELECT id, name, suspended_at, role, must_change_password FROM users ORDER BY id").all() as {
+  const users = db
+    .prepare("SELECT id, name, suspended_at, role, must_change_password FROM users ORDER BY id")
+    .all() as {
     id: string;
     name: string;
     suspended_at: string | null;
@@ -41,7 +43,9 @@ export function listMemberWorkload(db: Db = getDb(), today: string = todayInJapa
     must_change_password: number;
   }[];
   const tasks = db
-    .prepare("SELECT id, title, assignee, due_date AS dueDate FROM tasks WHERE status <> 'done' AND archived = 0 AND deleted_at IS NULL AND assignee IS NOT NULL ORDER BY due_date IS NULL, due_date, id")
+    .prepare(
+      "SELECT id, title, assignee, due_date AS dueDate FROM tasks WHERE status <> 'done' AND archived = 0 AND deleted_at IS NULL AND assignee IS NOT NULL ORDER BY due_date IS NULL, due_date, id",
+    )
     .all() as { id: number; title: string; assignee: string; dueDate: string | null }[];
   const leaveEndDates = listLeaveEndDates(db, today);
   return users.map((u) => {
@@ -63,9 +67,14 @@ export function listMemberWorkload(db: Db = getDb(), today: string = todayInJapa
 }
 
 /** 期限切れの件数の多い順、同じなら未完了の件数の多い順、それも同じなら今の順（ID 順）に並べた新しい配列。 */
-export function sortMembersByOverdue<T extends Pick<MemberRow, "id" | "openCount" | "overdueCount">>(members: T[]): T[] {
+export function sortMembersByOverdue<
+  T extends Pick<MemberRow, "id" | "openCount" | "overdueCount">,
+>(members: T[]): T[] {
   return [...members].sort(
-    (a, b) => b.overdueCount - a.overdueCount || b.openCount - a.openCount || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+    (a, b) =>
+      b.overdueCount - a.overdueCount ||
+      b.openCount - a.openCount ||
+      (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
   );
 }
 
@@ -93,7 +102,9 @@ export function withSuspendedMark(name: string, suspended: boolean): string {
 
 /** ログインを停止している利用者の ID の集合（一覧の担当者の欄に印を付けるため）。 */
 export function listSuspendedUserIds(db: Db = getDb()): Set<string> {
-  const rows = db.prepare("SELECT id FROM users WHERE suspended_at IS NOT NULL").all() as { id: string }[];
+  const rows = db.prepare("SELECT id FROM users WHERE suspended_at IS NOT NULL").all() as {
+    id: string;
+  }[];
   return new Set(rows.map((r) => r.id));
 }
 

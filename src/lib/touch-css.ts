@@ -11,7 +11,8 @@ export const TOUCH_TARGET_PX = 44;
  * リンクは、ナビ・表・リストの中と、段落にそれだけで置かれたもの・フォームの直下のものを広げる（文中のリンクは対象外）。
  * 広い画面には効かない。フォーカスの枠は変えない。
  */
-export const TOUCH_CSS = `@media (max-width:${NARROW_MAX_WIDTH}px){` +
+export const TOUCH_CSS =
+  `@media (max-width:${NARROW_MAX_WIDTH}px){` +
   `nav a,td a,th a,li a,p>a:only-child,form>a{display:inline-flex;align-items:center;min-height:${TOUCH_TARGET_PX}px;min-width:${TOUCH_TARGET_PX}px}` +
   `header{gap:12px 12px!important}` +
   `}`;

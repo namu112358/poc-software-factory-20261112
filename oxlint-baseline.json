@@ -11,6 +11,7 @@
   },
   "scripts/factory/cmd/gate.ts": {
     "eslint(complexity)": 1,
+    "eslint(max-lines-per-function)": 1,
     "typescript(no-non-null-assertion)": 1
   },
   "scripts/factory/cmd/open-state.ts": {
@@ -47,6 +48,7 @@
   },
   "scripts/factory/core/rest-write.ts": {
     "eslint(complexity)": 1,
+    "eslint(max-lines-per-function)": 1,
     "typescript(switch-exhaustiveness-check)": 1
   },
   "scripts/factory/core/stalled.ts": {
@@ -89,6 +91,7 @@
     "eslint(max-lines-per-function)": 2
   },
   "src/app/members/suspension-button.tsx": {
+    "eslint(max-lines-per-function)": 1,
     "jsx-a11y(prefer-tag-over-role)": 1
   },
   "src/app/members/temporary-password-button.tsx": {
@@ -110,7 +113,7 @@
     "jsx-a11y(prefer-tag-over-role)": 1
   },
   "src/app/tasks/[id]/comments.tsx": {
-    "eslint(max-lines-per-function)": 1,
+    "eslint(max-lines-per-function)": 2,
     "typescript(no-deprecated)": 2
   },
   "src/app/tasks/[id]/edit-form.tsx": {
@@ -127,6 +130,7 @@
   },
   "src/app/tasks/[id]/page.tsx": {
     "eslint(complexity)": 1,
+    "eslint(max-lines)": 1,
     "eslint(max-lines-per-function)": 1,
     "typescript(no-non-null-assertion)": 2
   },
@@ -150,9 +154,13 @@
   },
   "src/lib/auth.ts": {
     "eslint(complexity)": 1,
+    "eslint(max-lines)": 1,
     "eslint(max-lines-per-function)": 1,
     "typescript(no-misused-spread)": 1,
     "typescript(strict-boolean-expressions)": 1
+  },
+  "src/lib/bulk-undo.ts": {
+    "eslint(max-lines-per-function)": 2
   },
   "src/lib/bulk-update.ts": {
     "eslint(complexity)": 1,
@@ -169,7 +177,11 @@
   },
   "src/lib/extensions.ts": {
     "eslint(complexity)": 2,
+    "eslint(max-lines)": 1,
     "typescript(no-non-null-assertion)": 3
+  },
+  "src/lib/idempotency.ts": {
+    "eslint(max-lines-per-function)": 1
   },
   "src/lib/login-error.ts": {
     "typescript(strict-boolean-expressions)": 1
@@ -192,6 +204,7 @@
   },
   "src/lib/task-store.ts": {
     "eslint(complexity)": 1,
+    "eslint(max-lines)": 1,
     "typescript(no-non-null-assertion)": 3
   },
   "src/lib/task-validation.ts": {
@@ -204,6 +217,7 @@
   },
   "src/lib/users.ts": {
     "eslint(complexity)": 1,
+    "eslint(max-lines)": 1,
     "typescript(no-misused-spread)": 3,
     "typescript(no-non-null-assertion)": 1
   },

@@ -19,7 +19,8 @@ export type TaskEditValues = {
   memo: string;
 };
 
-export const TASK_EDIT_CONFLICT_MESSAGE = "ほかの人が先に更新しました。相手が変えた項目を下に並べます。";
+export const TASK_EDIT_CONFLICT_MESSAGE =
+  "ほかの人が先に更新しました。相手が変えた項目を下に並べます。";
 export const TASK_EDIT_FAILED_MESSAGE = "タスクを保存できませんでした。";
 export const TASK_EDIT_NOT_FOUND_MESSAGE = "タスクが見つかりません。削除された可能性があります。";
 
@@ -50,7 +51,10 @@ export function taskToEditValues(task: Task): TaskEditValues {
 }
 
 /** フォームの値を、PATCH /api/tasks/:id に送る本文にする（検証は API 側の `validateTaskInput` が行う）。 */
-export function buildTaskEditBody(values: TaskEditValues, expectedUpdatedAt: string): Record<string, string> {
+export function buildTaskEditBody(
+  values: TaskEditValues,
+  expectedUpdatedAt: string,
+): Record<string, string> {
   return { ...values, expectedUpdatedAt };
 }
 
@@ -74,7 +78,9 @@ function isTaskLike(value: unknown): value is Task {
 function errorMessages(body: unknown): string[] {
   if (typeof body !== "object" || body === null) return [TASK_EDIT_FAILED_MESSAGE];
   const { error, details } = body as { error?: unknown; details?: unknown };
-  const list = Array.isArray(details) ? details.filter((d): d is string => typeof d === "string") : [];
+  const list = Array.isArray(details)
+    ? details.filter((d): d is string => typeof d === "string")
+    : [];
   if (list.length > 0) return list;
   return [typeof error === "string" && error !== "" ? error : TASK_EDIT_FAILED_MESSAGE];
 }
@@ -100,7 +106,9 @@ export async function saveTaskEdit(
   }
   const task = (body as { task?: unknown } | undefined)?.task;
   if (res.ok) {
-    return isTaskLike(task) ? { status: "saved", task } : { status: "error", message: TASK_EDIT_FAILED_MESSAGE };
+    return isTaskLike(task)
+      ? { status: "saved", task }
+      : { status: "error", message: TASK_EDIT_FAILED_MESSAGE };
   }
   if (res.status === 401) return { status: "unauthorized" };
   if (res.status === 404) return { status: "error", message: TASK_EDIT_NOT_FOUND_MESSAGE };
@@ -133,10 +141,17 @@ export const TASK_EDIT_FIELD_LABELS: Record<keyof TaskEditValues, string> = {
 
 const TASK_EDIT_FIELDS = Object.keys(TASK_EDIT_FIELD_LABELS) as (keyof TaskEditValues)[];
 
-export const TASK_EDIT_NO_CHANGED_FIELDS_MESSAGE = "フォームの項目は変わっていません（タグなど、ほかの内容が変わりました）。";
+export const TASK_EDIT_NO_CHANGED_FIELDS_MESSAGE =
+  "フォームの項目は変わっていません（タグなど、ほかの内容が変わりました）。";
 
 /** 衝突の表の 1 行。値は画面に出す形（ラベル・名前）にしてある。 */
-export type ConflictRow = { field: keyof TaskEditValues; label: string; base: string; current: string; mine: string };
+export type ConflictRow = {
+  field: keyof TaskEditValues;
+  label: string;
+  base: string;
+  current: string;
+  mine: string;
+};
 
 /** 値を画面に出す形にする。期限の空欄は「なし」、担当者は名前（一覧に無ければ ID）。 */
 export function formatEditValue<K extends keyof TaskEditValues>(
@@ -162,7 +177,10 @@ export function formatEditValue<K extends keyof TaskEditValues>(
  * 相手が変えた項目。編集を始めたときの値（base）と今の値（current）が違う項目だけを、項目の並び順で返す。
  * 自分の入力（mine）は判定に使わない（相手と同じ値に変えていても、相手が変えた項目として出す）。
  */
-export function changedFields(base: TaskEditValues, current: TaskEditValues): (keyof TaskEditValues)[] {
+export function changedFields(
+  base: TaskEditValues,
+  current: TaskEditValues,
+): (keyof TaskEditValues)[] {
   return TASK_EDIT_FIELDS.filter((f) => base[f] !== current[f]);
 }
 
@@ -209,10 +227,15 @@ export function recordConflict(state: TaskEditState, current: Task): TaskEditSta
  * 編集し直したときのフォームの値を、項目ごとに決める。相手が変えた項目（`changedFields`）は今の値、
  * それ以外の項目は自分の入力にする（相手が変えていない項目の入力を消さないため。#446）。
  */
-export function mergeEditValues(base: TaskEditValues, current: TaskEditValues, mine: TaskEditValues): TaskEditValues {
+export function mergeEditValues(
+  base: TaskEditValues,
+  current: TaskEditValues,
+  mine: TaskEditValues,
+): TaskEditValues {
   const changed = new Set(changedFields(base, current));
   const merged = { ...mine };
-  for (const field of changed) (merged as Record<keyof TaskEditValues, string>)[field] = current[field];
+  for (const field of changed)
+    (merged as Record<keyof TaskEditValues, string>)[field] = current[field];
   return merged;
 }
 

@@ -19,11 +19,7 @@
     "impeccable@impeccable": true,
     "typescript-lsp@claude-plugins-official": true
   },
-  "enabledMcpjsonServers": [
-    "github",
-    "playwright",
-    "next-devtools"
-  ],
+  "enabledMcpjsonServers": ["github", "playwright", "next-devtools"],
   "permissions": {
     "allow": [
       "Bash(git fetch origin claude/*)",
@@ -188,12 +184,7 @@
       "mcp__91f09717-47c7-416e-975e-d083985af764__list_integration_configurations",
       "mcp__91f09717-47c7-416e-975e-d083985af764__search_vercel_documentation"
     ],
-    "deny": [
-      "Read(./.env)",
-      "Read(./.env.*)",
-      "Read(./**/*.pem)",
-      "Read(./**/*.key)"
-    ],
+    "deny": ["Read(./.env)", "Read(./.env.*)", "Read(./**/*.pem)", "Read(./**/*.key)"],
     "ask": [
       "Bash(git push *--force*)",
       "Bash(git push *-f *)",

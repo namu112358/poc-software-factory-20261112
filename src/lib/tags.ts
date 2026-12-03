@@ -1,8 +1,7 @@
-import { getDb, transaction, type Db } from "./db/index.ts";
-import type { ValidationResult } from "./tasks.ts";
 import { checkBodyFields } from "./body-fields.ts";
-
+import { getDb, transaction, type Db } from "./db/index.ts";
 import { TAG_MAX_LENGTH } from "./tag-limits.ts";
+import type { ValidationResult } from "./tasks.ts";
 
 export { TAG_MAX_LENGTH };
 
@@ -16,7 +15,8 @@ export function validateTagInput(body: unknown): ValidationResult<{ name: string
 
 /** タグの名前を検証する。前後の空白を取り除き、1〜20 文字で、空白・`,`・`/` を含まなければ有効。 */
 function checkTagName(name: unknown): ValidationResult<{ name: string }> {
-  if (typeof name !== "string") return { ok: false, errors: ["タグの名前を文字列で入力してください"] };
+  if (typeof name !== "string")
+    return { ok: false, errors: ["タグの名前を文字列で入力してください"] };
   const trimmed = name.trim();
   // 絵文字なども 1 文字と数えるため、UTF-16 の長さではなくコードポイントの数で数える。
   const length = [...trimmed].length;
@@ -31,7 +31,9 @@ function checkTagName(name: unknown): ValidationResult<{ name: string }> {
 
 /** タスクのタグを、付けた古い順に返す。 */
 export function listTags(taskId: number, db: Db = getDb()): string[] {
-  const rows = db.prepare("SELECT name FROM task_tags WHERE task_id = ? ORDER BY id").all(taskId) as { name: string }[];
+  const rows = db
+    .prepare("SELECT name FROM task_tags WHERE task_id = ? ORDER BY id")
+    .all(taskId) as { name: string }[];
   return rows.map((r) => r.name);
 }
 
@@ -73,7 +75,8 @@ export function resolveTagName(name: string, used: UsedTag[]): string {
   let best: UsedTag | undefined;
   for (const t of used) {
     if (tagKey(t.name) !== key) continue;
-    if (!best || t.count > best.count || (t.count === best.count && t.firstId < best.firstId)) best = t;
+    if (!best || t.count > best.count || (t.count === best.count && t.firstId < best.firstId))
+      best = t;
   }
   return best ? best.name : toHalfWidthAlnum(name);
 }
@@ -96,14 +99,18 @@ export function addTag(taskId: number, name: string, db: Db = getDb()): "added" 
     const key = tagKey(name);
     if (listTags(taskId, db).some((t) => tagKey(t) === key)) return "duplicate";
     const resolved = resolveTagName(name, listUsedTags(db));
-    const { changes } = db.prepare("INSERT OR IGNORE INTO task_tags (task_id, name) VALUES (?, ?)").run(taskId, resolved);
+    const { changes } = db
+      .prepare("INSERT OR IGNORE INTO task_tags (task_id, name) VALUES (?, ?)")
+      .run(taskId, resolved);
     return Number(changes) === 1 ? "added" : "duplicate";
   });
 }
 
 /** タグを外す。付いていなければ "not_found"。 */
 export function removeTag(taskId: number, name: string, db: Db = getDb()): "removed" | "not_found" {
-  const { changes } = db.prepare("DELETE FROM task_tags WHERE task_id = ? AND name = ?").run(taskId, name);
+  const { changes } = db
+    .prepare("DELETE FROM task_tags WHERE task_id = ? AND name = ?")
+    .run(taskId, name);
   return Number(changes) === 1 ? "removed" : "not_found";
 }
 
@@ -112,7 +119,9 @@ export type TagCount = { name: string; count: number };
 /** 使われているタグと、付いているタスク（アーカイブしたものを除く）の件数を返す。件数の多い順、同じ件数なら名前の昇順。 */
 export function listTagCounts(db: Db = getDb()): TagCount[] {
   const rows = db
-    .prepare("SELECT g.name AS name, COUNT(*) AS count FROM task_tags g JOIN tasks t ON t.id = g.task_id WHERE t.archived = 0 AND t.deleted_at IS NULL GROUP BY g.name ORDER BY count DESC, g.name ASC")
+    .prepare(
+      "SELECT g.name AS name, COUNT(*) AS count FROM task_tags g JOIN tasks t ON t.id = g.task_id WHERE t.archived = 0 AND t.deleted_at IS NULL GROUP BY g.name ORDER BY count DESC, g.name ASC",
+    )
     .all() as { name: string; count: number }[];
   return rows.map((r) => ({ name: r.name, count: Number(r.count) }));
 }
@@ -136,18 +145,23 @@ export function validateTagRenameInput(body: unknown): ValidationResult<TagRenam
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
     return { ok: false, errors: ["リクエストの形式が正しくありません"] };
   }
-  return checkBodyFields(body as Record<string, unknown>, ["from", "to"], (b): ValidationResult<TagRenameInput> => {
-    const errors: string[] = [];
-    const names: Partial<TagRenameInput> = {};
-    for (const key of ["from", "to"] as const) {
-      const r = checkTagName(b[key]);
-      if (r.ok) names[key] = r.value.name;
-      else errors.push(...r.errors.map((e) => `${key}: ${e}`));
-    }
-    if (errors.length > 0) return { ok: false, errors };
-    if (names.from === names.to) return { ok: false, errors: ["from と to に同じタグの名前は指定できません"] };
-    return { ok: true, value: { from: names.from!, to: names.to! } };
-  });
+  return checkBodyFields(
+    body as Record<string, unknown>,
+    ["from", "to"],
+    (b): ValidationResult<TagRenameInput> => {
+      const errors: string[] = [];
+      const names: Partial<TagRenameInput> = {};
+      for (const key of ["from", "to"] as const) {
+        const r = checkTagName(b[key]);
+        if (r.ok) names[key] = r.value.name;
+        else errors.push(...r.errors.map((e) => `${key}: ${e}`));
+      }
+      if (errors.length > 0) return { ok: false, errors };
+      if (names.from === names.to)
+        return { ok: false, errors: ["from と to に同じタグの名前は指定できません"] };
+      return { ok: true, value: { from: names.from!, to: names.to! } };
+    },
+  );
 }
 
 export type TagRenameResult = { ok: true; count: number } | { ok: false; reason: "not_found" };
@@ -160,7 +174,9 @@ export type TagRenameResult = { ok: true; count: number } | { ok: false; reason:
  */
 export function renameTag(from: string, to: string, db: Db = getDb()): TagRenameResult {
   return transaction(db, (): TagRenameResult => {
-    const { n } = db.prepare("SELECT COUNT(*) AS n FROM task_tags WHERE name = ?").get(from) as { n: number };
+    const { n } = db.prepare("SELECT COUNT(*) AS n FROM task_tags WHERE name = ?").get(from) as {
+      n: number;
+    };
     const count = Number(n);
     if (count === 0) return { ok: false, reason: "not_found" };
     db.prepare(

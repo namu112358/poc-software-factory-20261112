@@ -1,5 +1,6 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
 import { MIN_PASSWORD_LENGTH, validatePasswordChangeInput } from "../src/lib/auth.ts";
 import { passwordRuleMessage } from "../src/lib/password-rule.ts";
 
@@ -12,6 +13,9 @@ describe("パスワード変更画面の、新しいパスワードの決まり"
     const ok = "a".repeat(MIN_PASSWORD_LENGTH);
     const ng = "a".repeat(MIN_PASSWORD_LENGTH - 1);
     assert.equal(validatePasswordChangeInput({ currentPassword: "old", newPassword: ok }).ok, true);
-    assert.equal(validatePasswordChangeInput({ currentPassword: "old", newPassword: ng }).ok, false);
+    assert.equal(
+      validatePasswordChangeInput({ currentPassword: "old", newPassword: ng }).ok,
+      false,
+    );
   });
 });

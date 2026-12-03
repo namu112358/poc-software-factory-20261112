@@ -1,18 +1,33 @@
 "use client";
-// タスク作成のフォーム。誤りがあれば画面の上に理由を並べ、入力した値は残す。
-// ログインが切れていたら（401）、ログイン画面へは移らず、入力を残したまま、誤りの一覧にログインし直す案内を出す（#491）。
-import { useEffect, useRef, useState } from "react";
-import type { FormEvent } from "react";
-import { TASK_CREATE_FAILED_MESSAGE, buildTaskBody, taskDetailHref, taskFormErrorMessages } from "@/lib/task-form";
 import { Alert } from "@ds/components/alert/alert";
 import { Button } from "@ds/components/button/button";
 import { Input } from "@ds/components/input/input";
 import { Select } from "@ds/components/select/select";
 import { Textarea } from "@ds/components/textarea/textarea";
+// タスク作成のフォーム。誤りがあれば画面の上に理由を並べ、入力した値は残す。
+// ログインが切れていたら（401）、ログイン画面へは移らず、入力を残したまま、誤りの一覧にログインし直す案内を出す（#491）。
+import { useEffect, useRef, useState } from "react";
+import type { FormEvent } from "react";
+
 import { fieldErrorText, toFormErrorItems, type FormErrorItem } from "@/lib/form-errors";
 import { isSessionExpired } from "@/lib/session-expired";
+import {
+  TASK_CREATE_FAILED_MESSAGE,
+  buildTaskBody,
+  taskDetailHref,
+  taskFormErrorMessages,
+} from "@/lib/task-form";
+import {
+  MEMO_MAX_LENGTH,
+  PRIORITY_LABELS,
+  STATUS_LABELS,
+  TASK_PRIORITIES,
+  TASK_STATUSES,
+  isTaskPriority,
+  isTaskStatus,
+} from "@/lib/task-types";
+
 import { SessionExpiredNotice } from "../../session-expired";
-import { MEMO_MAX_LENGTH, PRIORITY_LABELS, STATUS_LABELS, TASK_PRIORITIES, TASK_STATUSES, isTaskPriority, isTaskStatus } from "@/lib/task-types";
 
 const ERROR_PREFIX = "new-task";
 
@@ -69,7 +84,12 @@ export function TaskForm({ users, defaultAssignee }: Props) {
   }
 
   return (
-    <form onSubmit={onSubmit} aria-label="タスク作成" noValidate className="flex max-w-120 flex-col gap-4">
+    <form
+      onSubmit={onSubmit}
+      aria-label="タスク作成"
+      noValidate
+      className="flex max-w-120 flex-col gap-4"
+    >
       {(errors.length > 0 || expired) && (
         <Alert variant="err">
           <ul data-testid="form-errors" ref={errorListRef} tabIndex={-1} className="m-0 pl-5">

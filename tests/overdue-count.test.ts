@@ -1,5 +1,6 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
 import { countOverdue, formatOverdueCount } from "../src/lib/tasks.ts";
 
 const today = "2026-11-12";

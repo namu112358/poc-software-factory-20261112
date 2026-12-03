@@ -1,5 +1,6 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
 import { NARROW_MAX_WIDTH, TOUCH_CSS, TOUCH_TARGET_PX } from "../src/lib/touch-css.ts";
 
 // ボタン・入力欄・選択欄・チェックボックスの押せる大きさ（44px・文字 16px。#486）と、入力欄が画面の幅を超えないこと（#502）は、

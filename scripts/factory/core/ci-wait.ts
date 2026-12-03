@@ -1,9 +1,20 @@
 // CI の待ちの 1 回分の判定（`claim.ts ci-wait`）。
 
-export type CiWaitResult = "success" | "failure" | "conflict" | "head-changed" | "timeout" | "error";
+export type CiWaitResult =
+  | "success"
+  | "failure"
+  | "conflict"
+  | "head-changed"
+  | "timeout"
+  | "error";
 export type CiWaitState = { sha: string | null; deadlineMs: number; failures: number }; // sha: 待ち始めの head（最初の読み取りで決まる）
 /** 1 回の読み取り。ok が false のときは読めなかった回（ネットワーク）。appCheck は head の app-check（まだ無ければ null） */
-export type CiWaitRead = { ok: boolean; sha?: string; appCheck?: { status: string; conclusion: string | null } | null; mergeable?: boolean | null };
+export type CiWaitRead = {
+  ok: boolean;
+  sha?: string;
+  appCheck?: { status: string; conclusion: string | null } | null;
+  mergeable?: boolean | null;
+};
 export const CI_WAIT_MAX_FAILURES = 5;
 
 /**
@@ -15,12 +26,21 @@ export function ciWaitStep(
   state: CiWaitState,
   read: CiWaitRead,
   now: number,
-): { done: false; state: CiWaitState } | { done: true; result: CiWaitResult; conclusion: string | null; sha: string | null } {
-  const end = (result: CiWaitResult, conclusion: string | null = null) => ({ done: true as const, result, conclusion, sha: state.sha });
+):
+  | { done: false; state: CiWaitState }
+  | { done: true; result: CiWaitResult; conclusion: string | null; sha: string | null } {
+  const end = (result: CiWaitResult, conclusion: string | null = null) => ({
+    done: true as const,
+    result,
+    conclusion,
+    sha: state.sha,
+  });
   if (!read.ok) {
     const failures = state.failures + 1;
     if (failures >= CI_WAIT_MAX_FAILURES) return end("error");
-    return now >= state.deadlineMs ? end("timeout") : { done: false, state: { ...state, failures } };
+    return now >= state.deadlineMs
+      ? end("timeout")
+      : { done: false, state: { ...state, failures } };
   }
   const next: CiWaitState = { ...state, failures: 0, sha: state.sha ?? read.sha ?? null };
   if (state.sha !== null && read.sha !== state.sha) return end("head-changed");

@@ -36,7 +36,8 @@ export type StalledAction = {
 };
 
 const ISSUE_BRANCH_RE = /^claude\/issue-(\d+)$/;
-const minutesSince = (at: string, now: string) => (new Date(now).getTime() - new Date(at).getTime()) / 60000;
+const minutesSince = (at: string, now: string) =>
+  (new Date(now).getTime() - new Date(at).getTime()) / 60000;
 
 /** 最新のコミットが、ok のレビューを受けているか、その後が取り込みだけのコミットだけか（merge-check の ok と同じ見方） */
 function okCoversHead(pr: StalledPr): boolean {
@@ -61,7 +62,11 @@ function changedAfterLatestReview(pr: StalledPr): boolean {
  * レビューと Ready の時刻は、claude/issue- 以外の PR でも読む（レビューの起こし直しは claude/ のすべての PR が対象。#559）。
  * Ready の時刻は Ready の PR だけ。CI・PR 本文の検査・Mergify の状況は、claude/issue- の PR で mergeable が分かっているときだけ（ほかの行で使う）。
  */
-export function stalledLoadPlan(p: { own: boolean; mergeable: boolean | null; draft: boolean }): { reviews: boolean; readyAt: boolean; checks: boolean } {
+export function stalledLoadPlan(p: { own: boolean; mergeable: boolean | null; draft: boolean }): {
+  reviews: boolean;
+  readyAt: boolean;
+  checks: boolean;
+} {
   return { reviews: true, readyAt: !p.draft, checks: p.own && p.mergeable !== null };
 }
 
@@ -79,14 +84,20 @@ export function stalledActions(input: {
   prs: StalledPr[];
   issues: StalledIssue[];
   closedStarted: { number: number; labels: string[] }[];
-}): { role: string; now: string; actions: StalledAction[]; unknown: { pr: number; reason: string }[] } {
+}): {
+  role: string;
+  now: string;
+  actions: StalledAction[];
+  unknown: { pr: number; reason: string }[];
+} {
   const { role, now, sessionUrl } = input;
   const actions: StalledAction[] = [];
   const unknown: { pr: number; reason: string }[] = [];
   const humanWaiting: string[] = [LABEL.blockedQuestion, LABEL.needsHuman, LABEL.epic];
   const issueByNumber = new Map(input.issues.map((i) => [i.number, i]));
   const startOf = (labels: string[]) => START_LABELS.filter((l) => labels.includes(l));
-  const note = (text: string, action: string, commit?: string) => stalledComment(role, action, text, sessionUrl, commit);
+  const note = (text: string, action: string, commit?: string) =>
+    stalledComment(role, action, text, sessionUrl, commit);
   const handledIssues = new Set<number>();
 
   for (const pr of input.prs) {
@@ -101,7 +112,13 @@ export function stalledActions(input: {
       issue ? minutesSince(issue.updatedAt, now) : Infinity,
     );
     const started = issue ? startOf(issue.labels) : [];
-    const base = { target: "pr" as const, number: pr.number, removeLabels: [] as string[], addLabels: [] as string[], issue: null };
+    const base = {
+      target: "pr" as const,
+      number: pr.number,
+      removeLabels: [] as string[],
+      addLabels: [] as string[],
+      issue: null,
+    };
     const push = (a: Partial<StalledAction> & { action: string; comment: string | null }) => {
       actions.push({ ...base, draft: null, ...a });
     };
@@ -111,7 +128,17 @@ export function stalledActions(input: {
     // 同じコミットに同じ処置を 2 回しない。2 回目は draft の切り替えをせず、人に回す
     const once = (a: Partial<StalledAction> & { action: string }, text: string) => {
       if (pr.priorMarks.some((m) => m.action === a.action && sameCommit(m.commit, pr.headSha)))
-        push({ action: a.action, addLabels: [LABEL.needsHuman], comment: stalledComment(role, `${a.action}-repeat`, `同じ処置（${a.action}）を同じコミットに 2 回しても動かないので、人に回す。`, sessionUrl, sha7) });
+        push({
+          action: a.action,
+          addLabels: [LABEL.needsHuman],
+          comment: stalledComment(
+            role,
+            `${a.action}-repeat`,
+            `同じ処置（${a.action}）を同じコミットに 2 回しても動かないので、人に回す。`,
+            sessionUrl,
+            sha7,
+          ),
+        });
       else push({ ...a, comment: note(text, a.action, sha7) });
     };
     const stopIssue = (text: string) => {
@@ -129,8 +156,17 @@ export function stalledActions(input: {
 
     // 3: レビューが動かなかった（claude/ のすべての PR。レビューの起動の取りこぼしは、出したセッションでは気づきにくい。#482・#518）
     const rereview = () => {
-      if (!pr.draft && !pr.reviews.some((r) => sameCommit(r.commit, pr.headSha)) && !okCoversHead(pr) && pr.readyAt && minutesSince(pr.readyAt, now) >= 10) {
-        once({ action: "rereview", draft: "draft-then-ready" }, "レビューが動かなかったので起こし直した。");
+      if (
+        !pr.draft &&
+        !pr.reviews.some((r) => sameCommit(r.commit, pr.headSha)) &&
+        !okCoversHead(pr) &&
+        pr.readyAt &&
+        minutesSince(pr.readyAt, now) >= 10
+      ) {
+        once(
+          { action: "rereview", draft: "draft-then-ready" },
+          "レビューが動かなかったので起こし直した。",
+        );
         return true;
       }
       return false;
@@ -145,7 +181,10 @@ export function stalledActions(input: {
     }
     // 1・2: 衝突
     if (!pr.draft && pr.mergeable === false) {
-      once({ action: "conflict", draft: "to-draft" }, "`main` と衝突しているので draft に戻した。衝突を直して Ready に戻す。");
+      once(
+        { action: "conflict", draft: "to-draft" },
+        "`main` と衝突しているので draft に戻した。衝突を直して Ready に戻す。",
+      );
       continue;
     }
     if (issueNo === null) {
@@ -153,20 +192,40 @@ export function stalledActions(input: {
       continue;
     }
     if (pr.draft && pr.mergeable === false && idle >= 30) {
-      once({ action: "conflict-kick", draft: "ready-then-draft" }, "衝突したまま止まっているので、修正の役を起こし直した。");
+      once(
+        { action: "conflict-kick", draft: "ready-then-draft" },
+        "衝突したまま止まっているので、修正の役を起こし直した。",
+      );
       continue;
     }
     if (rereview()) continue;
     // 4: 必須の指摘が直されないまま
     const latest = pr.reviews.at(-1);
-    if (pr.draft && latest?.verdict === "changes" && sameCommit(latest.commit, pr.headSha) && idle >= 30) {
+    if (
+      pr.draft &&
+      latest?.verdict === "changes" &&
+      sameCommit(latest.commit, pr.headSha) &&
+      idle >= 30
+    ) {
       toHuman("changes-stuck", "必須の指摘が直されないまま止まっているので、人に回す。");
       continue;
     }
     // 5: CI が通ったまま止まった draft
-    if (pr.draft && pr.appCheck === "success" && changedAfterLatestReview(pr) && pr.mergeable === true && idle >= 15) {
+    if (
+      pr.draft &&
+      pr.appCheck === "success" &&
+      changedAfterLatestReview(pr) &&
+      pr.mergeable === true &&
+      idle >= 15
+    ) {
       once(
-        { action: "ready-stalled", draft: "to-ready", issue: started.length ? { number: issue!.number, removeLabels: started, addLabels: [] } : null },
+        {
+          action: "ready-stalled",
+          draft: "to-ready",
+          issue: started.length
+            ? { number: issue!.number, removeLabels: started, addLabels: [] }
+            : null,
+        },
         "CI が通ったまま止まっていたので Ready にした（レビューの役が動く）。",
       );
       continue;
@@ -190,8 +249,18 @@ export function stalledActions(input: {
     // 9: Mergify の時間切れで外れ、その後 CI も レビューも通っている
     const dequeued = pr.labels.some((l) => l === "merge:dequeued" || l === "dequeued");
     // merge:requested で入った PR も、レビューの status で自動で入った PR も同じ（Mergify は、キューに入っていた PR にだけ dequeued を付ける）
-    if (dequeued && pr.mergifyTimeout && minutesSince(pr.mergifyTimeout.at, now) >= 5 && pr.appCheck === "success" && pr.bodyCheck === "success" && okCoversHead(pr)) {
-      toHuman("checks-timeout", "Mergify の時間切れでキューから外れた。その後 CI は成功し、レビューも ok。人が `merge:requested` を付ける（付いていれば外して付け直す）と入り直す。");
+    if (
+      dequeued &&
+      pr.mergifyTimeout &&
+      minutesSince(pr.mergifyTimeout.at, now) >= 5 &&
+      pr.appCheck === "success" &&
+      pr.bodyCheck === "success" &&
+      okCoversHead(pr)
+    ) {
+      toHuman(
+        "checks-timeout",
+        "Mergify の時間切れでキューから外れた。その後 CI は成功し、レビューも ok。人が `merge:requested` を付ける（付いていれば外して付け直す）と入り直す。",
+      );
       continue;
     }
   }
@@ -217,7 +286,17 @@ export function stalledActions(input: {
   // 10: 閉じた Issue に残った印
   for (const c of input.closedStarted) {
     const started = START_LABELS.filter((l) => c.labels.includes(l));
-    if (started.length) actions.push({ target: "issue", number: c.number, action: "cleanup", removeLabels: started, addLabels: [], draft: null, issue: null, comment: null });
+    if (started.length)
+      actions.push({
+        target: "issue",
+        number: c.number,
+        action: "cleanup",
+        removeLabels: started,
+        addLabels: [],
+        draft: null,
+        issue: null,
+        comment: null,
+      });
   }
   return { role, now, actions, unknown };
 }

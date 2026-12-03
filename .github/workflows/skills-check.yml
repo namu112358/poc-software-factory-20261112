@@ -5,10 +5,22 @@ name: Skills check
 
 on:
   pull_request:
-    paths: [".claude/skills/**", "scripts/check-skills.py", "scripts/skills.lock.json", ".github/workflows/skills-check.yml"]
+    paths:
+      [
+        ".claude/skills/**",
+        "scripts/check-skills.py",
+        "scripts/skills.lock.json",
+        ".github/workflows/skills-check.yml",
+      ]
   push:
     branches: [main]
-    paths: [".claude/skills/**", "scripts/check-skills.py", "scripts/skills.lock.json", ".github/workflows/skills-check.yml"]
+    paths:
+      [
+        ".claude/skills/**",
+        "scripts/check-skills.py",
+        "scripts/skills.lock.json",
+        ".github/workflows/skills-check.yml",
+      ]
 
 permissions:
   contents: read

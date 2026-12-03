@@ -1,8 +1,9 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { openDb, type Db } from "../src/lib/db/index.ts";
+import { describe, it } from "node:test";
+
 import { formatAssigneeChange, listAssigneeChanges } from "../src/lib/assignee-history.ts";
 import { updateTasks, validateBulkUpdateInput } from "../src/lib/bulk-update.ts";
+import { openDb, type Db } from "../src/lib/db/index.ts";
 import { getTask, updateTask } from "../src/lib/tasks.ts";
 
 // まとめて替えたときの担当者の変更の履歴（#340）。
@@ -67,7 +68,9 @@ describe("まとめて担当者を替えたときの履歴", () => {
 
   it("途中のタスクの更新で失敗したら、それまでに足した履歴も残らない", () => {
     const db = openDb();
-    db.exec("CREATE TRIGGER fail_on_5 BEFORE UPDATE ON tasks WHEN NEW.id = 5 BEGIN SELECT RAISE(ABORT, 'boom'); END");
+    db.exec(
+      "CREATE TRIGGER fail_on_5 BEFORE UPDATE ON tasks WHEN NEW.id = 5 BEGIN SELECT RAISE(ABORT, 'boom'); END",
+    );
     assert.throws(() => updateTasks([2, 4, 5], { assignee: "sato" }, db, "tanaka"));
     assert.equal(count(db), 0);
     assert.equal(getTask(2, db)?.assignee, "suzuki");
@@ -97,7 +100,8 @@ describe("まとめて担当者を替えたときの履歴", () => {
   it("指定しなかったタスクの履歴は増えない", () => {
     const db = openDb();
     updateTasks([2], { assignee: "sato" }, db, "tanaka");
-    for (const id of [1, 3, 4, 5, 6, 7]) assert.deepEqual(listAssigneeChanges(id, db), [], `task ${id}`);
+    for (const id of [1, 3, 4, 5, 6, 7])
+      assert.deepEqual(listAssigneeChanges(id, db), [], `task ${id}`);
   });
 
   it("詳細画面の「担当者の履歴」に、1 件ずつ替えた分と並んで、まとめて替えた分も出る", () => {

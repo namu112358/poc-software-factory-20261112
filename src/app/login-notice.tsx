@@ -1,10 +1,11 @@
 "use client";
+import { Alert } from "@ds/components/alert/alert";
+import { Button } from "@ds/components/button/button";
 // ほかの端末で新しくログインがあったときの知らせ（#478）。「確かめた」を押すか、ログイン中の端末の画面を開くと消える。
 // ログイン中の端末の画面では、開いた時点で確かめた扱いになるので出さない。
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import { Alert } from "@ds/components/alert/alert";
-import { Button } from "@ds/components/button/button";
+
 import { acknowledgeLoginNotice } from "@/lib/login-notice-ack";
 
 const SESSIONS_PATH = "/settings/sessions";
@@ -20,7 +21,9 @@ export function LoginNoticeBanner({ throughId, lines }: { throughId: number; lin
   async function onClick() {
     setError(undefined);
     setPending(true);
-    const result = await acknowledgeLoginNotice(throughId, { fetch: (url, init) => fetch(url, init) });
+    const result = await acknowledgeLoginNotice(throughId, {
+      fetch: (url, init) => fetch(url, init),
+    });
     setPending(false);
     if (result.status === "error") {
       setError(result.message);

@@ -1,6 +1,6 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { openDb } from "../src/lib/db/index.ts";
+import { describe, it } from "node:test";
+
 import {
   clearAbsence,
   formatLeaveNote,
@@ -12,11 +12,12 @@ import {
   setAbsence,
   validateAbsenceInput,
 } from "../src/lib/absence.ts";
+import { updateTasks, validateBulkUpdateInput } from "../src/lib/bulk-update.ts";
+import { openDb } from "../src/lib/db/index.ts";
 import { listAssigneeOptions, listMemberWorkload } from "../src/lib/members.ts";
 import { todayInJapan } from "../src/lib/task-dates.ts";
-import { updateTask, getTask } from "../src/lib/tasks.ts";
-import { updateTasks, validateBulkUpdateInput } from "../src/lib/bulk-update.ts";
 import { validateTaskInput } from "../src/lib/task-validation.ts";
+import { updateTask, getTask } from "../src/lib/tasks.ts";
 
 // 休み: 2026-11-16〜2026-11-20（両端を含む）。
 const LEAVE = { startDate: "2026-11-16", endDate: "2026-11-20" };
@@ -37,16 +38,27 @@ describe("休みの登録の検証（validateAbsenceInput）", () => {
   });
 
   it("終了日が開始日より前なら、日本語のエラーで受け付けない", () => {
-    assert.deepEqual(errorsOf({ startDate: "2026-11-20", endDate: "2026-11-19" }), ["終了日は開始日と同じ日か、それより後にしてください"]);
+    assert.deepEqual(errorsOf({ startDate: "2026-11-20", endDate: "2026-11-19" }), [
+      "終了日は開始日と同じ日か、それより後にしてください",
+    ]);
   });
 
   it("日付が無い・形式が違う・実在しない日は、日本語のエラーで受け付けない", () => {
     assert.deepEqual(errorsOf({}), ["開始日を入力してください", "終了日を入力してください"]);
     assert.deepEqual(errorsOf(undefined), ["開始日を入力してください", "終了日を入力してください"]);
-    assert.deepEqual(errorsOf({ startDate: "", endDate: 20261120 }), ["開始日を入力してください", "終了日を入力してください"]);
-    assert.deepEqual(errorsOf({ startDate: "2026/11/16", endDate: "2026-11-20" }), ["開始日は正しい日付（YYYY-MM-DD）で入力してください"]);
-    assert.deepEqual(errorsOf({ startDate: "2026-11-16", endDate: "2026-02-30" }), ["終了日は正しい日付（YYYY-MM-DD）で入力してください"]);
-    assert.deepEqual(errorsOf({ startDate: "2026-13-01", endDate: "2026-11-20" }), ["開始日は正しい日付（YYYY-MM-DD）で入力してください"]);
+    assert.deepEqual(errorsOf({ startDate: "", endDate: 20261120 }), [
+      "開始日を入力してください",
+      "終了日を入力してください",
+    ]);
+    assert.deepEqual(errorsOf({ startDate: "2026/11/16", endDate: "2026-11-20" }), [
+      "開始日は正しい日付（YYYY-MM-DD）で入力してください",
+    ]);
+    assert.deepEqual(errorsOf({ startDate: "2026-11-16", endDate: "2026-02-30" }), [
+      "終了日は正しい日付（YYYY-MM-DD）で入力してください",
+    ]);
+    assert.deepEqual(errorsOf({ startDate: "2026-13-01", endDate: "2026-11-20" }), [
+      "開始日は正しい日付（YYYY-MM-DD）で入力してください",
+    ]);
   });
 });
 
@@ -65,7 +77,9 @@ describe("休みの登録・取り消し", () => {
     setAbsence("sato", LEAVE, db);
     setAbsence("sato", { startDate: "2026-12-01", endDate: "2026-12-03" }, db);
     assert.deepEqual(getAbsence("sato", db), { startDate: "2026-12-01", endDate: "2026-12-03" });
-    const count = db.prepare("SELECT COUNT(*) AS n FROM user_absences WHERE user_id = 'sato'").get() as { n: number };
+    const count = db
+      .prepare("SELECT COUNT(*) AS n FROM user_absences WHERE user_id = 'sato'")
+      .get() as { n: number };
     assert.equal(count.n, 1);
   });
 
@@ -140,8 +154,12 @@ describe("休みの表示", () => {
     setAbsence("sato", LEAVE, db);
     for (const today of ["2026-11-15", "2026-11-16", "2026-11-20"]) {
       const options = listAssigneeOptions(db, today);
-      assert.ok(options.find((o) => o.id === "sato")!.label.endsWith("（休み: 11/20 まで）"), today);
-      for (const o of options.filter((o) => o.id !== "sato")) assert.ok(!o.label.includes("休み"), `${today} ${o.id}`);
+      assert.ok(
+        options.find((o) => o.id === "sato")!.label.endsWith("（休み: 11/20 まで）"),
+        today,
+      );
+      for (const o of options.filter((o) => o.id !== "sato"))
+        assert.ok(!o.label.includes("休み"), `${today} ${o.id}`);
     }
     assert.ok(!listAssigneeOptions(db, "2026-11-21").some((o) => o.label.includes("休み")));
   });
@@ -158,7 +176,14 @@ describe("休みの表示", () => {
     const db = openDb();
     setAbsence("suzuki", LEAVE, db);
     const rows = listMemberWorkload(db, "2026-11-18");
-    assert.deepEqual(rows.map((r) => [r.id, r.leaveUntil]), [["sato", null], ["suzuki", "2026-11-20"], ["tanaka", null]]);
+    assert.deepEqual(
+      rows.map((r) => [r.id, r.leaveUntil]),
+      [
+        ["sato", null],
+        ["suzuki", "2026-11-20"],
+        ["tanaka", null],
+      ],
+    );
     assert.ok(listMemberWorkload(db, "2026-11-21").every((r) => r.leaveUntil === null));
   });
 });
