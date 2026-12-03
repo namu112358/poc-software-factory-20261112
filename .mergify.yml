@@ -29,10 +29,10 @@ queue_rules:
           # 人がマージを決めた PR も、最新のコミットがレビューを通っていること（ラベルの後の push が未レビューのまま入らないように。#499）
           - and:
               - label = merge:requested
-              - status-success = factory-reviewed
+              - check-success = factory-reviewed
           - and:
               - -label = risk:high
-              - status-success = factory-review
+              - check-success = factory-review
 
 pull_request_rules:
   - name: レビューを通った PR（risk:high 以外）と、merge:requested のラベルが付いた PR をキューに入れる
@@ -42,10 +42,10 @@ pull_request_rules:
           # 人がマージを決めた PR も、最新のコミットがレビューを通っていること（ラベルの後の push が未レビューのまま入らないように。#499）
           - and:
               - label = merge:requested
-              - status-success = factory-reviewed
+              - check-success = factory-reviewed
           - and:
               - -label = risk:high
-              - status-success = factory-review
+              - check-success = factory-review
     actions:
       queue:
         name: default
