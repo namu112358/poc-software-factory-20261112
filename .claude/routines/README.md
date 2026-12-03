@@ -18,7 +18,8 @@ flowchart LR
 - `status:ready` は承認だけで、実装は起動しない。`status:ready` があって `status:in-progress` の無い Issue は、着手を待っている。
 - `status:in-progress`（難しい用は `status:in-progress-hard`）が実装の開始の合図。付けるのは割り当て・巡回の役（作業中が 0 件のときは人）。
 - PR の Ready は「レビューして」、draft に戻すのは「直して」の合図。
-- レビューを通った PR は、自動で Mergify のキューに入る（GitHub Actions がレビューの結果を最新のコミットの status `factory-review` にし、Mergify がそれを条件にする）。Mergify が `main` を取り込み、CI を回し直してからマージする。レビューの結果の status は、レビューが書かれたとき・PR が更新されたときに付き、取りこぼしても 15 分ごとの見直しで付く（#461 より前に作られたブランチの PR も、ここで拾う）。`risk:high` の PR と、品質のゲート（`.mergify.yml`・`.github/`・`.claude/`・`scripts/`・`AGENTS.md`・`CLAUDE.md`・`docs/rulesets/`・`package.json` などの CI の動きを決めるファイル。一覧は `claim-core.ts` の `GATE_PATHS`）を変える PR は自動で入らず、人が `merge:requested` を付ける（`.mergify.yml` を変える PR は、人がキューを通さずにマージする）。
+- レビューを通った PR は、自動で Mergify のキューに入る（GitHub Actions がレビューの結果を最新のコミットの status `factory-review` にし、Mergify がそれを条件にする）。Mergify が `main` を取り込み、CI を回し直してからマージする。レビューの結果の status は、レビューが書かれたとき・PR が更新されたときに付き、取りこぼしても 15 分ごとの見直しで付く（#461 より前に作られたブランチの PR も、ここで拾う）。
+  - `risk:high` の PR と、品質のゲート（`.mergify.yml`・`.github/`・`.claude/`・`scripts/`・`AGENTS.md`・`CLAUDE.md`・`docs/rulesets/`・`package.json` などの CI の動きを決めるファイル。一覧は `claim-core.ts` の `GATE_PATHS`）を変える PR は自動で入らず、人が `merge:requested` を付ける（`.mergify.yml` を変える PR は、人がキューを通さずにマージする）。
 
 ## ラベル
 
@@ -61,10 +62,13 @@ flowchart LR
 - `.github/`・`.claude/`・`scripts/factory/`・`AGENTS.md`・`CLAUDE.md`・`docs/rulesets/` は変えない（例外は、振り返りの役が draft の PR で出す案だけ）。
 - 起動のラベル（`status:in-progress`・`status:in-progress-hard`）は、その Issue のほかのラベルを付け外ししてから 30 秒以上あけて付ける（同じ数秒にほかのラベルも付くと、実装が重ねて起動した。#429）。待つのは `node scripts/factory/claim.ts wait <秒>`（例: `wait 30`）で行う。単独の `sleep` は Claude Code に断られ、`node -e "setTimeout(...)"` はフックに断られる。
 - push するのは `claude/` で始まるブランチだけ。force push はしない。
-- コマンドは 1 回に 1 つ実行する。`&&`・`;`・`||` でつながない、`cd` しない（作業ディレクトリはリポジトリの直下なので、`git <サブコマンド>` をそのまま実行する。`git -C` は使わない。許可に当たらず承認の画面に回るため）、`rm -rf` を使わない。つないだコマンドは承認の画面で止まり、Routine はそこから進めない（05:43・05:50 UTC のレビューの Routine）。git を含まないつなぎ（`S=...; $S`、`(cmd &)`、`cat > $S/x <<'EOF'`）でも 6 回止まった。
-  - Bash のコマンドに、`;` `&` `<` `>` `$` バッククォート `\` `(` `)` `{` `}` と改行を書かない（引用符の中も）。リダイレクト・ヒアドキュメント・変数・`$(...)`・`NAME=値 npm test` のような前置きも使わない。`|` は `head`・`tail`・`grep`・`wc`・`sort` に渡す形だけ。git は cd せず、リポジトリの直下で `git <サブコマンド>` をそのまま実行し（`git -C` は使わない）、`git -c` などで設定を差し替えない。
+- コマンドは 1 回に 1 つ実行する。`&&`・`;`・`||` でつながない、`cd` しない（作業ディレクトリはリポジトリの直下なので、`git <サブコマンド>` をそのまま実行する。`git -C` は使わない。許可に当たらず承認の画面に回るため）、`rm -rf` を使わない。
+  - つないだコマンドは承認の画面で止まり、Routine はそこから進めない（05:43・05:50 UTC のレビューの Routine）。git を含まないつなぎ（`S=...; $S`、`(cmd &)`、`cat > $S/x <<'EOF'`）でも 6 回止まった。
+  - Bash のコマンドに、`;` `&` `<` `>` `$` バッククォート `\` `(` `)` `{` `}` と改行を書かない（引用符の中も）。リダイレクト・ヒアドキュメント・変数・`$(...)`・`NAME=値 npm test` のような前置きも使わない。`|` は `head`・`tail`・`grep`・`wc`・`sort` に渡す形だけ。
+  - git は cd せず、リポジトリの直下で `git <サブコマンド>` をそのまま実行し（`git -C` は使わない）、`git -c` などで設定を差し替えない。
   - よく使う形（`.claude/settings.json` の許可に当たる形）: ブランチの取り出しは `git fetch origin claude/<名前>` の後に `git switch claude/<名前>`（新しく作るときは `git switch -c claude/<名前>`）、`main` の取り込みは `git fetch origin main` の後に `git merge origin/main`、push は `git push origin claude/<名前>`、差分は `git diff origin/main...HEAD`、手順書の `main` の版は `git show origin/main:.claude/routines/<役>.md`、取り込みのコミットの差分は `git show --remerge-diff <コミット>`、前回のレビューの後のコミットは `git log --oneline <前回のコミット>..HEAD`。`design-system/` のコマンドは cd せず `npm --prefix design-system <...>`（例: `npm --prefix design-system test`）。GitHub の REST は `node scripts/factory/claim.ts rest-get <パス>` で読む（`gh`・`curl` は使わない）。
-  - 複数の手順の確かめは、Write でスクラッチパッドにスクリプト（.mjs など）を書き、`node <ファイル>` で 1 コマンドで実行する。サーバーは Bash の `run_in_background` で 1 コマンドで起動する。`git commit -m` で書けない本文は、Write でファイルに書いて `git commit -F <ファイル>` で渡す。一時のフォルダーは消さずに新しい名前で作る。
+  - 複数の手順の確かめは、Write でスクラッチパッドにスクリプト（.mjs など）を書き、`node <ファイル>` で 1 コマンドで実行する。サーバーは Bash の `run_in_background` で 1 コマンドで起動する。
+  - `git commit -m` で書けない本文は、Write でファイルに書いて `git commit -F <ファイル>` で渡す。一時のフォルダーは消さずに新しい名前で作る。
   - `.claude/settings.json` の `PreToolUse` にフック（`.claude/hooks/bash-guard.mjs`）が登録済みで、上の文字を含むコマンドは実行前に断られる（断られたら、言い換えずに分けて実行し直す）。フックの役目は、承認の画面で止まらないように早めに断って分け方を返すこと。何を実行してよいかの境界は、`.claude/settings.json` の許可（`permissions.allow`）である。
 - `claude/issue-` 以外の `claude/` の PR（有人のセッションが出した手順書・スクリプトの PR など）は、出したセッションが直す。修正の役は扱わず、衝突や必須の指摘で `status:needs-human` を付けない。レビューと、割り当ての衝突の知らせ、割り当て・巡回のレビューの起こし直し（Ready のまま 10 分レビューが無いとき。同じコミットで 2 回目は `status:needs-human`）は同じように行う。
 - GitHub の Issue・PR は、読むのを `node scripts/factory/claim.ts rest-get /repos/namu112358/poc-software-factory-20261112/<パス>`（このリポジトリの `/repos/...` で始まるパスだけを受け付ける）、書くのを `node scripts/factory/claim.ts rest-write <種類> ...` で行う。GitHub MCP は使わない（クラウドの環境が用意しなくなった。2026-11-30 に、レビューの結果を書けずに止まった）。コメント・レビュー・PR の本文は、Write でスクラッチパッドのファイルに書き、`--body-file <ファイル>` で渡す。

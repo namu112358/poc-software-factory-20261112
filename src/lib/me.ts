@@ -18,7 +18,11 @@ export function toMeResponse(
   lockNotice: LockNotice | null = null,
 ): MeResponse {
   return {
-    user: { id: user.id, name: user.name, role: user.role === "coordinator" ? "coordinator" : "member" },
+    user: {
+      id: user.id,
+      name: user.name,
+      role: user.role === "coordinator" ? "coordinator" : "member",
+    },
     loginNotice: loginNotice && {
       throughId: loginNotice.throughId,
       count: loginNotice.count,

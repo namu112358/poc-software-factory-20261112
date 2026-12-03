@@ -1,6 +1,7 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { formatJstDate } from "../src/lib/tasks.ts";
+import { describe, it } from "node:test";
+
+import { formatJstDate } from "../src/lib/task-format.ts";
 
 describe("formatJstDate（作成日の表示）", () => {
   it("日本時間の日付を YYYY-MM-DD で返す", () => {

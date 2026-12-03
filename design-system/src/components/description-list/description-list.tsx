@@ -7,7 +7,13 @@ import { cn } from "../../lib/utils";
  * `DescriptionDetails`（値）を置く。広い画面では名前と値を横に、狭い画面では縦に並べる。
  */
 function DescriptionList({ className, ...props }: React.ComponentProps<"dl">) {
-  return <dl data-slot="description-list" className={cn("m-0 flex flex-col border-t border-border", className)} {...props} />;
+  return (
+    <dl
+      data-slot="description-list"
+      className={cn("m-0 flex flex-col border-t border-border", className)}
+      {...props}
+    />
+  );
 }
 
 /** 1 つの項目（名前と値の組）。`<dl>` の中で `<div>` で包むのは HTML で許されている。 */
@@ -15,7 +21,10 @@ function DescriptionItem({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="description-item"
-      className={cn("flex flex-col gap-0.5 border-b border-border py-2 sm:flex-row sm:gap-4", className)}
+      className={cn(
+        "flex flex-col gap-0.5 border-b border-border py-2 sm:flex-row sm:gap-4",
+        className,
+      )}
       {...props}
     />
   );
@@ -34,7 +43,13 @@ function DescriptionTerm({ className, ...props }: React.ComponentProps<"dt">) {
 
 /** 項目の値。 */
 function DescriptionDetails({ className, ...props }: React.ComponentProps<"dd">) {
-  return <dd data-slot="description-details" className={cn("m-0 min-w-0 text-base text-fg", className)} {...props} />;
+  return (
+    <dd
+      data-slot="description-details"
+      className={cn("m-0 min-w-0 text-base text-fg", className)}
+      {...props}
+    />
+  );
 }
 
 export { DescriptionList, DescriptionItem, DescriptionTerm, DescriptionDetails };

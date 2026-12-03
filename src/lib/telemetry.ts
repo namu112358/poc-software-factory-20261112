@@ -24,7 +24,9 @@ export function otlpBaseEndpoint(endpoint: string): string {
 export const checklyOnlySampler: Sampler = {
   shouldSample(context: Context) {
     const fromCheckly = trace.getSpan(context)?.spanContext().traceState?.get("checkly");
-    return { decision: fromCheckly ? SamplingDecision.RECORD_AND_SAMPLED : SamplingDecision.NOT_RECORD };
+    return {
+      decision: fromCheckly ? SamplingDecision.RECORD_AND_SAMPLED : SamplingDecision.NOT_RECORD,
+    };
   },
   toString() {
     return "ChecklyOnlySampler";

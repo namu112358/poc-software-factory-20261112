@@ -6,15 +6,42 @@ import { sessionIdFromUrl } from "../core/session.ts";
 export const REPO = process.env.FACTORY_REPO ?? "namu112358/poc-software-factory-20261112";
 const API = "https://api.github.com";
 
-export type RawIssue = { number: number; body: string | null; state: string; pull_request?: unknown; labels?: { name: string }[] };
-export type RawComment = { body: string | null; created_at: string; issue_url: string; user?: { login: string } };
-export type RawPull = { number: number; draft: boolean; mergeable?: boolean | null; created_at: string; updated_at: string; head: HeadRef & { sha: string }; labels?: { name: string }[] };
-export type RawTrustedComment = { body: string | null; updated_at: string; author_association: string; user?: { login: string } };
+export type RawIssue = {
+  number: number;
+  body: string | null;
+  state: string;
+  pull_request?: unknown;
+  labels?: { name: string }[];
+};
+export type RawComment = {
+  body: string | null;
+  created_at: string;
+  issue_url: string;
+  user?: { login: string };
+};
+export type RawPull = {
+  number: number;
+  draft: boolean;
+  mergeable?: boolean | null;
+  created_at: string;
+  updated_at: string;
+  head: HeadRef & { sha: string };
+  labels?: { name: string }[];
+};
+export type RawTrustedComment = {
+  body: string | null;
+  updated_at: string;
+  author_association: string;
+  user?: { login: string };
+};
 
 function headers(): Record<string, string> {
   const token = process.env.GITHUB_TOKEN;
   // GitHub Actions の中では GITHUB_TOKEN を使う（クラウドのセッションでは、プロキシが認証を付ける）
-  return { Accept: "application/vnd.github+json", ...(token ? { Authorization: `Bearer ${token}` } : {}) };
+  return {
+    Accept: "application/vnd.github+json",
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
 }
 
 export async function get<T>(path: string): Promise<{ status: number; data: T }> {
@@ -25,10 +52,17 @@ export async function get<T>(path: string): Promise<{ status: number; data: T }>
 }
 
 /** REST に書き込む（rest-write だけが使う）。状態コードと、応答の JSON（JSON でなければ文字列、空なら null）を返す */
-export async function send(method: "POST" | "PATCH" | "DELETE", path: string, body?: unknown): Promise<{ status: number; data: unknown }> {
+export async function send(
+  method: "POST" | "PATCH" | "DELETE",
+  path: string,
+  body?: unknown,
+): Promise<{ status: number; data: unknown }> {
   const res = await fetch(`${API}${path}`, {
     method,
-    headers: { ...headers(), ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
+    headers: {
+      ...headers(),
+      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+    },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const raw = await res.text();

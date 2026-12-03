@@ -1,8 +1,15 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
 import { openDb } from "../src/lib/db/index.ts";
 import { addTag } from "../src/lib/tags.ts";
-import { clearTaskViewPrefs, hasTaskViewParams, loadTaskViewPrefs, resolveTaskViewQuery, saveTaskViewPrefs } from "../src/lib/task-view-prefs.ts";
+import {
+  clearTaskViewPrefs,
+  hasTaskViewParams,
+  loadTaskViewPrefs,
+  resolveTaskViewQuery,
+  saveTaskViewPrefs,
+} from "../src/lib/task-view-prefs.ts";
 
 function setup() {
   const db = openDb();
@@ -14,7 +21,19 @@ function setup() {
 describe("task view prefs", () => {
   it("保存した条件を、読み直すと同じ内容で返す", () => {
     const { db, a, b } = setup();
-    saveTaskViewPrefs(a, { status: "todo", assignee: b, tag: "急ぎ", q: " 資料 ", due: "overdue", sort: "due", archived: "include" }, db);
+    saveTaskViewPrefs(
+      a,
+      {
+        status: "todo",
+        assignee: b,
+        tag: "急ぎ",
+        q: " 資料 ",
+        due: "overdue",
+        sort: "due",
+        archived: "include",
+      },
+      db,
+    );
     const loaded = loadTaskViewPrefs(a, db);
     assert.equal(loaded.status, "todo");
     assert.deepEqual(loaded.assignee, [b]);
@@ -26,9 +45,23 @@ describe("task view prefs", () => {
 
   it("不正な値・今は無いタグや担当者の項目は、指定なしとして扱う", () => {
     const { db, a } = setup();
-    saveTaskViewPrefs(a, { status: "nope", assignee: "ghost", tag: "無いタグ", due: "x", sort: "bad", archived: "yes" }, db);
+    saveTaskViewPrefs(
+      a,
+      {
+        status: "nope",
+        assignee: "ghost",
+        tag: "無いタグ",
+        due: "x",
+        sort: "bad",
+        archived: "yes",
+      },
+      db,
+    );
     assert.deepEqual(loadTaskViewPrefs(a, db), {});
-    db.prepare("INSERT INTO task_view_prefs (user_id, query) VALUES (?, ?)").run(a, JSON.stringify({ status: "done", assignee: "ghost", sort: "zzz" }));
+    db.prepare("INSERT INTO task_view_prefs (user_id, query) VALUES (?, ?)").run(
+      a,
+      JSON.stringify({ status: "done", assignee: "ghost", sort: "zzz" }),
+    );
     assert.deepEqual(loadTaskViewPrefs(a, db), { status: "done" });
     db.prepare("UPDATE task_view_prefs SET query = ? WHERE user_id = ?").run("{壊れた", a);
     assert.deepEqual(loadTaskViewPrefs(a, db), {});

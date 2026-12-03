@@ -1,6 +1,7 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { isDueSoon, isOverdue, todayInJapan } from "../src/lib/tasks.ts";
+import { describe, it } from "node:test";
+
+import { isDueSoon, isOverdue, todayInJapan } from "../src/lib/task-dates.ts";
 
 // タスク詳細の「期限が近い」は isDueSoon で判定する（期限の 3 日前から当日まで。暦の日数）。
 describe("isDueSoon", () => {

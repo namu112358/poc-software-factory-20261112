@@ -16,10 +16,6 @@
     "clsx": "2.1.1",
     "tailwind-merge": "3.7.0"
   },
-  "peerDependencies": {
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0"
-  },
   "devDependencies": {
     "@storybook/addon-a11y": "10.6.7",
     "@storybook/addon-docs": "10.6.7",
@@ -39,5 +35,9 @@
     "typescript": "7.0.2",
     "vite": "8.3.8",
     "vitest": "5.1.0"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
   }
 }

@@ -1,7 +1,7 @@
+import { checkBodyFields } from "./body-fields.ts";
 import { getDb, transaction, type Db } from "./db/index.ts";
 import { restoreCutoff, restoreDeadline } from "./task-store.ts";
-import type { ValidationResult } from "./tasks.ts";
-import { checkBodyFields } from "./body-fields.ts";
+import type { ValidationResult } from "./task-types.ts";
 
 export type Comment = {
   id: number;
@@ -59,7 +59,9 @@ export function validateCommentInput(body: unknown): ValidationResult<{ body: st
 
 /** タスクのコメント（削除したものを除く）を投稿の古い順に返す。 */
 export function listComments(taskId: number, db: Db = getDb()): Comment[] {
-  const rows = db.prepare(`${SELECT} AND c.task_id = ? ORDER BY c.created_at, c.id`).all(taskId) as CommentRow[];
+  const rows = db
+    .prepare(`${SELECT} AND c.task_id = ? ORDER BY c.created_at, c.id`)
+    .all(taskId) as CommentRow[];
   return rows.map(toComment);
 }
 
@@ -67,6 +69,13 @@ export function listComments(taskId: number, db: Db = getDb()): Comment[] {
 export function getComment(id: number, db: Db = getDb()): Comment | undefined {
   const row = db.prepare(`${SELECT} AND c.id = ?`).get(id) as CommentRow | undefined;
   return row && toComment(row);
+}
+
+/** あるはずのコメントを返す（投稿・編集・元に戻した直後に読むとき）。無ければ例外を投げる。 */
+function getExistingComment(id: number, db: Db): Comment {
+  const comment = getComment(id, db);
+  if (!comment) throw new Error(`コメント（ID: ${id}）が見つかりません`);
+  return comment;
 }
 
 export function createComment(
@@ -77,7 +86,7 @@ export function createComment(
   const { lastInsertRowid } = db
     .prepare("INSERT INTO comments (task_id, author, body, created_at) VALUES (?, ?, ?, ?)")
     .run(input.taskId, input.author, input.body, now.toISOString());
-  return getComment(Number(lastInsertRowid), db)!;
+  return getExistingComment(Number(lastInsertRowid), db);
 }
 
 export type DeleteResult = "deleted" | "not_found" | "forbidden";
@@ -95,7 +104,9 @@ export function deleteComment(
   now: Date = new Date(),
 ): DeleteResult {
   const { changes } = db
-    .prepare("UPDATE comments SET deleted_at = ? WHERE id = ? AND task_id = ? AND author = ? AND deleted_at IS NULL")
+    .prepare(
+      "UPDATE comments SET deleted_at = ? WHERE id = ? AND task_id = ? AND author = ? AND deleted_at IS NULL",
+    )
     .run(now.toISOString(), commentId, taskId, userId);
   if (Number(changes) > 0) return "deleted";
   const comment = getComment(commentId, db);
@@ -115,7 +126,11 @@ export type DeletedComment = {
 };
 
 /** `now` の時点で元に戻せる（削除してから RESTORE_DAYS 日たっていない）、タスクの削除したコメント。削除した日時の新しい順（同じなら ID の大きい順）。 */
-export function listDeletedComments(taskId: number, db: Db = getDb(), now: Date = new Date()): DeletedComment[] {
+export function listDeletedComments(
+  taskId: number,
+  db: Db = getDb(),
+  now: Date = new Date(),
+): DeletedComment[] {
   const rows = db
     .prepare(
       `SELECT c.id, c.task_id, c.author, u.name AS author_name, c.body, c.created_at, c.deleted_at
@@ -136,7 +151,10 @@ export function listDeletedComments(taskId: number, db: Db = getDb(), now: Date 
   }));
 }
 
-export type RestoreCommentResult = { status: "restored"; comment: Comment } | { status: "not_found" } | { status: "forbidden" };
+export type RestoreCommentResult =
+  | { status: "restored"; comment: Comment }
+  | { status: "not_found" }
+  | { status: "forbidden" };
 
 /**
  * 削除したコメントを元に戻す。戻せるのは、削除してから RESTORE_DAYS 日たっていないコメントを書いた本人だけ。
@@ -152,11 +170,16 @@ export function restoreComment(
 ): RestoreCommentResult {
   const cutoff = restoreCutoff(now);
   const { changes } = db
-    .prepare("UPDATE comments SET deleted_at = NULL WHERE id = ? AND task_id = ? AND author = ? AND deleted_at IS NOT NULL AND deleted_at > ?")
+    .prepare(
+      "UPDATE comments SET deleted_at = NULL WHERE id = ? AND task_id = ? AND author = ? AND deleted_at IS NOT NULL AND deleted_at > ?",
+    )
     .run(commentId, taskId, userId, cutoff);
-  if (Number(changes) > 0) return { status: "restored", comment: getComment(commentId, db)! };
+  if (Number(changes) > 0)
+    return { status: "restored", comment: getExistingComment(commentId, db) };
   const restorable = db
-    .prepare("SELECT 1 FROM comments WHERE id = ? AND task_id = ? AND deleted_at IS NOT NULL AND deleted_at > ?")
+    .prepare(
+      "SELECT 1 FROM comments WHERE id = ? AND task_id = ? AND deleted_at IS NOT NULL AND deleted_at > ?",
+    )
     .get(commentId, taskId, cutoff);
   return restorable ? { status: "forbidden" } : { status: "not_found" };
 }
@@ -200,7 +223,7 @@ export function updateComment(
     if (!comment || comment.taskId !== taskId) return { status: "not_found" };
     return { status: "forbidden" };
   }
-  return { status: "updated", comment: getComment(commentId, db)! };
+  return { status: "updated", comment: getExistingComment(commentId, db) };
 }
 
 export type CommentRevision = {
@@ -212,7 +235,10 @@ export type CommentRevision = {
  * タスクのコメントごとの、編集の前の本文を、編集した日時の古い順（同じなら編集した順）で返す。
  * 削除したコメントの分も含む（戻したときにそのまま出せるように）。編集していないコメントは含まない。
  */
-export function listCommentRevisions(taskId: number, db: Db = getDb()): Map<number, CommentRevision[]> {
+export function listCommentRevisions(
+  taskId: number,
+  db: Db = getDb(),
+): Map<number, CommentRevision[]> {
   const rows = db
     .prepare(
       `SELECT r.comment_id, r.body, r.edited_at FROM comment_revisions r JOIN comments c ON c.id = r.comment_id

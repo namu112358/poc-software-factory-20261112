@@ -2,7 +2,10 @@
 export const VISIBLE_TASK_LIMIT = 5;
 
 /** 先頭の `limit` 件と、出さない件数。件数が `limit` 以下なら、出さない件数は 0。 */
-export function splitVisible<T>(items: T[], limit: number = VISIBLE_TASK_LIMIT): { shown: T[]; hiddenCount: number } {
+export function splitVisible<T>(
+  items: T[],
+  limit: number = VISIBLE_TASK_LIMIT,
+): { shown: T[]; hiddenCount: number } {
   return { shown: items.slice(0, limit), hiddenCount: Math.max(0, items.length - limit) };
 }
 

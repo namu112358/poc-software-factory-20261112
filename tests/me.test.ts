@@ -1,5 +1,6 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
 import { SESSION_TTL_MS, createSession, deleteSession, getSessionUser } from "../src/lib/auth.ts";
 import { openDb } from "../src/lib/db/index.ts";
 import { toMeResponse } from "../src/lib/me.ts";
@@ -22,7 +23,9 @@ describe("GET /api/me の応答", () => {
   it("パスワードのハッシュやトークンが混ざっていても、id と name 以外は返さない", () => {
     const db = openDb();
     const token = createSession("sato", db, now);
-    const row = db.prepare("SELECT id, name, password_hash FROM users WHERE id = 'sato'").get() as Record<string, string>;
+    const row = db
+      .prepare("SELECT id, name, password_hash FROM users WHERE id = 'sato'")
+      .get() as Record<string, string>;
     const leaky = { ...row, token, role: "member" } as unknown as User & { role: "member" };
     const body = toMeResponse(leaky);
     assert.deepEqual(Object.keys(body), ["user", "loginNotice", "lockNotice"]);
@@ -36,8 +39,14 @@ describe("GET /api/me の応答", () => {
     const db = openDb();
     const sato = createSession("sato", db, now);
     const suzuki = createSession("suzuki", db, now);
-    assert.equal(toMeResponse({ ...getSessionUser(sato, db, now)!, role: "member" }).user.id, "sato");
-    assert.equal(toMeResponse({ ...getSessionUser(suzuki, db, now)!, role: "member" }).user.id, "suzuki");
+    assert.equal(
+      toMeResponse({ ...getSessionUser(sato, db, now)!, role: "member" }).user.id,
+      "sato",
+    );
+    assert.equal(
+      toMeResponse({ ...getSessionUser(suzuki, db, now)!, role: "member" }).user.id,
+      "suzuki",
+    );
   });
 });
 

@@ -11,7 +11,11 @@ export async function loadIssue(n: number, raw?: RawIssue): Promise<IssueInfo> {
   return {
     number: n,
     body: issue.body ?? "",
-    comments: comments.map((c): Comment => ({ body: c.body ?? "", createdAt: c.created_at, author: c.user?.login })),
+    comments: comments.map((c): Comment => ({
+      body: c.body ?? "",
+      createdAt: c.created_at,
+      author: c.user?.login,
+    })),
     blockedBy: blocked.map((b) => b.number),
     labels: (issue.labels ?? []).map((l) => normalizeLabel(l.name)),
   };
@@ -21,7 +25,9 @@ export async function loadIssue(n: number, raw?: RawIssue): Promise<IssueInfo> {
 const NOT_WAITING_LABELS = [...START_LABELS, ...STALLED_LABELS, LABEL.epic, LABEL.kaizen];
 
 async function loadLabeled(label: string): Promise<IssueInfo[]> {
-  const raws = (await getAll<RawIssue>(`/repos/${REPO}/issues?state=open&labels=${encodeURIComponent(label)}`)).filter((i) => !i.pull_request);
+  const raws = (
+    await getAll<RawIssue>(`/repos/${REPO}/issues?state=open&labels=${encodeURIComponent(label)}`)
+  ).filter((i) => !i.pull_request);
   return Promise.all(raws.map((r) => loadIssue(r.number, r)));
 }
 
@@ -34,7 +40,11 @@ export async function loadInProgress(): Promise<IssueInfo[]> {
 
 /** 待っている Issue: status:ready があり、作業中・人待ち・Epic・kaizen のラベルが無い開いている Issue */
 export async function loadWaiting(): Promise<IssueInfo[]> {
-  const raws = (await getAll<RawIssue>(`/repos/${REPO}/issues?state=open&labels=${encodeURIComponent(LABEL.ready)}`)).filter(
+  const raws = (
+    await getAll<RawIssue>(
+      `/repos/${REPO}/issues?state=open&labels=${encodeURIComponent(LABEL.ready)}`,
+    )
+  ).filter(
     (i) => !i.pull_request && !(i.labels ?? []).some((l) => NOT_WAITING_LABELS.includes(l.name)),
   );
   return Promise.all(raws.map((r) => loadIssue(r.number, r)));

@@ -1,14 +1,39 @@
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
 // 取りまとめる人が、メンバーのログインを停止・再開できる（#522）。
 // API Route（src/app/api/users/[id]/suspension/route.ts など）は next/server を読み込むため単体テストから呼べない。
 // ルートは、ログインの確認の後に suspendUser・resumeUser の結果をそのまま応答の番号（403・404・400・200）にする。
 // ここでは、その判定と、停止したときの効き目（ログイン・セッション・選択肢・記録）を確かめる。
 import { describe, it } from "node:test";
-import assert from "node:assert/strict";
-import { DatabaseSync } from "node:sqlite";
+
+import { formatAssigneeChange, listAssigneeChanges } from "../src/lib/assignee-history.ts";
+import { createSession, getSessionUser, login } from "../src/lib/auth.ts";
+import { undoBulkUpdate } from "../src/lib/bulk-undo.ts";
+import { updateTasks, validateBulkUpdateInput } from "../src/lib/bulk-update.ts";
+import { createComment, listComments } from "../src/lib/comments.ts";
 import { migrate, openDb } from "../src/lib/db/index.ts";
 import { MIGRATIONS } from "../src/lib/db/migrations.ts";
 import { SEED_PASSWORD } from "../src/lib/db/seed.ts";
-import { createSession, getSessionUser, login } from "../src/lib/auth.ts";
+import { createExtension, listPendingExtensions } from "../src/lib/extensions.ts";
+import {
+  setMemberSuspended,
+  showSuspensionControl,
+  suspendedNotice,
+  memberTasksHref,
+} from "../src/lib/member-suspension.ts";
+import {
+  SUSPENDED_MARK,
+  listAssigneeOptions,
+  listMemberWorkload,
+  listSuspendedUserIds,
+  withSuspendedMark,
+} from "../src/lib/members.ts";
+import { listSuspendedBacklog } from "../src/lib/my-attention.ts";
+import { listOverdueTasks } from "../src/lib/overdue.ts";
+import { buildAssigneeFilterOptions } from "../src/lib/task-filter-form.ts";
+import { getTask, listTasks } from "../src/lib/task-read.ts";
+import { createTask, duplicateTaskForRequest, updateTask } from "../src/lib/task-store.ts";
+import { SUSPENDED_ASSIGNEE_ERROR, validateTaskInput } from "../src/lib/task-validation.ts";
 import {
   countOpenTasksOf,
   isSuspended,
@@ -19,25 +44,6 @@ import {
   suspendUser,
   SUSPENSION_REFUSAL_MESSAGES,
 } from "../src/lib/users.ts";
-import { SUSPENDED_MARK, listAssigneeOptions, listMemberWorkload, listSuspendedUserIds, withSuspendedMark } from "../src/lib/members.ts";
-import { listSuspendedBacklog } from "../src/lib/my-attention.ts";
-import { listOverdueTasks } from "../src/lib/overdue.ts";
-import { buildAssigneeFilterOptions } from "../src/lib/task-filter-form.ts";
-import { updateTasks, validateBulkUpdateInput } from "../src/lib/bulk-update.ts";
-import { undoBulkUpdate } from "../src/lib/bulk-undo.ts";
-import {
-  createTask,
-  duplicateTaskForRequest,
-  getTask,
-  listTasks,
-  SUSPENDED_ASSIGNEE_ERROR,
-  updateTask,
-  validateTaskInput,
-} from "../src/lib/tasks.ts";
-import { createComment, listComments } from "../src/lib/comments.ts";
-import { formatAssigneeChange, listAssigneeChanges } from "../src/lib/assignee-history.ts";
-import { createExtension, listPendingExtensions } from "../src/lib/extensions.ts";
-import { setMemberSuspended, showSuspensionControl, suspendedNotice, memberTasksHref } from "../src/lib/member-suspension.ts";
 
 type Db = ReturnType<typeof openDb>;
 const NOW = new Date("2026-11-13T04:00:00.000Z");
@@ -49,7 +55,8 @@ function suspend(db: Db, target: string, actor = "tanaka") {
 
 const loginOk = (db: Db, userId: string) => login(userId, SEED_PASSWORD, db, NOW).ok;
 const sessionCount = (db: Db, userId: string) =>
-  (db.prepare("SELECT COUNT(*) AS n FROM sessions WHERE user_id = ?").get(userId) as { n: number }).n;
+  (db.prepare("SELECT COUNT(*) AS n FROM sessions WHERE user_id = ?").get(userId) as { n: number })
+    .n;
 
 describe("取りまとめる人が、停止・再開できる", () => {
   it("田中（取りまとめる人）が鈴木を停止すると、停止中になり、再開すると戻る", () => {
@@ -66,7 +73,9 @@ describe("取りまとめる人が、停止・再開できる", () => {
     const db = openDb();
     suspend(db, "suzuki");
     suspendUser("tanaka", "suzuki", db, new Date("2026-11-20T00:00:00.000Z"));
-    const row = db.prepare("SELECT suspended_at FROM users WHERE id = 'suzuki'").get() as { suspended_at: string };
+    const row = db.prepare("SELECT suspended_at FROM users WHERE id = 'suzuki'").get() as {
+      suspended_at: string;
+    };
     assert.equal(row.suspended_at, NOW.toISOString());
     assert.equal(resumeUser("tanaka", "sato", db).ok, true);
     assert.equal(isSuspended("sato", db), false);
@@ -202,17 +211,29 @@ describe("停止したメンバーは、担当者の選択肢に出ず、一覧�
   it("新しいタスク・まとめての変更の選択肢と GET /api/assignees に出ない", () => {
     const db = openDb();
     suspend(db, "suzuki");
-    assert.deepEqual(listAssigneeOptions(db, "2026-11-13").map((o) => o.id), ["sato", "tanaka"]);
-    assert.deepEqual(listUserOptions(db).map((u) => u.id), ["sato", "tanaka"]);
+    assert.deepEqual(
+      listAssigneeOptions(db, "2026-11-13").map((o) => o.id),
+      ["sato", "tanaka"],
+    );
+    assert.deepEqual(
+      listUserOptions(db).map((u) => u.id),
+      ["sato", "tanaka"],
+    );
   });
 
   it("担当の変更の選択肢には、今の担当者が停止していればその人だけを（停止中）付きで残す", () => {
     const db = openDb();
     suspend(db, "suzuki");
     const forSuzukiTask = listAssigneeOptions(db, "2026-11-13", "suzuki");
-    assert.deepEqual(forSuzukiTask.map((o) => o.id), ["sato", "suzuki", "tanaka"]);
+    assert.deepEqual(
+      forSuzukiTask.map((o) => o.id),
+      ["sato", "suzuki", "tanaka"],
+    );
     assert.equal(forSuzukiTask.find((o) => o.id === "suzuki")?.label, "鈴木（停止中）");
-    assert.deepEqual(listAssigneeOptions(db, "2026-11-13", "sato").map((o) => o.id), ["sato", "tanaka"]);
+    assert.deepEqual(
+      listAssigneeOptions(db, "2026-11-13", "sato").map((o) => o.id),
+      ["sato", "tanaka"],
+    );
   });
 
   it("担当のタスクが無い人を停止しても、選択肢に出ない", () => {
@@ -228,16 +249,36 @@ describe("停止したメンバーは、担当者の選択肢に出ず、一覧�
     assert.deepEqual(listUserSummaries(db), [
       { id: "sato", name: "佐藤", suspended: false, role: "member", mustChangePassword: false },
       { id: "suzuki", name: "鈴木", suspended: true, role: "member", mustChangePassword: false },
-      { id: "tanaka", name: "田中", suspended: false, role: "coordinator", mustChangePassword: false },
+      {
+        id: "tanaka",
+        name: "田中",
+        suspended: false,
+        role: "coordinator",
+        mustChangePassword: false,
+      },
     ]);
     const rows = listMemberWorkload(db, "2026-11-13");
-    assert.deepEqual(rows.map((r) => [r.id, r.suspended]), [["sato", false], ["suzuki", true], ["tanaka", false]]);
+    assert.deepEqual(
+      rows.map((r) => [r.id, r.suspended]),
+      [
+        ["sato", false],
+        ["suzuki", true],
+        ["tanaka", false],
+      ],
+    );
   });
 
   it("GET /api/users はパスワードのハッシュなどを含めない", () => {
     const db = openDb();
     suspend(db, "suzuki");
-    for (const u of listUserSummaries(db)) assert.deepEqual(Object.keys(u).sort(), ["id", "mustChangePassword", "name", "role", "suspended"]);
+    for (const u of listUserSummaries(db))
+      assert.deepEqual(Object.keys(u).sort(), [
+        "id",
+        "mustChangePassword",
+        "name",
+        "role",
+        "suspended",
+      ]);
   });
 
   it("一覧の絞り込みには残り、名前に（停止中）が付く（引き継ぐタスクを探せる）", () => {
@@ -253,18 +294,34 @@ describe("停止したメンバーは、担当者の選択肢に出ず、一覧�
     const db = openDb();
     suspend(db, "suzuki");
     resumeUser("tanaka", "suzuki", db);
-    assert.deepEqual(listAssigneeOptions(db, "2026-11-13").map((o) => o.id), ["sato", "suzuki", "tanaka"]);
-    assert.deepEqual(listUserOptions(db).map((u) => u.id), ["sato", "suzuki", "tanaka"]);
-    assert.equal(buildAssigneeFilterOptions([], db).find((o) => o.value === "suzuki")?.label, "鈴木");
+    assert.deepEqual(
+      listAssigneeOptions(db, "2026-11-13").map((o) => o.id),
+      ["sato", "suzuki", "tanaka"],
+    );
+    assert.deepEqual(
+      listUserOptions(db).map((u) => u.id),
+      ["sato", "suzuki", "tanaka"],
+    );
+    assert.equal(
+      buildAssigneeFilterOptions([], db).find((o) => o.value === "suzuki")?.label,
+      "鈴木",
+    );
   });
 });
 
 describe("停止したメンバーの記録は残り、名前も出る", () => {
   it("担当のタスク・コメント・担当者の履歴・延長の申請が残り、名前が出る", () => {
     const db = openDb();
-    const task = createTask({ title: "引き継ぐ作業", status: "todo", assignee: "suzuki", dueDate: "2026-11-30" }, db);
+    const task = createTask(
+      { title: "引き継ぐ作業", status: "todo", assignee: "suzuki", dueDate: "2026-11-30" },
+      db,
+    );
     createComment({ taskId: task.id, author: "suzuki", body: "途中まで進めました" }, db, NOW);
-    const ext = createExtension({ taskId: task.id, requester: "suzuki", newDueDate: "2026-12-05", reason: "待ち" }, db, NOW);
+    const ext = createExtension(
+      { taskId: task.id, requester: "suzuki", newDueDate: "2026-12-05", reason: "待ち" },
+      db,
+      NOW,
+    );
     assert.notEqual(ext, "conflict");
     updateTask(task.id, { assignee: "sato" }, db, "tanaka");
     updateTask(task.id, { assignee: "suzuki" }, db, "tanaka");
@@ -273,8 +330,14 @@ describe("停止したメンバーの記録は残り、名前も出る", () => {
     assert.equal(getTask(task.id, db)?.assignee, "suzuki");
     assert.equal(listComments(task.id, db)[0].authorName, "鈴木");
     const history = listAssigneeChanges(task.id, db).map(formatAssigneeChange);
-    assert.ok(history.some((h) => h.includes("鈴木")), history.join("\n"));
-    assert.equal(listPendingExtensions(db).find((e) => e.taskId === task.id)?.requesterName, "鈴木");
+    assert.ok(
+      history.some((h) => h.includes("鈴木")),
+      history.join("\n"),
+    );
+    assert.equal(
+      listPendingExtensions(db).find((e) => e.taskId === task.id)?.requesterName,
+      "鈴木",
+    );
     assert.ok(listUsers(db).some((u) => u.id === "suzuki" && u.name === "鈴木"));
   });
 });
@@ -283,23 +346,39 @@ describe("停止したメンバーを担当者にするタスクの作成・更�
   it("作成（POST /api/tasks）で停止した人を担当者にすると誤り", () => {
     const db = openDb();
     suspend(db, "suzuki");
-    const r = validateTaskInput({ title: "新しい作業", status: "todo", assignee: "suzuki", dueDate: "2026-11-30" }, {}, db);
+    const r = validateTaskInput(
+      { title: "新しい作業", status: "todo", assignee: "suzuki", dueDate: "2026-11-30" },
+      {},
+      db,
+    );
     assert.deepEqual(r, { ok: false, errors: [SUSPENDED_ASSIGNEE_ERROR] });
   });
 
   it("更新（PATCH /api/tasks/:id）で停止した人へ担当を替えると誤り", () => {
     const db = openDb();
     suspend(db, "suzuki");
-    const r = validateTaskInput({ assignee: "suzuki" }, { partial: true, currentAssignee: "sato" }, db);
+    const r = validateTaskInput(
+      { assignee: "suzuki" },
+      { partial: true, currentAssignee: "sato" },
+      db,
+    );
     assert.deepEqual(r, { ok: false, errors: [SUSPENDED_ASSIGNEE_ERROR] });
   });
 
   it("担当を変えずに（今の担当者のまま）ほかの項目を直すのは通す", () => {
     const db = openDb();
     suspend(db, "suzuki");
-    const r = validateTaskInput({ title: "直した題名", assignee: "suzuki" }, { partial: true, currentAssignee: "suzuki" }, db);
+    const r = validateTaskInput(
+      { title: "直した題名", assignee: "suzuki" },
+      { partial: true, currentAssignee: "suzuki" },
+      db,
+    );
     assert.equal(r.ok, true);
-    assert.equal(validateTaskInput({ title: "直した題名" }, { partial: true, currentAssignee: "suzuki" }, db).ok, true);
+    assert.equal(
+      validateTaskInput({ title: "直した題名" }, { partial: true, currentAssignee: "suzuki" }, db)
+        .ok,
+      true,
+    );
   });
 
   it("まとめての変更（POST /api/tasks/bulk-update）で停止した人へ替えると誤り。ステータスだけなら通す", () => {
@@ -307,7 +386,10 @@ describe("停止したメンバーを担当者にするタスクの作成・更�
     suspend(db, "suzuki");
     const r = validateBulkUpdateInput({ ids: [1, 2], changes: { assignee: "suzuki" } }, db);
     assert.deepEqual(r, { ok: false, errors: [SUSPENDED_ASSIGNEE_ERROR] });
-    assert.equal(validateBulkUpdateInput({ ids: [2, 5], changes: { status: "done" } }, db).ok, true);
+    assert.equal(
+      validateBulkUpdateInput({ ids: [2, 5], changes: { status: "done" } }, db).ok,
+      true,
+    );
   });
 
   it("複製（POST /api/tasks/:id/duplicate）で、元の担当者が停止していれば複製しない", () => {
@@ -315,7 +397,10 @@ describe("停止したメンバーを担当者にするタスクの作成・更�
     const suzukiTask = listTasks({ assignees: ["suzuki"] }, db)[0];
     const before = listTasks({}, db).length;
     suspend(db, "suzuki");
-    assert.deepEqual(duplicateTaskForRequest(suzukiTask.id, db), { ok: false, reason: "suspended_assignee" });
+    assert.deepEqual(duplicateTaskForRequest(suzukiTask.id, db), {
+      ok: false,
+      reason: "suspended_assignee",
+    });
     assert.equal(listTasks({}, db).length, before);
     const satoTask = listTasks({ assignees: ["sato"] }, db)[0];
     assert.equal(duplicateTaskForRequest(satoTask.id, db).ok, true);
@@ -328,18 +413,24 @@ describe("停止したメンバーを担当者にするタスクの作成・更�
     const result = updateTasks(ids, { assignee: "sato" }, db, "tanaka", NOW);
     assert.ok(result.ok && result.undo);
     suspend(db, "suzuki");
-    const undone = undoBulkUpdate(result.undo!.id, "tanaka", db, new Date(NOW.getTime() + 1000));
-    assert.deepEqual(undone, { ok: true, restoredIds: [], skippedIds: [...ids].sort((a, b) => a - b) });
+    const undone = undoBulkUpdate(result.undo.id, "tanaka", db, new Date(NOW.getTime() + 1000));
+    assert.deepEqual(undone, {
+      ok: true,
+      restoredIds: [],
+      skippedIds: [...ids].sort((a, b) => a - b),
+    });
     for (const id of ids) assert.equal(getTask(id, db)?.assignee, "sato");
   });
 
   it("元に戻す変更がステータスだけなら、担当者が停止していても戻せる", () => {
     const db = openDb();
-    const ids = listTasks({ assignees: ["suzuki"] }, db).filter((t) => t.status !== "done").map((t) => t.id);
+    const ids = listTasks({ assignees: ["suzuki"] }, db)
+      .filter((t) => t.status !== "done")
+      .map((t) => t.id);
     const result = updateTasks(ids, { status: "done" }, db, "tanaka", NOW);
     assert.ok(result.ok && result.undo);
     suspend(db, "suzuki");
-    const undone = undoBulkUpdate(result.undo!.id, "tanaka", db, new Date(NOW.getTime() + 1000));
+    const undone = undoBulkUpdate(result.undo.id, "tanaka", db, new Date(NOW.getTime() + 1000));
     assert.ok(undone.ok);
     assert.deepEqual(undone.ok && undone.restoredIds.length, ids.length);
   });
@@ -348,7 +439,11 @@ describe("停止したメンバーを担当者にするタスクの作成・更�
     const db = openDb();
     suspend(db, "suzuki");
     resumeUser("tanaka", "suzuki", db);
-    const r = validateTaskInput({ title: "新しい作業", status: "todo", assignee: "suzuki", dueDate: "2026-11-30" }, {}, db);
+    const r = validateTaskInput(
+      { title: "新しい作業", status: "todo", assignee: "suzuki", dueDate: "2026-11-30" },
+      {},
+      db,
+    );
     assert.equal(r.ok, true);
   });
 });
@@ -374,10 +469,17 @@ describe("停止・再開のボタンの通信", () => {
       { url: "/api/users/suzuki/suspension", method: "DELETE" },
     ]);
     const ng = await setMemberSuspended("tanaka", true, {
-      fetch: async () => ({ ok: false, json: async () => ({ error: SUSPENSION_REFUSAL_MESSAGES.self }) }),
+      fetch: async () => ({
+        ok: false,
+        json: async () => ({ error: SUSPENSION_REFUSAL_MESSAGES.self }),
+      }),
     });
     assert.deepEqual(ng, { status: "error", message: SUSPENSION_REFUSAL_MESSAGES.self });
-    const down = await setMemberSuspended("suzuki", false, { fetch: async () => { throw new Error("offline"); } });
+    const down = await setMemberSuspended("suzuki", false, {
+      fetch: async () => {
+        throw new Error("offline");
+      },
+    });
     assert.deepEqual(down, { status: "error", message: "ログインを再開できませんでした。" });
   });
 });
@@ -385,16 +487,34 @@ describe("停止・再開のボタンの通信", () => {
 describe("マイグレーション", () => {
   it("前からある DB の利用者は、だれも停止していない状態から始まる", () => {
     const old = new DatabaseSync(":memory:");
-    migrate(old, MIGRATIONS.filter((m) => m.version < 28));
+    migrate(
+      old,
+      MIGRATIONS.filter((m) => m.version < 28),
+    );
     old.exec("INSERT INTO users (id, name) VALUES ('sato', '佐藤'), ('yamada', '山田')");
     migrate(old);
-    assert.deepEqual(listUserSummaries(old).map((u) => u.suspended), [false, false]);
+    assert.deepEqual(
+      listUserSummaries(old).map((u) => u.suspended),
+      [false, false],
+    );
   });
 });
 
 describe("停止した後に残ったタスクへの気づき（#538）", () => {
   const add = (db: Db, title: string, assignee: string, extra: Record<string, unknown> = {}) =>
-    createTask({ title, status: "todo", assignee, dueDate: "2026-11-01", priority: "medium", estimateMinutes: null, memo: "", ...extra }, db);
+    createTask(
+      {
+        title,
+        status: "todo",
+        assignee,
+        dueDate: "2026-11-01",
+        priority: "medium",
+        estimateMinutes: null,
+        memo: "",
+        ...extra,
+      },
+      db,
+    );
 
   it("停止した人ごとの未完了の件数が取りまとめる人だけに出る。完了・アーカイブ・削除は数えない", () => {
     const db = openDb();
@@ -404,10 +524,15 @@ describe("停止した後に残ったタスクへの気づき（#538）", () => 
     add(db, "完了", "suzuki", { status: "done" });
     add(db, "アーカイブ", "suzuki", { archived: true });
     const gone = add(db, "削除", "suzuki");
-    db.prepare("UPDATE tasks SET deleted_at = ? WHERE id = ?").run(NOW.toISOString(), (gone as { id: number }).id);
+    db.prepare("UPDATE tasks SET deleted_at = ? WHERE id = ?").run(
+      NOW.toISOString(),
+      (gone as { id: number }).id,
+    );
     assert.deepEqual(listSuspendedBacklog("tanaka", db), []); // まだ停止していない
     suspend(db, "suzuki");
-    assert.deepEqual(listSuspendedBacklog("tanaka", db), [{ id: "suzuki", name: "鈴木", count: 2 }]);
+    assert.deepEqual(listSuspendedBacklog("tanaka", db), [
+      { id: "suzuki", name: "鈴木", count: 2 },
+    ]);
     assert.deepEqual(listSuspendedBacklog("sato", db), []); // 取りまとめる人ではない
     assert.equal(countOpenTasksOf("suzuki", db), 2);
     assert.equal(memberTasksHref("suzuki"), "/tasks?assignee=suzuki");
@@ -419,7 +544,10 @@ describe("停止した後に残ったタスクへの気づき（#538）", () => 
     const t = add(db, "a", "suzuki") as { id: number };
     suspend(db, "suzuki");
     suspend(db, "sato");
-    assert.deepEqual(listSuspendedBacklog("tanaka", db).map((r) => r.id), ["suzuki"]);
+    assert.deepEqual(
+      listSuspendedBacklog("tanaka", db).map((r) => r.id),
+      ["suzuki"],
+    );
     db.prepare("UPDATE tasks SET assignee = 'tanaka' WHERE id = ?").run(t.id);
     assert.deepEqual(listSuspendedBacklog("tanaka", db), []);
     db.prepare("UPDATE tasks SET assignee = 'suzuki' WHERE id = ?").run(t.id);
@@ -446,7 +574,9 @@ describe("停止した後に残ったタスクへの気づき（#538）", () => 
   });
 
   it("停止のボタンは、応答の件数から案内を出す", async () => {
-    const res = await setMemberSuspended("suzuki", true, { fetch: async () => ({ ok: true, json: async () => ({ openTaskCount: 3 }) }) });
+    const res = await setMemberSuspended("suzuki", true, {
+      fetch: async () => ({ ok: true, json: async () => ({ openTaskCount: 3 }) }),
+    });
     assert.deepEqual(res, { status: "done", suspended: true, openTaskCount: 3 });
     assert.match(suspendedNotice("鈴木", 3), /3 件残っています/);
     assert.match(suspendedNotice("鈴木", 0), /残っていません/);

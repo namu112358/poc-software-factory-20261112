@@ -9,8 +9,16 @@ export const WAIT_MAX_SECONDS = 600;
  */
 export function parseWaitSeconds(value: string | undefined): number {
   const s = Number(value);
-  if (value === undefined || !/^\d+$/.test(value) || !Number.isInteger(s) || s < 1 || s > WAIT_MAX_SECONDS) {
-    throw new Error(`待つ秒数を 1〜${WAIT_MAX_SECONDS} の整数で指定する（例: node scripts/factory/claim.ts wait 30）`);
+  if (
+    value === undefined ||
+    !/^\d+$/.test(value) ||
+    !Number.isInteger(s) ||
+    s < 1 ||
+    s > WAIT_MAX_SECONDS
+  ) {
+    throw new Error(
+      `待つ秒数を 1〜${WAIT_MAX_SECONDS} の整数で指定する（例: node scripts/factory/claim.ts wait 30）`,
+    );
   }
   return s;
 }

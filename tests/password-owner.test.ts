@@ -1,5 +1,6 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
 import { passwordOwnerMessage } from "../src/lib/password-owner.ts";
 
 describe("パスワード変更画面の、変更する人の表示", () => {

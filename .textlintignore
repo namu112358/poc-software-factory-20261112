@@ -1,0 +1,3 @@
+# 外から写した Skills は、手で直さない（scripts/sync-skills.sh で更新する）
+.claude/skills/**
+**/node_modules/**

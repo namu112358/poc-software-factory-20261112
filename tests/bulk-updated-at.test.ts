@@ -1,9 +1,11 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { openDb, type Db } from "../src/lib/db/index.ts";
+import { describe, it } from "node:test";
+
 import { listAssigneeChanges } from "../src/lib/assignee-history.ts";
 import { updateTasks } from "../src/lib/bulk-update.ts";
-import { completeTasks, getTask, updateTask, updateTaskIfUnchanged } from "../src/lib/tasks.ts";
+import { openDb, type Db } from "../src/lib/db/index.ts";
+import { getTask } from "../src/lib/task-read.ts";
+import { completeTasks, updateTask, updateTaskIfUnchanged } from "../src/lib/task-store.ts";
 
 // まとめての更新でも、更新日時が前回より必ず後になること（#362）。
 // 時刻を引数で渡し、1 件ずつの更新と同じミリ秒（または時計が戻った）の更新を確実に作る。
@@ -25,7 +27,11 @@ describe("まとめて担当者を替えたときの更新日時（#362）", () 
     const sameMs = new Date(updatedAt(db, 4));
     const result = updateTasks([4], { assignee: "sato" }, db, "tanaka", sameMs); // suzuki → sato
     assert.ok(result.ok);
-    const history = listAssigneeChanges(4, db).map((c) => [c.fromAssignee, c.toAssignee, c.changedBy]);
+    const history = listAssigneeChanges(4, db).map((c) => [
+      c.fromAssignee,
+      c.toAssignee,
+      c.changedBy,
+    ]);
     assert.deepEqual(history, [
       ["suzuki", "sato", "tanaka"],
       ["tanaka", "suzuki", "sato"],
@@ -35,7 +41,13 @@ describe("まとめて担当者を替えたときの更新日時（#362）", () 
   it("同じミリ秒でまとめて替えると、更新日時は前回の 1 ミリ秒後になり、履歴の日時も同じ値になる", () => {
     const db = openDb();
     setUpdatedAt(db, 4, "2026-11-12T18:24:00.123Z");
-    const result = updateTasks([4], { assignee: "sato" }, db, "tanaka", new Date("2026-11-12T18:24:00.123Z"));
+    const result = updateTasks(
+      [4],
+      { assignee: "sato" },
+      db,
+      "tanaka",
+      new Date("2026-11-12T18:24:00.123Z"),
+    );
     assert.ok(result.ok);
     assert.equal(updatedAt(db, 4), "2026-11-12T18:24:00.124Z");
     assert.equal(listAssigneeChanges(4, db)[0].changedAt, "2026-11-12T18:24:00.124Z");
@@ -44,7 +56,13 @@ describe("まとめて担当者を替えたときの更新日時（#362）", () 
   it("時計が前回の更新日時より前を指していても、更新日時は前回より後になる", () => {
     const db = openDb();
     setUpdatedAt(db, 2, "2026-11-12T18:24:00.500Z");
-    const result = updateTasks([2], { status: "done" }, db, "tanaka", new Date("2026-11-12T18:23:59.000Z"));
+    const result = updateTasks(
+      [2],
+      { status: "done" },
+      db,
+      "tanaka",
+      new Date("2026-11-12T18:23:59.000Z"),
+    );
     assert.ok(result.ok);
     assert.equal(updatedAt(db, 2), "2026-11-12T18:24:00.501Z");
     assert.equal(getTask(2, db)!.completedAt, "2026-11-12T18:24:00.501Z");
@@ -62,7 +80,13 @@ describe("まとめて担当者を替えたときの更新日時（#362）", () 
     setUpdatedAt(db, 2, "2026-11-12T18:24:00.100Z");
     setUpdatedAt(db, 4, "2026-11-12T18:24:00.900Z");
     setUpdatedAt(db, 5, "2026-11-12T18:24:00.300Z");
-    const result = updateTasks([2, 4, 5], { assignee: "sato" }, db, "tanaka", new Date("2026-11-12T18:24:00.300Z"));
+    const result = updateTasks(
+      [2, 4, 5],
+      { assignee: "sato" },
+      db,
+      "tanaka",
+      new Date("2026-11-12T18:24:00.300Z"),
+    );
     assert.ok(result.ok);
     assert.equal(updatedAt(db, 2), "2026-11-12T18:24:00.300Z");
     assert.equal(updatedAt(db, 4), "2026-11-12T18:24:00.901Z");
@@ -79,7 +103,13 @@ describe("まとめて担当者を替えたときの更新日時（#362）", () 
   it("存在しない ID が混じると、どのタスクの更新日時も変えない", () => {
     const db = openDb();
     const before = updatedAt(db, 2);
-    const result = updateTasks([2, 9999], { assignee: "sato" }, db, "tanaka", new Date(Date.parse(before) + 1000));
+    const result = updateTasks(
+      [2, 9999],
+      { assignee: "sato" },
+      db,
+      "tanaka",
+      new Date(Date.parse(before) + 1000),
+    );
     assert.equal(result.ok, false);
     assert.equal(updatedAt(db, 2), before);
   });
@@ -88,7 +118,13 @@ describe("まとめて担当者を替えたときの更新日時（#362）", () 
     const db = openDb();
     const opened = updatedAt(db, 4); // 編集を始めたときの更新日時
     updateTasks([4], { assignee: "sato" }, db, "tanaka", new Date(opened));
-    const result = updateTaskIfUnchanged(4, { title: "上書きしようとした題名" }, opened, db, "suzuki");
+    const result = updateTaskIfUnchanged(
+      4,
+      { title: "上書きしようとした題名" },
+      opened,
+      db,
+      "suzuki",
+    );
     assert.equal(result.ok, false);
     assert.ok(!result.ok && result.reason === "conflict");
     assert.equal(result.task.assignee, "sato");

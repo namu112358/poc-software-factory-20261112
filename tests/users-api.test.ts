@@ -1,12 +1,16 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
 import { openDb } from "../src/lib/db/index.ts";
 import { listUserOptions } from "../src/lib/users.ts";
 
 describe("listUserOptions", () => {
   it("returns every user's id and name in ascending id order", () => {
     const users = listUserOptions(openDb());
-    assert.deepEqual(users.map((u) => u.id), ["sato", "suzuki", "tanaka"]);
+    assert.deepEqual(
+      users.map((u) => u.id),
+      ["sato", "suzuki", "tanaka"],
+    );
     assert.equal(users[0].name, "佐藤");
   });
 

@@ -10,7 +10,10 @@ type Deps = {
 };
 
 /** POST /api/login-notices に、画面に出した知らせの throughId を送る。失敗したら画面に出す文言を返す。 */
-export async function acknowledgeLoginNotice(throughId: number, deps: Deps): Promise<AcknowledgeResult> {
+export async function acknowledgeLoginNotice(
+  throughId: number,
+  deps: Deps,
+): Promise<AcknowledgeResult> {
   const fallback = "知らせを消せませんでした。";
   try {
     const res = await deps.fetch("/api/login-notices", {

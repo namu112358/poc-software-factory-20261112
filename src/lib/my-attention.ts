@@ -1,7 +1,7 @@
 import { getDb, type Db } from "./db/index.ts";
 import { listPendingExtensions, type PendingExtensionRow } from "./extensions.ts";
-import { isCoordinator } from "./users.ts";
 import { addDays, DUE_SOON_DAYS, todayInJapan } from "./task-dates.ts";
+import { isCoordinator } from "./users.ts";
 
 export type MyTaskRow = {
   id: number;
@@ -16,7 +16,11 @@ export const NOTHING_TO_DO_TEXT = "対応が必要なものはありません";
  * 自分が担当で、未完了・アーカイブしていないタスクのうち、期限切れ（今日より前）と
  * 期限間近（今日から DUE_SOON_DAYS 日後まで）のもの。期限の近い順（同じなら ID 順）。日付は日本時間。
  */
-export function listMyDueTasks(userId: string, db: Db = getDb(), today: string = todayInJapan()): MyTaskRow[] {
+export function listMyDueTasks(
+  userId: string,
+  db: Db = getDb(),
+  today: string = todayInJapan(),
+): MyTaskRow[] {
   const limit = addDays(today, DUE_SOON_DAYS);
   const rows = db
     .prepare(
@@ -60,7 +64,10 @@ export function listSuspendedBacklog(userId: string, db: Db = getDb()): Suspende
 export const MY_ATTENTION_LIMIT = 5;
 
 /** 先頭から `limit` 件までを出し、残りの件数を返す。`limit` 以下なら残りは 0。 */
-export function limitItems<T>(items: T[], limit: number = MY_ATTENTION_LIMIT): { shown: T[]; hidden: number } {
+export function limitItems<T>(
+  items: T[],
+  limit: number = MY_ATTENTION_LIMIT,
+): { shown: T[]; hidden: number } {
   return { shown: items.slice(0, limit), hidden: Math.max(0, items.length - limit) };
 }
 

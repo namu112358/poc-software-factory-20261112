@@ -12,11 +12,29 @@ export async function runRelabel() {
   const [inProgress, b] = await Promise.all([loadInProgress(), loadBudget()]);
   const issues = await Promise.all(
     inProgress.map(async (i) => {
-      const events = await getAll<{ event: string; created_at: string; label?: { name: string } }>(`/repos/${REPO}/issues/${i.number}/events`);
-      const last = events.filter((e) => e.event === "labeled" && START_LABELS.includes(normalizeLabel(e.label?.name ?? ""))).pop();
-      return { number: i.number, label: normalizeLabel(last?.label?.name ?? LABEL.inProgress), labeledAt: last?.created_at ?? "", comments: i.comments, hasPr: (await ownPr(i.number)) !== null };
+      const events = await getAll<{ event: string; created_at: string; label?: { name: string } }>(
+        `/repos/${REPO}/issues/${i.number}/events`,
+      );
+      const last = events
+        .filter(
+          (e) =>
+            e.event === "labeled" && START_LABELS.includes(normalizeLabel(e.label?.name ?? "")),
+        )
+        .pop();
+      return {
+        number: i.number,
+        label: normalizeLabel(last?.label?.name ?? LABEL.inProgress),
+        labeledAt: last?.created_at ?? "",
+        comments: i.comments,
+        hasPr: (await ownPr(i.number)) !== null,
+      };
     }),
   );
-  const r = relabelTargets({ issues: issues.filter((i) => i.labeledAt), now: new Date().toISOString(), minMinutes: minutes, remaining: b.remaining });
+  const r = relabelTargets({
+    issues: issues.filter((i) => i.labeledAt),
+    now: new Date().toISOString(),
+    minMinutes: minutes,
+    remaining: b.remaining,
+  });
   return { ...b, minutes, ...r };
 }

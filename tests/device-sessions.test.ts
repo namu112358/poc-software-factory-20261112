@@ -1,6 +1,8 @@
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
 // ログイン中の端末の一覧と、ほかの端末を切る（#334）。
 import { describe, it } from "node:test";
-import assert from "node:assert/strict";
+
 import {
   SESSION_TTL_MS,
   USER_AGENT_MAX_LENGTH,
@@ -12,6 +14,7 @@ import {
 import { migrate, openDb, type Db } from "../src/lib/db/index.ts";
 import { MIGRATIONS } from "../src/lib/db/migrations.ts";
 import { SEED_PASSWORD } from "../src/lib/db/seed.ts";
+import { revokeDevice } from "../src/lib/device-revoke.ts";
 import {
   describeDevice,
   formatLoggedInAt,
@@ -19,14 +22,13 @@ import {
   listDeviceSessions,
   revokeDeviceSession,
 } from "../src/lib/device-sessions.ts";
-import { revokeDevice } from "../src/lib/device-revoke.ts";
-import { DatabaseSync } from "node:sqlite";
 
 const CHROME_MAC =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 const SAFARI_IPHONE =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";
-const FIREFOX_WIN = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0";
+const FIREFOX_WIN =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0";
 const EDGE_WIN =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0";
 const CHROME_ANDROID =
@@ -43,7 +45,9 @@ function tokenOf(result: ReturnType<typeof login>): string {
 }
 
 function deviceIdOf(db: Db, token: string): string {
-  return (db.prepare("SELECT device_id FROM sessions WHERE token = ?").get(token) as { device_id: string }).device_id;
+  return (
+    db.prepare("SELECT device_id FROM sessions WHERE token = ?").get(token) as { device_id: string }
+  ).device_id;
 }
 
 function countSessions(db: Db): number {
@@ -117,11 +121,16 @@ describe("ログイン中の端末の一覧", () => {
     const db = openDb();
     const current = createSession("sato", db, T1);
     const legacy = createSession("sato", db, T3);
-    db.prepare("UPDATE sessions SET created_at = NULL, user_agent = NULL WHERE token = ?").run(legacy);
+    db.prepare("UPDATE sessions SET created_at = NULL, user_agent = NULL WHERE token = ?").run(
+      legacy,
+    );
     const list = listDeviceSessions(current, db, NOW);
-    assert.deepEqual(list?.map((s) => s.id), [deviceIdOf(db, current), deviceIdOf(db, legacy)]);
+    assert.deepEqual(
+      list?.map((s) => s.id),
+      [deviceIdOf(db, current), deviceIdOf(db, legacy)],
+    );
     assert.equal(list?.[1].loggedInAt, null);
-    assert.equal(formatLoggedInAt(list![1].loggedInAt), "不明");
+    assert.equal(formatLoggedInAt(list[1].loggedInAt), "不明");
     assert.equal(list?.[1].device, "不明な端末");
   });
 });
@@ -158,8 +167,19 @@ describe("ほかの端末を切る", () => {
     const db = openDb();
     const current = createSession("sato", db, T1);
     const other = createSession("sato", db, T1);
-    for (const id of ["0".repeat(32), "abc", "", undefined, 1, other, deviceIdOf(db, other).toUpperCase()]) {
-      assert.deepEqual(revokeDeviceSession(current, id, db, NOW), { ok: false, reason: "not-found" });
+    for (const id of [
+      "0".repeat(32),
+      "abc",
+      "",
+      undefined,
+      1,
+      other,
+      deviceIdOf(db, other).toUpperCase(),
+    ]) {
+      assert.deepEqual(revokeDeviceSession(current, id, db, NOW), {
+        ok: false,
+        reason: "not-found",
+      });
     }
     assert.equal(countSessions(db), 2);
   });
@@ -216,7 +236,9 @@ describe("端末の種類", () => {
     assert.equal(describeDevice(EDGE_WIN), "Edge / Windows");
     assert.equal(describeDevice(CHROME_ANDROID), "Chrome / Android");
     assert.equal(
-      describeDevice("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36"),
+      describeDevice(
+        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36",
+      ),
       "Chrome / Linux",
     );
   });
@@ -232,13 +254,19 @@ describe("端末の種類", () => {
   it("ログインしたときの User-Agent を記録する。無い・空白だけなら不明、長すぎれば上限で切る", () => {
     const db = openDb();
     const ua = (token: string) =>
-      (db.prepare("SELECT user_agent FROM sessions WHERE token = ?").get(token) as { user_agent: string | null })
-        .user_agent;
+      (
+        db.prepare("SELECT user_agent FROM sessions WHERE token = ?").get(token) as {
+          user_agent: string | null;
+        }
+      ).user_agent;
     assert.equal(ua(tokenOf(login("sato", SEED_PASSWORD, db, T1, CHROME_MAC))), CHROME_MAC);
     assert.equal(ua(tokenOf(login("sato", SEED_PASSWORD, db, T1))), null);
     assert.equal(ua(tokenOf(login("sato", SEED_PASSWORD, db, T1, "   "))), null);
     const long = CHROME_MAC + "x".repeat(USER_AGENT_MAX_LENGTH);
-    assert.equal(ua(tokenOf(login("sato", SEED_PASSWORD, db, T1, long))), long.slice(0, USER_AGENT_MAX_LENGTH));
+    assert.equal(
+      ua(tokenOf(login("sato", SEED_PASSWORD, db, T1, long))),
+      long.slice(0, USER_AGENT_MAX_LENGTH),
+    );
   });
 });
 
@@ -259,12 +287,13 @@ describe("マイグレーション 16（端末の記録）", () => {
     );
     db.prepare("INSERT INTO users (id, name) VALUES ('sato', '佐藤')").run();
     const expires = new Date(NOW.getTime() + 1000).toISOString();
-    db.prepare("INSERT INTO sessions (token, user_id, expires_at) VALUES ('t1', 'sato', ?), ('t2', 'sato', ?)").run(
-      expires,
-      expires,
-    );
+    db.prepare(
+      "INSERT INTO sessions (token, user_id, expires_at) VALUES ('t1', 'sato', ?), ('t2', 'sato', ?)",
+    ).run(expires, expires);
     migrate(db);
-    const rows = db.prepare("SELECT device_id, created_at, user_agent FROM sessions ORDER BY token").all() as {
+    const rows = db
+      .prepare("SELECT device_id, created_at, user_agent FROM sessions ORDER BY token")
+      .all() as {
       device_id: string;
       created_at: string | null;
       user_agent: string | null;
@@ -298,11 +327,15 @@ describe("「この端末を切る」ボタンの送信", () => {
 
   it("失敗したら API のエラーの文言、読めなければ・通信に失敗したら既定の文言を返す", async () => {
     assert.deepEqual(
-      await revokeDevice("x", { fetch: async () => ({ ok: false, json: async () => ({ error: "端末が見つかりません" }) }) }),
+      await revokeDevice("x", {
+        fetch: async () => ({ ok: false, json: async () => ({ error: "端末が見つかりません" }) }),
+      }),
       { status: "error", message: "端末が見つかりません" },
     );
     assert.deepEqual(
-      await revokeDevice("x", { fetch: async () => ({ ok: false, json: async () => Promise.reject(new Error()) }) }),
+      await revokeDevice("x", {
+        fetch: async () => ({ ok: false, json: async () => Promise.reject(new Error()) }),
+      }),
       { status: "error", message: "端末を切れませんでした。" },
     );
     assert.deepEqual(

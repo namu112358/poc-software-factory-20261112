@@ -1,6 +1,7 @@
+import { listAssigneeOptions } from "@/lib/members";
 import { formatPageTitle } from "@/lib/page-title";
 import { requireUser } from "@/lib/session";
-import { listAssigneeOptions } from "@/lib/members";
+
 import { TaskForm } from "./form";
 
 export const metadata = { title: formatPageTitle("新しいタスク") };

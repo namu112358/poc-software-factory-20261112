@@ -9,4 +9,7 @@ export function isUserRole(value: unknown): value is UserRole {
 }
 
 /** 役割の画面での呼び名。 */
-export const USER_ROLE_LABELS: Record<UserRole, string> = { coordinator: "取りまとめる人", member: "メンバー" };
+export const USER_ROLE_LABELS: Record<UserRole, string> = {
+  coordinator: "取りまとめる人",
+  member: "メンバー",
+};

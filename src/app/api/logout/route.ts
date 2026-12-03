@@ -1,6 +1,7 @@
 // POST /api/logout — セッションを削除してログイン画面へ戻る。
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+
 import { SESSION_COOKIE, deleteSession } from "@/lib/auth";
 
 export async function POST(request: Request) {

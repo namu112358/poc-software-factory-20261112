@@ -5,13 +5,14 @@
 // フォーム送信の next（ログインした後の戻り先。#491）は、このアプリの中の画面のときだけ使い、それ以外はタスク一覧へ移す。
 // 仮のパスワードでログインしたとき（#523）は、パスワード変更の画面へ移す（JSON では mustChangePassword: true を足す）。
 import { NextResponse } from "next/server";
+
 import { jsonError } from "@/lib/api";
 import { SESSION_COOKIE, SESSION_TTL_MS, login } from "@/lib/auth";
 import { loginErrorPath } from "@/lib/login-error";
-import { loginSourceFromHeaders } from "@/lib/login-source";
 import { readLoginRequest } from "@/lib/login-request";
-import { afterLoginPath } from "@/lib/session-expired";
+import { loginSourceFromHeaders } from "@/lib/login-source";
 import { PASSWORD_CHANGE_PATH } from "@/lib/session";
+import { afterLoginPath } from "@/lib/session-expired";
 import { mustChangePassword } from "@/lib/users";
 
 export async function POST(request: Request) {
@@ -30,11 +31,16 @@ export async function POST(request: Request) {
     loginSourceFromHeaders(request.headers),
   );
   if (!result.ok) {
-    if (!isJson) return NextResponse.redirect(new URL(loginErrorPath(result, next), request.url), 303);
+    if (!isJson)
+      return NextResponse.redirect(new URL(loginErrorPath(result, next), request.url), 303);
     if (result.reason === "invalid") return jsonError(401, "ID またはパスワードが正しくありません");
     const details = [`あと ${result.retryAfterMinutes} 分後に試せます`];
     return result.reason === "lock-started"
-      ? jsonError(429, "ID またはパスワードが正しくありません。続けて失敗したため、ログインをロックしました", details)
+      ? jsonError(
+          429,
+          "ID またはパスワードが正しくありません。続けて失敗したため、ログインをロックしました",
+          details,
+        )
       : jsonError(429, "ログインに続けて失敗したため、しばらくログインできません", details);
   }
 
@@ -42,7 +48,10 @@ export async function POST(request: Request) {
   const pending = mustChangePassword(result.user.id);
   const response = isJson
     ? NextResponse.json({ user: result.user, ...(pending ? { mustChangePassword: true } : {}) })
-    : NextResponse.redirect(new URL(pending ? PASSWORD_CHANGE_PATH : afterLoginPath(next), request.url), 303);
+    : NextResponse.redirect(
+        new URL(pending ? PASSWORD_CHANGE_PATH : afterLoginPath(next), request.url),
+        303,
+      );
   response.cookies.set(SESSION_COOKIE, result.token, {
     httpOnly: true,
     sameSite: "lax",

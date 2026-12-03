@@ -4,7 +4,10 @@ export const PASSWORD_CHANGED_MESSAGE = "パスワードを変更しました";
 export const PASSWORD_FAILED_MESSAGE = "パスワードを変更できませんでした";
 
 /** 新しいパスワードと確認が一致していれば undefined、違えば表示する理由を返す。 */
-export function checkPasswordConfirmation(newPassword: string, confirmation: string): string | undefined {
+export function checkPasswordConfirmation(
+  newPassword: string,
+  confirmation: string,
+): string | undefined {
   return newPassword === confirmation ? undefined : PASSWORD_MISMATCH_MESSAGE;
 }
 
@@ -12,7 +15,9 @@ export function checkPasswordConfirmation(newPassword: string, confirmation: str
 export function passwordErrorMessages(body: unknown): string[] {
   if (typeof body !== "object" || body === null) return [PASSWORD_FAILED_MESSAGE];
   const { error, details } = body as { error?: unknown; details?: unknown };
-  const list = Array.isArray(details) ? details.filter((d): d is string => typeof d === "string") : [];
+  const list = Array.isArray(details)
+    ? details.filter((d): d is string => typeof d === "string")
+    : [];
   if (list.length > 0) return list;
   return [typeof error === "string" && error !== "" ? error : PASSWORD_FAILED_MESSAGE];
 }

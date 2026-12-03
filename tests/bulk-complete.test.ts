@@ -1,7 +1,10 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
 import { openDb } from "../src/lib/db/index.ts";
-import { BULK_COMPLETE_MAX, completeTasks, getTask, listTasks, validateBulkCompleteInput } from "../src/lib/tasks.ts";
+import { getTask, listTasks } from "../src/lib/task-read.ts";
+import { completeTasks } from "../src/lib/task-store.ts";
+import { BULK_COMPLETE_MAX, validateBulkCompleteInput } from "../src/lib/task-validation.ts";
 
 // 初期データ: id 1 と 7 が done、2・3 が in_progress、4・5・6 が todo。
 
@@ -36,7 +39,11 @@ describe("validateBulkCompleteInput", () => {
 
   it("rejects elements that are not positive integers", () => {
     for (const bad of ["1", 1.5, 0, -1, null, Number.MAX_SAFE_INTEGER + 1]) {
-      assert.equal(validateBulkCompleteInput({ ids: [1, bad] }).ok, false, `element=${String(bad)}`);
+      assert.equal(
+        validateBulkCompleteInput({ ids: [1, bad] }).ok,
+        false,
+        `element=${String(bad)}`,
+      );
     }
   });
 
@@ -86,14 +93,18 @@ describe("completeTasks", () => {
 
   it("rolls back every change when an update fails midway", () => {
     const db = openDb();
-    db.exec("CREATE TRIGGER fail_on_5 BEFORE UPDATE ON tasks WHEN NEW.id = 5 BEGIN SELECT RAISE(ABORT, 'boom'); END");
+    db.exec(
+      "CREATE TRIGGER fail_on_5 BEFORE UPDATE ON tasks WHEN NEW.id = 5 BEGIN SELECT RAISE(ABORT, 'boom'); END",
+    );
     assert.throws(() => completeTasks([4, 5], db));
     assert.equal(getTask(4, db)?.status, "todo");
   });
 
   it("keeps already-done tasks as they are, including the updated time", () => {
     const db = openDb();
-    db.prepare("UPDATE tasks SET updated_at = ? WHERE id IN (1, 4)").run("2026-01-01T00:00:00.000Z");
+    db.prepare("UPDATE tasks SET updated_at = ? WHERE id IN (1, 4)").run(
+      "2026-01-01T00:00:00.000Z",
+    );
     const result = completeTasks([1, 4], db);
     assert.ok(result.ok);
     const [done, completed] = result.tasks;
@@ -107,7 +118,10 @@ describe("completeTasks", () => {
     const db = openDb();
     const result = completeTasks([4, 5, 6], db); // tanaka・suzuki・sato のタスク
     assert.ok(result.ok);
-    assert.deepEqual(new Set(result.tasks.map((t) => t.assignee)), new Set(["tanaka", "suzuki", "sato"]));
+    assert.deepEqual(
+      new Set(result.tasks.map((t) => t.assignee)),
+      new Set(["tanaka", "suzuki", "sato"]),
+    );
     assert.ok(result.tasks.every((t) => t.status === "done"));
   });
 });

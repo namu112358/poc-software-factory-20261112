@@ -1,6 +1,6 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { openDb } from "../src/lib/db/index.ts";
+import { describe, it } from "node:test";
+
 import {
   BULK_SELECT_MAX,
   bulkChanges,
@@ -12,7 +12,9 @@ import {
   toggleSelection,
 } from "../src/lib/bulk-select.ts";
 import { BULK_UPDATE_MAX, updateTasks, validateBulkUpdateInput } from "../src/lib/bulk-update.ts";
-import { deleteTask, getTask, listTasks } from "../src/lib/tasks.ts";
+import { openDb } from "../src/lib/db/index.ts";
+import { getTask, listTasks } from "../src/lib/task-read.ts";
+import { deleteTask } from "../src/lib/task-store.ts";
 import { listUserOptions } from "../src/lib/users.ts";
 
 // 初期データ: 担当者 1 sato、2 suzuki、3 sato、4 tanaka、5 suzuki、6 sato、7 tanaka。
@@ -30,9 +32,15 @@ function apiOn(db: ReturnType<typeof openDb>, calls: Call[] = []) {
     const body = JSON.parse(init.body);
     calls.push({ url, body });
     const input = validateBulkUpdateInput(body, db);
-    if (!input.ok) return { ok: false, status: 400, json: async () => ({ error: "入力内容に誤りがあります", details: input.errors }) };
+    if (!input.ok)
+      return {
+        ok: false,
+        status: 400,
+        json: async () => ({ error: "入力内容に誤りがあります", details: input.errors }),
+      };
     const r = updateTasks(input.value.ids, input.value.changes, db);
-    if (!r.ok) return { ok: false, status: 404, json: async () => ({ error: "タスクが見つかりません" }) };
+    if (!r.ok)
+      return { ok: false, status: 404, json: async () => ({ error: "タスクが見つかりません" }) };
     return { ok: true, status: 200, json: async () => ({ tasks: r.tasks }) };
   };
 }
@@ -42,7 +50,10 @@ const ok = () => true;
 describe("まとめて変更（画面の処理）", () => {
   it("3 件を選び担当者を鈴木に替えると、3 件とも鈴木になり「3 件を変更しました」と出る", async () => {
     const db = openDb();
-    const r = await confirmAndBulkUpdate([1, 3, 4], { assignee: "suzuki", status: "" }, USERS, { confirm: ok, fetch: apiOn(db) });
+    const r = await confirmAndBulkUpdate([1, 3, 4], { assignee: "suzuki", status: "" }, USERS, {
+      confirm: ok,
+      fetch: apiOn(db),
+    });
     assert.deepEqual(r, { status: "updated", count: 3, message: "3 件を変更しました" });
     for (const id of [1, 3, 4]) assert.equal(getTask(id, db)?.assignee, "suzuki");
     assert.equal(getTask(2, db)?.assignee, "suzuki");
@@ -62,9 +73,15 @@ describe("まとめて変更（画面の処理）", () => {
     assert.deepEqual([getTask(5, db)?.assignee, getTask(5, db)?.status], ["suzuki", "in_progress"]);
 
     await confirmAndBulkUpdate([6], { assignee: "tanaka", status: "done" }, USERS, deps);
-    assert.deepEqual(calls.at(-1)?.body, { ids: [6], changes: { assignee: "tanaka", status: "done" } });
+    assert.deepEqual(calls.at(-1)?.body, {
+      ids: [6],
+      changes: { assignee: "tanaka", status: "done" },
+    });
     assert.deepEqual([getTask(6, db)?.assignee, getTask(6, db)?.status], ["tanaka", "done"]);
-    assert.equal(calls.every((c) => c.url === "/api/tasks/bulk-update"), true);
+    assert.equal(
+      calls.every((c) => c.url === "/api/tasks/bulk-update"),
+      true,
+    );
   });
 
   it("担当者もステータスも選ばない・タスクを選ばないときは「まとめて変更」を押せず、何も送らない", async () => {
@@ -72,7 +89,11 @@ describe("まとめて変更（画面の処理）", () => {
     assert.equal(canSubmitBulk([], { assignee: "suzuki", status: "done" }), false);
     assert.equal(canSubmitBulk([1], { assignee: "suzuki", status: "" }), true);
     assert.equal(canSubmitBulk([1], { assignee: "", status: "done" }), true);
-    assert.equal(canSubmitBulk([1], { assignee: "", status: "bogus" }), false, "不正なステータスは選んでいないのと同じ");
+    assert.equal(
+      canSubmitBulk([1], { assignee: "", status: "bogus" }),
+      false,
+      "不正なステータスは選んでいないのと同じ",
+    );
 
     const calls: Call[] = [];
     let asked = false;
@@ -106,7 +127,10 @@ describe("まとめて変更（画面の処理）", () => {
     const db = openDb();
     assert.equal(deleteTask(2, "suzuki", db), "deleted");
     const before = listTasks({}, db);
-    const r = await confirmAndBulkUpdate([1, 2, 3], { assignee: "tanaka", status: "todo" }, USERS, { confirm: ok, fetch: apiOn(db) });
+    const r = await confirmAndBulkUpdate([1, 2, 3], { assignee: "tanaka", status: "todo" }, USERS, {
+      confirm: ok,
+      fetch: apiOn(db),
+    });
     assert.equal(r.status, "error");
     assert.match(r.status === "error" ? r.message : "", /見つからないタスクがあります/);
     assert.deepEqual(listTasks({}, db), before);
@@ -114,8 +138,14 @@ describe("まとめて変更（画面の処理）", () => {
 
   it("API が入力の誤りを返したら理由を日本語で出し、成功とは扱わない", async () => {
     const db = openDb();
-    const r = await confirmAndBulkUpdate([1], { assignee: "nobody", status: "" }, USERS, { confirm: ok, fetch: apiOn(db) });
-    assert.deepEqual(r, { status: "error", message: "担当者が存在しません。1 件も変更していません。" });
+    const r = await confirmAndBulkUpdate([1], { assignee: "nobody", status: "" }, USERS, {
+      confirm: ok,
+      fetch: apiOn(db),
+    });
+    assert.deepEqual(r, {
+      status: "error",
+      message: "担当者が存在しません。1 件も変更していません。",
+    });
     assert.equal(getTask(1, db)?.assignee, "sato");
   });
 
@@ -123,7 +153,11 @@ describe("まとめて変更（画面の処理）", () => {
     // ログインが切れていたら（401）、ほかの誤りとは分けて expired にする（画面は選択を残し、ログインし直す案内を出す。#491）。
     const unauthorized = await confirmAndBulkUpdate([1], { assignee: "sato", status: "" }, USERS, {
       confirm: ok,
-      fetch: async () => ({ ok: false, status: 401, json: async () => ({ error: "ログインが必要です" }) }),
+      fetch: async () => ({
+        ok: false,
+        status: 401,
+        json: async () => ({ error: "ログインが必要です" }),
+      }),
     });
     assert.deepEqual(unauthorized, { status: "expired", message: "1 件も変更していません。" });
     const offline = await confirmAndBulkUpdate([1], { assignee: "sato", status: "" }, USERS, {
@@ -132,15 +166,25 @@ describe("まとめて変更（画面の処理）", () => {
         throw new Error("network");
       },
     });
-    assert.deepEqual(offline, { status: "error", message: "変更できませんでした。1 件も変更していません。" });
+    assert.deepEqual(offline, {
+      status: "error",
+      message: "変更できませんでした。1 件も変更していません。",
+    });
   });
 
   it("担当者の候補には、タスクを持たない利用者も含まれ、その人に替えられる", async () => {
     const db = openDb();
-    db.prepare("INSERT INTO users (id, name, password_hash) VALUES (?, ?, ?)").run("yamada", "山田", "x");
+    db.prepare("INSERT INTO users (id, name, password_hash) VALUES (?, ?, ?)").run(
+      "yamada",
+      "山田",
+      "x",
+    );
     const users = listUserOptions(db);
     assert.ok(users.some((u) => u.id === "yamada"));
-    const r = await confirmAndBulkUpdate([1, 2], { assignee: "yamada", status: "" }, users, { confirm: ok, fetch: apiOn(db) });
+    const r = await confirmAndBulkUpdate([1, 2], { assignee: "yamada", status: "" }, users, {
+      confirm: ok,
+      fetch: apiOn(db),
+    });
     assert.equal(r.status, "updated");
     assert.equal(getTask(1, db)?.assignee, "yamada");
   });
@@ -166,7 +210,14 @@ describe("選択", () => {
   });
 
   it("絞り込み・並び順・アーカイブの表示のどれかを変えると、選択の状態を作り直すキーが変わる", () => {
-    const base = { status: "todo", assignee: "sato", tag: "バグ", q: "API", sort: "priority", includeArchived: false };
+    const base = {
+      status: "todo",
+      assignee: "sato",
+      tag: "バグ",
+      q: "API",
+      sort: "priority",
+      includeArchived: false,
+    };
     const key = bulkSelectionKey(base);
     assert.equal(bulkSelectionKey({ ...base }), key, "同じ絞り込みなら同じ");
     for (const changed of [
@@ -187,6 +238,9 @@ describe("選択", () => {
 
   it("送る変更には、選んだ項目だけが入る", () => {
     assert.deepEqual(bulkChanges({ assignee: "", status: "" }), {});
-    assert.deepEqual(bulkChanges({ assignee: "sato", status: "todo" }), { assignee: "sato", status: "todo" });
+    assert.deepEqual(bulkChanges({ assignee: "sato", status: "todo" }), {
+      assignee: "sato",
+      status: "todo",
+    });
   });
 });

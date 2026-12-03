@@ -2,6 +2,7 @@
 // このセッション（端末）の分だけを消し、ほかの端末の知らせは消さない。入力誤りは 400、未ログインは 401。
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+
 import { jsonError, readJson, requireApiUser } from "@/lib/api";
 import { SESSION_COOKIE } from "@/lib/auth";
 import { acknowledgeLoginNotices, validateAcknowledgeInput } from "@/lib/login-notices";

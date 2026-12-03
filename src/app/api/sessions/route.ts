@@ -2,11 +2,12 @@
 // ログインした日時の新しい順。トークンは返さず、切るときに使う端末の ID と、最後に使った日時（lastUsedAt）を返す。未ログインなら 401。
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+
 import { jsonError, passwordChangeRequiredError } from "@/lib/api";
-import { getCurrentUser } from "@/lib/session";
-import { mustChangePassword } from "@/lib/users";
 import { SESSION_COOKIE } from "@/lib/auth";
 import { listDeviceSessions } from "@/lib/device-sessions";
+import { getCurrentUser } from "@/lib/session";
+import { mustChangePassword } from "@/lib/users";
 
 export async function GET() {
   const store = await cookies();

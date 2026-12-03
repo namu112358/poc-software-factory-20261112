@@ -1,10 +1,19 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { openDb } from "../src/lib/db/index.ts";
-import { createTask } from "../src/lib/tasks.ts";
+import { describe, it } from "node:test";
+
 import { createComment } from "../src/lib/comments.ts";
+import { openDb } from "../src/lib/db/index.ts";
+import {
+  CSV_BOM,
+  escapeCsvField,
+  exportFilename,
+  exportHref,
+  exportTasksCsv,
+  neutralizeFormula,
+  parseTaskFilter,
+} from "../src/lib/export.ts";
 import { addTag } from "../src/lib/tags.ts";
-import { CSV_BOM, escapeCsvField, exportFilename, exportHref, exportTasksCsv, neutralizeFormula, parseTaskFilter } from "../src/lib/export.ts";
+import { createTask } from "../src/lib/task-store.ts";
 
 /** RFC 4180 の CSV を読む（テスト用の最小の実装）。 */
 function parseCsv(text: string): string[][] {
@@ -75,7 +84,16 @@ describe("exportTasksCsv", () => {
 
   it("writes status, priority and assignee as the labels shown on screen", () => {
     const db = openDb();
-    const task = createTask({ title: "表示名", status: "in_progress", assignee: "sato", dueDate: "2026-12-01", priority: "high" }, db);
+    const task = createTask(
+      {
+        title: "表示名",
+        status: "in_progress",
+        assignee: "sato",
+        dueDate: "2026-12-01",
+        priority: "high",
+      },
+      db,
+    );
     const row = parseCsv(body(exportTasksCsv({}, db))).find((r) => r[0] === String(task.id))!;
     assert.deepEqual(row, [String(task.id), "表示名", "進行中", "高", "佐藤", "2026-12-01", ""]);
   });
@@ -101,14 +119,28 @@ describe("exportTasksCsv", () => {
 
   it("leaves a title that does not start with a trigger character, and app-made fields, unchanged", () => {
     const db = openDb();
-    const task = createTask({ title: "請求書 -2 件", status: "todo", assignee: "sato", dueDate: "2026-12-01" }, db);
+    const task = createTask(
+      { title: "請求書 -2 件", status: "todo", assignee: "sato", dueDate: "2026-12-01" },
+      db,
+    );
     const row = parseCsv(body(exportTasksCsv({}, db))).find((r) => r[0] === String(task.id))!;
-    assert.deepEqual(row, [String(task.id), "請求書 -2 件", "未着手", "中", "佐藤", "2026-12-01", ""]);
+    assert.deepEqual(row, [
+      String(task.id),
+      "請求書 -2 件",
+      "未着手",
+      "中",
+      "佐藤",
+      "2026-12-01",
+      "",
+    ]);
   });
 
   it("neutralizes a formula in the tags column", () => {
     const db = openDb();
-    const task = createTask({ title: "t", status: "todo", assignee: "sato", dueDate: "2026-12-01" }, db);
+    const task = createTask(
+      { title: "t", status: "todo", assignee: "sato", dueDate: "2026-12-01" },
+      db,
+    );
     addTag(task.id, "=cmd", db);
     addTag(task.id, "ok", db);
     const row = parseCsv(body(exportTasksCsv({}, db))).find((r) => r[0] === String(task.id))!;
@@ -117,7 +149,10 @@ describe("exportTasksCsv", () => {
 
   it("joins several tags with 、", () => {
     const db = openDb();
-    const task = createTask({ title: "タグ", status: "todo", assignee: "sato", dueDate: "2026-12-01" }, db);
+    const task = createTask(
+      { title: "タグ", status: "todo", assignee: "sato", dueDate: "2026-12-01" },
+      db,
+    );
     addTag(task.id, "a", db);
     addTag(task.id, "b", db);
     const row = parseCsv(body(exportTasksCsv({}, db))).find((r) => r[0] === String(task.id))!;
@@ -128,7 +163,9 @@ describe("exportTasksCsv", () => {
     const db = openDb();
     const csv = exportTasksCsv({ status: "done" }, db);
     const rows = parseCsv(body(csv)).slice(1);
-    const done = (db.prepare("SELECT COUNT(*) AS n FROM tasks WHERE status = 'done'").get() as { n: number }).n;
+    const done = (
+      db.prepare("SELECT COUNT(*) AS n FROM tasks WHERE status = 'done'").get() as { n: number }
+    ).n;
     assert.ok(done > 0);
     assert.equal(rows.length, done);
     assert.ok(rows.every((r) => r[2] === "完了"));
@@ -138,15 +175,35 @@ describe("exportTasksCsv", () => {
 describe("parseTaskFilter", () => {
   it("treats invalid values as not specified", () => {
     const db = openDb();
-    const filter = parseTaskFilter(new URLSearchParams("status=bogus&assignee=nobody&tag=%20&sort=zzz"), db);
-    assert.deepEqual(filter, { status: undefined, assignees: [], tags: [], due: undefined, q: undefined, sort: "created" });
+    const filter = parseTaskFilter(
+      new URLSearchParams("status=bogus&assignee=nobody&tag=%20&sort=zzz"),
+      db,
+    );
+    assert.deepEqual(filter, {
+      status: undefined,
+      assignees: [],
+      tags: [],
+      due: undefined,
+      q: undefined,
+      sort: "created",
+    });
   });
 
   it("accepts valid values", () => {
     const db = openDb();
     addTag(1, "x", db);
-    const filter = parseTaskFilter(new URLSearchParams("status=done&assignee=none&tag=x&sort=priority"), db);
-    assert.deepEqual(filter, { status: "done", assignees: ["none"], tags: ["x"], due: undefined, q: undefined, sort: "priority" });
+    const filter = parseTaskFilter(
+      new URLSearchParams("status=done&assignee=none&tag=x&sort=priority"),
+      db,
+    );
+    assert.deepEqual(filter, {
+      status: "done",
+      assignees: ["none"],
+      tags: ["x"],
+      due: undefined,
+      q: undefined,
+      sort: "priority",
+    });
   });
 });
 
@@ -158,7 +215,10 @@ describe("exportHref", () => {
       exportHref({ status: "done", assignee: "sato", tag: "急ぎ", sort: "priority" }),
       "/api/tasks/export?status=done&assignee=sato&tag=%E6%80%A5%E3%81%8E&sort=priority",
     );
-    assert.equal(exportHref({ tags: ["急ぎ", "顧客A"] }), "/api/tasks/export?tag=%E6%80%A5%E3%81%8E&tag=%E9%A1%A7%E5%AE%A2A");
+    assert.equal(
+      exportHref({ tags: ["急ぎ", "顧客A"] }),
+      "/api/tasks/export?tag=%E6%80%A5%E3%81%8E&tag=%E9%A1%A7%E5%AE%A2A",
+    );
   });
 });
 
@@ -176,14 +236,36 @@ describe("CSV と q（キーワード）", () => {
   });
 });
 
-describe("コメント本文のキーワード",()=>{
+describe("コメント本文のキーワード", () => {
   it("CSV でも、コメントの本文のキーワードと別の絞り込みの両方を満たすものだけが出る", () => {
     const db = openDb();
-    const x = createTask({ title: "検索用E", status: "todo", assignee: "sato", dueDate: "", priority: "low", memo: "" }, db);
-    const y = createTask({ title: "検索用F", status: "done", assignee: "sato", dueDate: "", priority: "low", memo: "" }, db);
+    const x = createTask(
+      {
+        title: "検索用E",
+        status: "todo",
+        assignee: "sato",
+        dueDate: "",
+        priority: "low",
+        memo: "",
+      },
+      db,
+    );
+    const y = createTask(
+      {
+        title: "検索用F",
+        status: "done",
+        assignee: "sato",
+        dueDate: "",
+        priority: "low",
+        memo: "",
+      },
+      db,
+    );
     createComment({ taskId: x.id, author: "sato", body: "珍しい合言葉" }, db);
     createComment({ taskId: y.id, author: "sato", body: "珍しい合言葉" }, db);
-    const rows = parseCsv(exportTasksCsv({ q: "合言葉", status: "todo" }, db)).slice(1).map((r) => r[0]);
+    const rows = parseCsv(exportTasksCsv({ q: "合言葉", status: "todo" }, db))
+      .slice(1)
+      .map((r) => r[0]);
     assert.deepEqual(rows, [String(x.id)]);
   });
 });

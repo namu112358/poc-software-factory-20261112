@@ -1,6 +1,11 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { commentPreview, confirmAndDeleteComment, deleteCommentConfirmMessage } from "../src/lib/comment-delete.ts";
+import { describe, it } from "node:test";
+
+import {
+  commentPreview,
+  confirmAndDeleteComment,
+  deleteCommentConfirmMessage,
+} from "../src/lib/comment-delete.ts";
 
 function deps(confirmAnswer: boolean, fetchImpl?: () => Promise<{ ok: boolean }>) {
   const calls = { confirm: [] as string[], fetch: [] as { url: string; method: string }[] };
@@ -32,7 +37,11 @@ describe("commentPreview", () => {
 describe("deleteCommentConfirmMessage", () => {
   it("確かめの文言とコメントの先頭が入る", () => {
     const m = deleteCommentConfirmMessage("先方と決めた納期");
-    assert.ok(m.includes("このコメントを削除します。削除してから 30 日のあいだは元に戻せます。よろしいですか？"));
+    assert.ok(
+      m.includes(
+        "このコメントを削除します。削除してから 30 日のあいだは元に戻せます。よろしいですか？",
+      ),
+    );
     assert.ok(m.includes("先方と決めた納期"));
   });
 });
@@ -51,12 +60,18 @@ describe("confirmAndDeleteComment", () => {
   });
   it("失敗の応答なら決まった文言の error を返す", async () => {
     const { deps: d } = deps(true, async () => ({ ok: false }));
-    assert.deepEqual(await confirmAndDeleteComment(5, 9, "本文", d), { status: "error", message: "コメントを削除できませんでした。" });
+    assert.deepEqual(await confirmAndDeleteComment(5, 9, "本文", d), {
+      status: "error",
+      message: "コメントを削除できませんでした。",
+    });
   });
   it("通信が例外でも決まった文言の error を返す", async () => {
     const { deps: d } = deps(true, async () => {
       throw new Error("x");
     });
-    assert.deepEqual(await confirmAndDeleteComment(5, 9, "本文", d), { status: "error", message: "コメントを削除できませんでした。" });
+    assert.deepEqual(await confirmAndDeleteComment(5, 9, "本文", d), {
+      status: "error",
+      message: "コメントを削除できませんでした。",
+    });
   });
 });

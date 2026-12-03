@@ -39,7 +39,11 @@ type Deps = {
  * チェックボックスを切り替えたあとの選択を返す。選ぶときは、すでに上限まで選んでいれば足さない（101 件目は選べない）。
  * 同じ ID は 2 回入れない。
  */
-export function toggleSelection(selected: readonly number[], id: number, checked: boolean): number[] {
+export function toggleSelection(
+  selected: readonly number[],
+  id: number,
+  checked: boolean,
+): number[] {
   if (!checked) return selected.filter((x) => x !== id);
   if (selected.includes(id) || selected.length >= BULK_SELECT_MAX) return [...selected];
   return [...selected, id];
@@ -95,7 +99,11 @@ export function bulkSelectionKey(filter: {
 }
 
 /** 確認のダイアログに出す文言（件数と変更の中身）。 */
-export function bulkConfirmMessage(count: number, changes: BulkChanges, users: readonly { id: string; name: string }[]): string {
+export function bulkConfirmMessage(
+  count: number,
+  changes: BulkChanges,
+  users: readonly { id: string; name: string }[],
+): string {
   const parts: string[] = [];
   if (changes.assignee !== undefined) {
     const name = users.find((u) => u.id === changes.assignee)?.name ?? changes.assignee;
@@ -120,7 +128,10 @@ export function bulkUndoOfferMessage(count: number, changes: BulkChanges): strin
 
 /** API の応答の `undo` を読む。正の整数の id と 1 以上の count があるときだけ返す（0 件なら元に戻すものが無い）。 */
 export function parseUndoOffer(data: unknown): BulkUndoOffer | undefined {
-  const undo = (data as { undo?: unknown } | null)?.undo as { id?: unknown; count?: unknown } | null | undefined;
+  const undo = (data as { undo?: unknown } | null)?.undo as
+    | { id?: unknown; count?: unknown }
+    | null
+    | undefined;
   if (typeof undo !== "object" || undo === null) return undefined;
   const { id, count } = undo;
   if (typeof id !== "number" || !Number.isSafeInteger(id) || id <= 0) return undefined;
@@ -133,7 +144,9 @@ export function bulkErrorMessage(httpStatus: number, body: unknown): string {
   if (httpStatus === 404) return "見つからないタスクがあります。1 件も変更していません。";
   if (httpStatus === 400) {
     const details = (body as { details?: unknown } | null)?.details;
-    const reasons = Array.isArray(details) ? details.filter((d): d is string => typeof d === "string") : [];
+    const reasons = Array.isArray(details)
+      ? details.filter((d): d is string => typeof d === "string")
+      : [];
     return `${reasons.length > 0 ? reasons.join("、") : "入力内容に誤りがあります"}。1 件も変更していません。`;
   }
   return "変更できませんでした。1 件も変更していません。";
@@ -161,10 +174,17 @@ export async function confirmAndBulkUpdate(
     const data = await res.json().catch(() => null);
     if (res.ok) {
       const undo = parseUndoOffer(data);
-      if (undo === undefined) return { status: "updated", count: ids.length, message: bulkDoneMessage(ids.length) };
-      return { status: "updated", count: ids.length, message: bulkUndoOfferMessage(undo.count, changes), undo };
+      if (undo === undefined)
+        return { status: "updated", count: ids.length, message: bulkDoneMessage(ids.length) };
+      return {
+        status: "updated",
+        count: ids.length,
+        message: bulkUndoOfferMessage(undo.count, changes),
+        undo,
+      };
     }
-    if (isSessionExpired(res.status)) return { status: "expired", message: BULK_NOT_CHANGED_MESSAGE };
+    if (isSessionExpired(res.status))
+      return { status: "expired", message: BULK_NOT_CHANGED_MESSAGE };
     return { status: "error", message: bulkErrorMessage(res.status, data) };
   } catch {
     return { status: "error", message: bulkErrorMessage(0, null) };
@@ -200,13 +220,18 @@ export async function requestBulkUndo(id: number, deps: UndoDeps): Promise<BulkU
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id }),
     });
-    const data = (await res.json().catch(() => null)) as { restoredIds?: unknown; skippedIds?: unknown; error?: unknown } | null;
+    const data = (await res.json().catch(() => null)) as {
+      restoredIds?: unknown;
+      skippedIds?: unknown;
+      error?: unknown;
+    } | null;
     if (res.ok) {
       const restored = Array.isArray(data?.restoredIds) ? data.restoredIds.length : 0;
       const skipped = Array.isArray(data?.skippedIds) ? data.skippedIds.length : 0;
       return { status: "undone", message: bulkUndoDoneMessage(restored, skipped) };
     }
-    if (isSessionExpired(res.status)) return { status: "expired", message: BULK_UNDO_NOT_DONE_MESSAGE };
+    if (isSessionExpired(res.status))
+      return { status: "expired", message: BULK_UNDO_NOT_DONE_MESSAGE };
     return { status: "error", message: typeof data?.error === "string" ? data.error : fallback };
   } catch {
     return { status: "error", message: fallback };

@@ -7,22 +7,24 @@ const openCache = new Map<number, boolean>();
 const labelCache = new Map<number, string[]>();
 const prIssueCache = new Map<number, number>(); // PR の番号 → その Issue（claude/issue-<番号>）の番号
 
+/** 待ち先が PR なら、その Issue のラベルも読む（止まった印は Issue に付くことが多い） */
+async function loadIssueOfPr(n: number): Promise<void> {
+  const pr = (await get<{ head: { ref: string } }>(`/repos/${REPO}/pulls/${n}`)).data;
+  const issue = issueOf(pr.head?.ref ?? "");
+  if (Number.isInteger(issue)) {
+    prIssueCache.set(n, issue);
+    await loadOpen([issue]);
+  }
+}
+
 export async function loadOpen(numbers: number[]): Promise<void> {
   for (const n of numbers) {
     if (openCache.has(n)) continue;
-    const { status, data } = await get<RawIssue>(`/repos/${REPO}/issues/${n}`);
-    const raw = data as RawIssue;
-    openCache.set(n, status !== 404 && raw.state === "open");
-    labelCache.set(n, status === 404 ? [] : (raw.labels ?? []).map((l) => l.name));
-    if (status !== 404 && raw.pull_request) {
-      // 待ち先が PR なら、その Issue のラベルも読む（止まった印は Issue に付くことが多い）
-      const pr = (await get<{ head: { ref: string } }>(`/repos/${REPO}/pulls/${n}`)).data;
-      const issue = issueOf(pr.head?.ref ?? "");
-      if (Number.isInteger(issue)) {
-        prIssueCache.set(n, issue);
-        await loadOpen([issue]);
-      }
-    }
+    const { status, data: raw } = await get<RawIssue>(`/repos/${REPO}/issues/${n}`);
+    const found = status !== 404;
+    openCache.set(n, found && raw.state === "open");
+    labelCache.set(n, found ? (raw.labels ?? []).map((l) => l.name) : []);
+    if (found && raw.pull_request) await loadIssueOfPr(n);
   }
 }
 export const isOpen = (n: number) => openCache.get(n) ?? false;

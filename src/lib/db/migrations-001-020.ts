@@ -1,0 +1,238 @@
+// 番号 1〜20 のマイグレーション。migrations.ts が長くなったので、古いものをここに分けた。中身は書き換えない。
+// 新しいマイグレーションは、ここではなく migrations.ts の末尾に足す。
+import type { Migration } from "./migrations.ts";
+
+export const MIGRATIONS_001_TO_020: readonly Migration[] = [
+  {
+    version: 1,
+    name: "users_and_tasks",
+    sql: `
+      CREATE TABLE users (
+        id   TEXT PRIMARY KEY,
+        name TEXT NOT NULL
+      );
+      CREATE TABLE tasks (
+        id       INTEGER PRIMARY KEY AUTOINCREMENT,
+        title    TEXT NOT NULL,
+        status   TEXT NOT NULL CHECK (status IN ('todo', 'in_progress', 'done')),
+        assignee TEXT NOT NULL REFERENCES users(id),
+        due_date TEXT NOT NULL
+      );
+      CREATE INDEX tasks_assignee ON tasks(assignee);
+    `,
+  },
+  {
+    version: 2,
+    name: "auth",
+    sql: `
+      ALTER TABLE users ADD COLUMN password_hash TEXT NOT NULL DEFAULT '';
+      CREATE TABLE sessions (
+        token      TEXT PRIMARY KEY,
+        user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        expires_at TEXT NOT NULL -- ISO 8601（UTC）
+      );
+      CREATE INDEX sessions_user ON sessions(user_id);
+    `,
+  },
+  {
+    version: 3,
+    name: "comments",
+    sql: `
+      CREATE TABLE comments (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        task_id    INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+        author     TEXT NOT NULL REFERENCES users(id),
+        body       TEXT NOT NULL,
+        created_at TEXT NOT NULL -- ISO 8601（UTC）
+      );
+      CREATE INDEX comments_task ON comments(task_id);
+    `,
+  },
+  {
+    version: 4,
+    name: "due_date_extensions",
+    sql: `
+      CREATE TABLE due_date_extensions (
+        id           INTEGER PRIMARY KEY AUTOINCREMENT,
+        task_id      INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+        requester    TEXT NOT NULL REFERENCES users(id),
+        new_due_date TEXT NOT NULL, -- YYYY-MM-DD
+        reason       TEXT NOT NULL,
+        status       TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+        created_at   TEXT NOT NULL, -- ISO 8601（UTC）
+        decided_by   TEXT REFERENCES users(id),
+        decided_at   TEXT -- ISO 8601（UTC）
+      );
+      CREATE INDEX due_date_extensions_task ON due_date_extensions(task_id);
+      CREATE UNIQUE INDEX due_date_extensions_one_pending ON due_date_extensions(task_id) WHERE status = 'pending';
+    `,
+  },
+  {
+    version: 5,
+    name: "task_tags",
+    sql: `
+      CREATE TABLE task_tags (
+        id      INTEGER PRIMARY KEY AUTOINCREMENT,
+        task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+        name    TEXT NOT NULL,
+        UNIQUE (task_id, name)
+      );
+      CREATE INDEX task_tags_name ON task_tags(name);
+    `,
+  },
+  {
+    version: 6,
+    name: "task_priority",
+    sql: `
+      ALTER TABLE tasks ADD COLUMN priority TEXT NOT NULL DEFAULT 'medium' CHECK (priority IN ('high', 'medium', 'low'));
+    `,
+  },
+  {
+    version: 7,
+    name: "task_estimate_minutes",
+    sql: `
+      ALTER TABLE tasks ADD COLUMN estimate_minutes INTEGER CHECK (estimate_minutes IS NULL OR (estimate_minutes BETWEEN 1 AND 10000));
+    `,
+  },
+  {
+    version: 8,
+    name: "task_memo",
+    sql: `
+      ALTER TABLE tasks ADD COLUMN memo TEXT NOT NULL DEFAULT '' CHECK (length(memo) <= 2000);
+    `,
+  },
+  {
+    version: 9,
+    name: "login_attempts",
+    sql: `
+      CREATE TABLE login_attempts (
+        user_id      TEXT PRIMARY KEY, -- 入力された ID（存在しない ID も数える）
+        failures     INTEGER NOT NULL,
+        locked_until TEXT -- ISO 8601（UTC）。ロックしていなければ NULL
+      );
+    `,
+  },
+  {
+    version: 10,
+    name: "task_timestamps",
+    sql: `
+      ALTER TABLE tasks ADD COLUMN created_at TEXT NOT NULL DEFAULT ''; -- ISO 8601（UTC）
+      ALTER TABLE tasks ADD COLUMN updated_at TEXT NOT NULL DEFAULT ''; -- ISO 8601（UTC）
+      UPDATE tasks SET created_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now');
+    `,
+  },
+  {
+    version: 11,
+    name: "task_completed_at",
+    sql: `
+      -- 完了にした日時。ISO 8601（UTC）。完了していなければ NULL。既存の完了済みタスクも推測で埋めず NULL のまま。
+      ALTER TABLE tasks ADD COLUMN completed_at TEXT;
+    `,
+  },
+  {
+    version: 12,
+    name: "task_archived",
+    sql: `
+      -- アーカイブ済みなら 1。既存のタスクはすべて 0（アーカイブしていない）。
+      ALTER TABLE tasks ADD COLUMN archived INTEGER NOT NULL DEFAULT 0 CHECK (archived IN (0, 1));
+    `,
+  },
+  {
+    version: 13,
+    name: "comment_edited_at",
+    sql: `
+      -- コメントの本文を最後に編集した日時。ISO 8601（UTC）。一度も編集していなければ NULL。
+      ALTER TABLE comments ADD COLUMN edited_at TEXT;
+    `,
+  },
+  {
+    version: 14,
+    name: "last_login",
+    sql: `
+      -- 最後にログインに成功した日時。ISO 8601（UTC）。一度もログインしていなければ NULL（既存の利用者も NULL から始まる）。
+      ALTER TABLE users ADD COLUMN last_login_at TEXT;
+      -- このセッションでログインする 1 つ前のログイン日時。ISO 8601（UTC）。前回が無ければ NULL。
+      ALTER TABLE sessions ADD COLUMN previous_login_at TEXT;
+    `,
+  },
+  {
+    version: 15,
+    name: "task_assignee_changes",
+    sql: `
+      -- 担当者の変更の履歴。タスクを消すと一緒に消える。
+      -- 変更前・変更後は、担当者の空（''）も残せるよう users への外部キーを付けない。
+      CREATE TABLE task_assignee_changes (
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        task_id       INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+        from_assignee TEXT NOT NULL,
+        to_assignee   TEXT NOT NULL,
+        changed_by    TEXT REFERENCES users(id), -- 変更した人。分からなければ NULL
+        changed_at    TEXT NOT NULL -- ISO 8601（UTC）
+      );
+      CREATE INDEX task_assignee_changes_task ON task_assignee_changes(task_id);
+    `,
+  },
+  {
+    version: 16,
+    name: "session_devices",
+    sql: `
+      -- ログインした日時。ISO 8601（UTC）。このマイグレーションより前に作られたセッションは NULL（不明）。
+      ALTER TABLE sessions ADD COLUMN created_at TEXT;
+      -- ログインしたときの User-Agent。分からなければ NULL。
+      ALTER TABLE sessions ADD COLUMN user_agent TEXT;
+      -- 画面・API でセッションを指定するための ID（ランダムな 32 桁の 16 進）。トークンを外に出さないために使う。
+      ALTER TABLE sessions ADD COLUMN device_id TEXT;
+      UPDATE sessions SET device_id = lower(hex(randomblob(16)));
+      CREATE UNIQUE INDEX sessions_device_id ON sessions(device_id);
+    `,
+  },
+  {
+    version: 17,
+    name: "failed_logins_since_login",
+    sql: `
+      -- 前回のログインに成功したあと、この利用者の ID でパスワードを誤った（ロック中の試行を含む）ログインの回数。
+      -- ログインに成功すると 0 に戻す。既存の利用者は 0 から始まる。試されたパスワードは保存しない。
+      ALTER TABLE users ADD COLUMN failed_logins_since_login INTEGER NOT NULL DEFAULT 0;
+      -- このセッションでログインした時点の上の回数（ログイン後に知らせる）。既存のセッションは 0。
+      ALTER TABLE sessions ADD COLUMN failed_logins_before INTEGER NOT NULL DEFAULT 0;
+    `,
+  },
+  {
+    version: 18,
+    name: "task_soft_delete",
+    sql: `
+      -- タスクを削除した日時。ISO 8601（UTC）。削除していなければ NULL（既存のタスクは NULL から始まる）。
+      -- 削除したタスクは行を残したまま見えなくし、一定の期間のうちは元に戻せる。
+      ALTER TABLE tasks ADD COLUMN deleted_at TEXT;
+      -- タスクを削除した人。削除していなければ NULL。
+      ALTER TABLE tasks ADD COLUMN deleted_by TEXT REFERENCES users(id);
+      CREATE INDEX tasks_deleted_at ON tasks(deleted_at);
+    `,
+  },
+  {
+    version: 19,
+    name: "task_view_prefs",
+    sql: `
+      -- 利用者ごとに覚えておく、タスク一覧の絞り込みと並べ替え。クエリ文字列（status・assignee・tag・q・due・sort・archived）をそのまま 1 行に入れる。
+      -- 行が無い利用者は「覚えた条件なし」。利用者を消すと一緒に消える。
+      CREATE TABLE task_view_prefs (
+        user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        query   TEXT NOT NULL
+      );
+    `,
+  },
+  {
+    version: 20,
+    name: "user_absences",
+    sql: `
+      -- メンバーの休みの期間。1 人につき 1 行だけ（登録し直すと置き換える）。日付は日本時間の YYYY-MM-DD で、両端を含む。
+      -- 行が無いメンバーは「休みの登録なし」。利用者を消すと一緒に消える。
+      CREATE TABLE user_absences (
+        user_id    TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        start_date TEXT NOT NULL,
+        end_date   TEXT NOT NULL,
+        CHECK (start_date <= end_date)
+      );
+    `,
+  },
+];

@@ -1,6 +1,6 @@
-import * as React from "react";
 import { useRender } from "@base-ui/react/use-render";
 import { cva, type VariantProps } from "class-variance-authority";
+import * as React from "react";
 
 import { cn } from "../../lib/utils";
 
@@ -17,11 +17,13 @@ const buttonVariants = cva(
     variants: {
       variant: {
         /** 画面でいちばん大事な操作。1 つの区切りに 1 つだけ。 */
-        primary: "border-brand bg-brand text-brand-fg hover:brightness-95 disabled:hover:brightness-100",
+        primary:
+          "border-brand bg-brand text-brand-fg hover:brightness-95 disabled:hover:brightness-100",
         /** ふつうの操作。 */
         secondary: "border-border-strong bg-bg text-fg hover:bg-hover disabled:hover:bg-bg",
         /** 目立たせない操作（取り消し・詳しく見る など）。 */
-        quiet: "border-transparent bg-transparent text-link hover:bg-hover disabled:hover:bg-transparent",
+        quiet:
+          "border-transparent bg-transparent text-link hover:bg-hover disabled:hover:bg-transparent",
       },
       size: {
         md: "min-h-9 px-3.5 text-base",
@@ -48,7 +50,16 @@ export type ButtonProps =
   | (ButtonBaseProps & { size?: "md" | "sm" | null })
   | (ButtonBaseProps & { size: "icon"; "aria-label": string });
 
-function Button({ className, variant, size, asChild = false, type, ref, children, ...props }: ButtonProps) {
+function Button({
+  className,
+  variant,
+  size,
+  asChild = false,
+  type,
+  ref,
+  children,
+  ...props
+}: ButtonProps) {
   return useRender({
     defaultTagName: "button",
     // asChild のときは、子の要素をそのまま描き、ボタンの見た目と props を重ねる（子の props が優先）。

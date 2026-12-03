@@ -1,5 +1,6 @@
 // GET /api/ping — ログインした状態で API が応答するかを確かめる。未ログインなら 401。
 import { NextResponse } from "next/server";
+
 import { requireApiUser } from "@/lib/api";
 
 export async function GET() {

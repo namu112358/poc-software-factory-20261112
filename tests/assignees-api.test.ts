@@ -1,10 +1,12 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { openDb } from "../src/lib/db/index.ts";
-import { updateTasks } from "../src/lib/bulk-update.ts";
+import { describe, it } from "node:test";
+
 import { setAbsence } from "../src/lib/absence.ts";
+import { updateTasks } from "../src/lib/bulk-update.ts";
+import { openDb } from "../src/lib/db/index.ts";
 import { listAssigneeOptions } from "../src/lib/members.ts";
-import { deleteTask, listAssignees, listTasks } from "../src/lib/tasks.ts";
+import { listAssignees, listTasks } from "../src/lib/task-read.ts";
+import { deleteTask } from "../src/lib/task-store.ts";
 import { listUserOptions } from "../src/lib/users.ts";
 
 type Db = ReturnType<typeof openDb>;
@@ -44,7 +46,8 @@ describe("GET /api/assignees が返す担当者の候補", () => {
 
   it("担当のタスクを削除した・アーカイブした・完了にした利用者も返す", () => {
     const deleted = openDb();
-    for (const t of listTasks({ assignees: ["tanaka"] }, deleted)) assert.equal(deleteTask(t.id, "tanaka", deleted), "deleted");
+    for (const t of listTasks({ assignees: ["tanaka"] }, deleted))
+      assert.equal(deleteTask(t.id, "tanaka", deleted), "deleted");
     assert.ok(ids(deleted).includes("tanaka"));
 
     const archived = openDb();

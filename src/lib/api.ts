@@ -1,8 +1,14 @@
 // API Route 共通の処理（認証の確認とエラー応答）。
 import { NextResponse } from "next/server";
+
 import { IDEMPOTENCY_CONFLICT_MESSAGE, type IdempotentResult } from "./idempotency.ts";
 import { getCurrentUser } from "./session.ts";
-import { PASSWORD_CHANGE_REQUIRED_DETAIL, PASSWORD_CHANGE_REQUIRED_MESSAGE, mustChangePassword, type User } from "./users.ts";
+import {
+  PASSWORD_CHANGE_REQUIRED_DETAIL,
+  PASSWORD_CHANGE_REQUIRED_MESSAGE,
+  mustChangePassword,
+  type User,
+} from "./users.ts";
 
 export function jsonError(status: number, message: string, details?: string[]): NextResponse {
   return NextResponse.json({ error: message, ...(details ? { details } : {}) }, { status });
@@ -22,7 +28,8 @@ export async function requireApiUser(
 ): Promise<User | NextResponse> {
   const user = await getCurrentUser();
   if (!user) return jsonError(401, "ログインしてください");
-  if (!options.allowPasswordChangePending && mustChangePassword(user.id)) return passwordChangeRequiredError();
+  if (!options.allowPasswordChangePending && mustChangePassword(user.id))
+    return passwordChangeRequiredError();
   return user;
 }
 

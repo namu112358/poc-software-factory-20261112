@@ -1,6 +1,8 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
 import { openDb } from "../src/lib/db/index.ts";
+import type { Db } from "../src/lib/db/index.ts";
 import {
   approveResponse,
   createExtension,
@@ -12,36 +14,67 @@ import {
   validateExtensionInput,
   withdrawExtension,
 } from "../src/lib/extensions.ts";
-import { getTask, updateTask } from "../src/lib/tasks.ts";
-import type { Db } from "../src/lib/db/index.ts";
+import { getTask } from "../src/lib/task-read.ts";
+import { updateTask } from "../src/lib/task-store.ts";
 
-const input = { taskId: 3, requester: "sato", newDueDate: "2026-11-20", reason: "レビュー待ちのため" };
+const input = {
+  taskId: 3,
+  requester: "sato",
+  newDueDate: "2026-11-20",
+  reason: "レビュー待ちのため",
+};
 
 describe("validateExtensionInput", () => {
   it("accepts a valid date and a 1-500 character reason (trimmed)", () => {
-    assert.deepEqual(validateExtensionInput({ newDueDate: "2026-11-20", reason: " 理由 " }, "2026-11-10"), {
-      ok: true,
-      value: { newDueDate: "2026-11-20", reason: "理由" },
-    });
-    assert.equal(validateExtensionInput({ newDueDate: "2026-11-20", reason: "a".repeat(500) }, "2026-11-10").ok, true);
+    assert.deepEqual(
+      validateExtensionInput({ newDueDate: "2026-11-20", reason: " 理由 " }, "2026-11-10"),
+      {
+        ok: true,
+        value: { newDueDate: "2026-11-20", reason: "理由" },
+      },
+    );
+    assert.equal(
+      validateExtensionInput({ newDueDate: "2026-11-20", reason: "a".repeat(500) }, "2026-11-10")
+        .ok,
+      true,
+    );
   });
 
   it("rejects bad dates", () => {
-    for (const newDueDate of ["2026/11/20", "2026-1-2", "2026-02-30", "2026-13-01", "", 20261120, null, undefined]) {
-      assert.equal(validateExtensionInput({ newDueDate, reason: "x" }, "2026-11-10").ok, false, String(newDueDate));
+    for (const newDueDate of [
+      "2026/11/20",
+      "2026-1-2",
+      "2026-02-30",
+      "2026-13-01",
+      "",
+      20261120,
+      null,
+      undefined,
+    ]) {
+      assert.equal(
+        validateExtensionInput({ newDueDate, reason: "x" }, "2026-11-10").ok,
+        false,
+        String(newDueDate),
+      );
     }
   });
 
   it("rejects bad reasons and non-object bodies", () => {
     for (const reason of ["", "  ", "a".repeat(501), 1, null, undefined]) {
-      assert.equal(validateExtensionInput({ newDueDate: "2026-11-20", reason }, "2026-11-10").ok, false, String(reason));
+      assert.equal(
+        validateExtensionInput({ newDueDate: "2026-11-20", reason }, "2026-11-10").ok,
+        false,
+        String(reason),
+      );
     }
-    for (const body of [null, undefined, "x", []]) assert.equal(validateExtensionInput(body, "2026-11-10").ok, false);
+    for (const body of [null, undefined, "x", []])
+      assert.equal(validateExtensionInput(body, "2026-11-10").ok, false);
   });
 });
 
 describe("validateExtensionInput: 今の期限との比べ", () => {
-  const ok = (newDueDate: string, due: string) => validateExtensionInput({ newDueDate, reason: "x" }, due).ok;
+  const ok = (newDueDate: string, due: string) =>
+    validateExtensionInput({ newDueDate, reason: "x" }, due).ok;
   it("rejects a date before or equal to the current due date, accepts a later one", () => {
     assert.equal(ok("2026-11-10", "2026-11-20"), false);
     assert.equal(ok("2026-11-20", "2026-11-20"), false);
@@ -50,7 +83,10 @@ describe("validateExtensionInput: 今の期限との比べ", () => {
   });
   it("explains what to do", () => {
     const r = validateExtensionInput({ newDueDate: "2026-11-10", reason: "x" }, "2026-11-20");
-    assert.deepEqual(r, { ok: false, errors: ["希望の期限は、今の期限より後の日付にしてください"] });
+    assert.deepEqual(r, {
+      ok: false,
+      errors: ["希望の期限は、今の期限より後の日付にしてください"],
+    });
   });
 });
 
@@ -84,7 +120,10 @@ describe("createExtension / listExtensions", () => {
     decideExtension(3, first.id, "rejected", "tanaka", db);
     const second = createExtension({ ...input, newDueDate: "2026-11-25" }, db);
     assert.notEqual(second, "conflict");
-    assert.deepEqual(listExtensions(3, db).map((e) => e.status), ["rejected", "pending"]);
+    assert.deepEqual(
+      listExtensions(3, db).map((e) => e.status),
+      ["rejected", "pending"],
+    );
     assert.deepEqual(listExtensions(5, db), []);
   });
 });
@@ -93,7 +132,14 @@ describe("decideExtension", () => {
   it("approves: records the decider and time, and changes the task's due date", () => {
     const db = openDb();
     const ext = createExtension(input, db) as { id: number };
-    const out = decideExtension(3, ext.id, "approved", "tanaka", db, new Date("2026-11-10T00:00:00.000Z"));
+    const out = decideExtension(
+      3,
+      ext.id,
+      "approved",
+      "tanaka",
+      db,
+      new Date("2026-11-10T00:00:00.000Z"),
+    );
     assert.equal(out.result, "decided");
     if (out.result !== "decided") return;
     assert.equal(out.extension.status, "approved");
@@ -163,10 +209,13 @@ describe("decideExtension: 申請した本人は判断できない", () => {
       const ext = createExtension(input, db) as { id: number };
       const taskBefore = getTask(3, db);
       const extBefore = getExtension(ext.id, db);
-      assert.deepEqual(decideExtension(3, ext.id, decision, "sato", db, new Date("2026-11-10T00:00:00.000Z")), {
-        result: "forbidden",
-        reason: "own",
-      });
+      assert.deepEqual(
+        decideExtension(3, ext.id, decision, "sato", db, new Date("2026-11-10T00:00:00.000Z")),
+        {
+          result: "forbidden",
+          reason: "own",
+        },
+      );
       assert.deepEqual(getTask(3, db), taskBefore);
       assert.deepEqual(getExtension(ext.id, db), extBefore);
     });
@@ -176,7 +225,10 @@ describe("decideExtension: 申請した本人は判断できない", () => {
     const db = openDb();
     const ext = createExtension(input, db) as { id: number };
     decideExtension(3, ext.id, "rejected", "tanaka", db);
-    assert.deepEqual(decideExtension(3, ext.id, "approved", "sato", db), { result: "forbidden", reason: "own" });
+    assert.deepEqual(decideExtension(3, ext.id, "approved", "sato", db), {
+      result: "forbidden",
+      reason: "own",
+    });
   });
 
   it("申請が無い・別のタスクの申請なら、本人でも not_found（無いことの判定が本人より先）", () => {
@@ -208,13 +260,15 @@ describe("decideExtension: 確かめてから書き込むまでに、ほかの�
           if (!interleaved && sql === "BEGIN") {
             interleaved = true;
             target
-              .prepare("UPDATE due_date_extensions SET status = 'rejected', decided_by = 'tanaka' WHERE id = ?")
+              .prepare(
+                "UPDATE due_date_extensions SET status = 'rejected', decided_by = 'tanaka' WHERE id = ?",
+              )
               .run(extensionId);
           }
           return target.exec(sql);
         };
       },
-    }) as Db;
+    });
     return { db: proxy, interleaved: () => interleaved };
   }
 
@@ -224,7 +278,9 @@ describe("decideExtension: 確かめてから書き込むまでに、ほかの�
     const taskBefore = getTask(3, db);
     const racy = racyDb(db, ext.id);
     db.prepare("UPDATE users SET role = 'coordinator' WHERE id = 'suzuki'").run();
-    assert.deepEqual(decideExtension(3, ext.id, "approved", "suzuki", racy.db), { result: "conflict" });
+    assert.deepEqual(decideExtension(3, ext.id, "approved", "suzuki", racy.db), {
+      result: "conflict",
+    });
     assert.ok(racy.interleaved());
     assert.deepEqual(getTask(3, db), taskBefore);
     assert.equal(getExtension(ext.id, db)!.status, "rejected");
@@ -292,8 +348,14 @@ describe("withdrawExtension", () => {
     const target = createExtension(input, db) as { id: number };
     const other = createExtension({ ...input, taskId: 4 }, db) as { id: number };
     assert.equal(withdrawExtension(3, target.id, "sato", db).result, "withdrawn");
-    assert.deepEqual(listExtensions(3, db).map((e) => e.id), [decided.id]);
-    assert.deepEqual(listExtensions(4, db).map((e) => e.id), [other.id]);
+    assert.deepEqual(
+      listExtensions(3, db).map((e) => e.id),
+      [decided.id],
+    );
+    assert.deepEqual(
+      listExtensions(4, db).map((e) => e.id),
+      [other.id],
+    );
   });
 
   it("allows a new request on the same task after withdrawing", () => {
@@ -302,25 +364,40 @@ describe("withdrawExtension", () => {
     withdrawExtension(3, ext.id, "sato", db);
     const again = createExtension({ ...input, newDueDate: "2026-11-25" }, db);
     assert.notEqual(again, "conflict");
-    assert.deepEqual(listExtensions(3, db).map((e) => [e.newDueDate, e.status]), [["2026-11-25", "pending"]]);
+    assert.deepEqual(
+      listExtensions(3, db).map((e) => [e.newDueDate, e.status]),
+      [["2026-11-25", "pending"]],
+    );
   });
 });
 
 describe("listPendingExtensions", () => {
   it("returns only pending requests, oldest first, with task and requester info", () => {
     const db = openDb();
-    createExtension({ ...input, taskId: 4, reason: "後の申請" }, db, new Date("2026-11-09T05:00:00.000Z"));
-    createExtension({ ...input, taskId: 3, reason: "先の申請" }, db, new Date("2026-11-09T01:00:00.000Z"));
-    const approved = createExtension({ ...input, taskId: 5 }, db)!;
-    const rejected = createExtension({ ...input, taskId: 6 }, db)!;
-    const withdrawn = createExtension({ ...input, taskId: 7 }, db)!;
-    if (approved === "conflict" || rejected === "conflict" || withdrawn === "conflict") throw new Error("setup");
+    createExtension(
+      { ...input, taskId: 4, reason: "後の申請" },
+      db,
+      new Date("2026-11-09T05:00:00.000Z"),
+    );
+    createExtension(
+      { ...input, taskId: 3, reason: "先の申請" },
+      db,
+      new Date("2026-11-09T01:00:00.000Z"),
+    );
+    const approved = createExtension({ ...input, taskId: 5 }, db);
+    const rejected = createExtension({ ...input, taskId: 6 }, db);
+    const withdrawn = createExtension({ ...input, taskId: 7 }, db);
+    if (approved === "conflict" || rejected === "conflict" || withdrawn === "conflict")
+      throw new Error("setup");
     decideExtension(5, approved.id, "approved", "tanaka", db);
     decideExtension(6, rejected.id, "rejected", "tanaka", db);
     withdrawExtension(7, withdrawn.id, "sato", db);
 
     const rows = listPendingExtensions(db);
-    assert.deepEqual(rows.map((r) => r.reason), ["先の申請", "後の申請"]);
+    assert.deepEqual(
+      rows.map((r) => r.reason),
+      ["先の申請", "後の申請"],
+    );
     assert.equal(rows[0].taskId, 3);
     assert.equal(rows[0].taskTitle, getTask(3, db)!.title);
     assert.equal(rows[0].currentDueDate, getTask(3, db)!.dueDate);
@@ -424,7 +501,7 @@ describe("decideExtension: 申請の後でタスクの期限が変わってい�
           return target.exec(sql);
         };
       },
-    }) as Db;
+    });
     const out = decideExtension(3, ext.id, "approved", "tanaka", racy, at);
     assert.ok(interleaved);
     assert.ok(out.result === "decided" && out.dueDateChanged === false);
@@ -450,7 +527,10 @@ describe("approveResponse（承認の API の応答）", () => {
     if (out.result !== "decided") throw new Error("setup");
     const body = approveResponse(out);
     assert.equal(body.dueDateChanged, false);
-    assert.equal(body.notice, "タスクの期限（2026-12-12）がすでに希望の期限（2026-11-20）以降のため、期限は変えずに承認しました");
+    assert.equal(
+      body.notice,
+      "タスクの期限（2026-12-12）がすでに希望の期限（2026-11-20）以降のため、期限は変えずに承認しました",
+    );
     assert.equal(body.task.dueDate, "2026-12-12");
     assert.equal(body.extension.status, "approved");
   });

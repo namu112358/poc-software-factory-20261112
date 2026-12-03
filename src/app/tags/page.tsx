@@ -1,7 +1,15 @@
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@ds/components/table/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@ds/components/table/table";
+
 import { formatPageTitle } from "@/lib/page-title";
-import { listTagCounts } from "@/lib/tags";
 import { requireUser } from "@/lib/session";
+import { listTagCounts } from "@/lib/tags";
 
 export const metadata = { title: formatPageTitle("タグ一覧") };
 
@@ -28,7 +36,9 @@ export default async function TagsPage() {
                 <TableCell>
                   <a href={`/tasks?tag=${encodeURIComponent(t.name)}`}>{t.name}</a>
                 </TableCell>
-                <TableCell align="right" data-testid="tag-count">{t.count}</TableCell>
+                <TableCell align="right" data-testid="tag-count">
+                  {t.count}
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>

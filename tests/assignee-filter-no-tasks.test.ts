@@ -1,15 +1,25 @@
+import assert from "node:assert/strict";
 // 担当のタスクが無い利用者（担当をすべて引き継いだあとのメンバーなど）で絞り込むと、
 // 一覧の画面・CSV・API のどれも 0 件になる。絞り込みが外れて全件が出ない（#436）。
 import { describe, it } from "node:test";
-import assert from "node:assert/strict";
-import { openDb } from "../src/lib/db/index.ts";
+
 import { updateTasks } from "../src/lib/bulk-update.ts";
+import { openDb } from "../src/lib/db/index.ts";
 import { exportTasksCsv, parseTaskFilter } from "../src/lib/export.ts";
-import { listTasksByQuery } from "../src/lib/task-query.ts";
-import { buildAssigneeFilterOptions, filterConditionsFromForm } from "../src/lib/task-filter-form.ts";
-import { loadTaskViewPrefs, resolveTaskViewQuery, saveTaskViewPrefs } from "../src/lib/task-view-prefs.ts";
-import { deleteTask, listAssignees, listTasks, parseAssignee, parseAssignees, updateTask } from "../src/lib/tasks.ts";
 import { listAssigneeOptions } from "../src/lib/members.ts";
+import {
+  buildAssigneeFilterOptions,
+  filterConditionsFromForm,
+} from "../src/lib/task-filter-form.ts";
+import { listTasksByQuery } from "../src/lib/task-query.ts";
+import { listAssignees, listTasks } from "../src/lib/task-read.ts";
+import { deleteTask, updateTask } from "../src/lib/task-store.ts";
+import { parseAssignee, parseAssignees } from "../src/lib/task-validation.ts";
+import {
+  loadTaskViewPrefs,
+  resolveTaskViewQuery,
+  saveTaskViewPrefs,
+} from "../src/lib/task-view-prefs.ts";
 
 type Db = ReturnType<typeof openDb>;
 
@@ -27,7 +37,16 @@ const qs = (s: string) => new URLSearchParams(s);
 /** CSV のデータの行数（見出しの行を除く）。 */
 const csvRows = (csv: string) => csv.split("\r\n").filter((l) => l !== "").length - 1;
 /** 一覧の画面と同じ組み立て（parseAssignees を通して listTasks に渡す）。 */
-const pageTasks = (db: Db, assignee: string | string[]) => listTasks({ assignees: parseAssignees(assignee, db), qInComments: true }, db);
+const pageTasks = (db: Db, assignee: string | string[]) =>
+  listTasks({ assignees: parseAssignees(assignee, db), qInComments: true }, db);
+
+// 既定の sort と同じ並び（文字列にしたときの UTF-16 の順）にする。
+function byText(a: number, b: number): number {
+  const x = String(a);
+  const y = String(b);
+  if (x < y) return -1;
+  return x > y ? 1 : 0;
+}
 
 describe("担当のタスクが無い利用者で絞り込む", () => {
   it("担当をすべて替えたあとの鈴木で絞り込むと、一覧の画面・CSV・API のどれも 0 件（全件を返さない）", () => {
@@ -48,7 +67,8 @@ describe("担当のタスクが無い利用者で絞り込む", () => {
 
   it("担当のタスクを削除しただけの利用者でも 0 件", () => {
     const db = openDb();
-    for (const t of listTasks({ assignees: ["suzuki"], includeArchived: true }, db)) assert.equal(deleteTask(t.id, "suzuki", db), "deleted");
+    for (const t of listTasks({ assignees: ["suzuki"], includeArchived: true }, db))
+      assert.equal(deleteTask(t.id, "suzuki", db), "deleted");
     assert.ok(!listAssignees(db).some((a) => a.id === "suzuki"));
     assert.equal(listTasksByQuery(qs("assignee=suzuki"), db).length, 0);
   });
@@ -59,8 +79,10 @@ describe("担当のタスクが無い利用者で絞り込む", () => {
     for (const id of ids) updateTask(id, { archived: true }, db);
     assert.equal(listTasksByQuery(qs("assignee=suzuki"), db).length, 0);
     assert.deepEqual(
-      listTasksByQuery(qs("assignee=suzuki&archived=include"), db).map((t) => t.id).sort(),
-      [...ids].sort(),
+      listTasksByQuery(qs("assignee=suzuki&archived=include"), db)
+        .map((t) => t.id)
+        .sort(byText),
+      [...ids].sort(byText),
     );
   });
 
@@ -69,15 +91,31 @@ describe("担当のタスクが無い利用者で絞り込む", () => {
     const sato = listTasks({ assignees: ["sato"] }, db);
     assert.ok(sato.length > 0);
     assert.ok(sato.length < listTasks({}, db).length);
-    const satoIds = sato.map((t) => t.id).sort();
-    assert.deepEqual(pageTasks(db, ["suzuki", "sato"]).map((t) => t.id).sort(), satoIds);
-    assert.deepEqual(listTasksByQuery(qs("assignee=suzuki&assignee=sato"), db).map((t) => t.id).sort(), satoIds);
-    assert.equal(csvRows(exportTasksCsv(parseTaskFilter(qs("assignee=suzuki&assignee=sato"), db), db)), sato.length);
+    const satoIds = sato.map((t) => t.id).sort(byText);
+    assert.deepEqual(
+      pageTasks(db, ["suzuki", "sato"])
+        .map((t) => t.id)
+        .sort(byText),
+      satoIds,
+    );
+    assert.deepEqual(
+      listTasksByQuery(qs("assignee=suzuki&assignee=sato"), db)
+        .map((t) => t.id)
+        .sort(byText),
+      satoIds,
+    );
+    assert.equal(
+      csvRows(exportTasksCsv(parseTaskFilter(qs("assignee=suzuki&assignee=sato"), db), db)),
+      sato.length,
+    );
   });
 
   it("鈴木と担当者なし（none）を組み合わせても条件は両方残り、どちらのタスクも無ければ 0 件", () => {
     const db = handOverSuzuki();
-    assert.deepEqual(parseTaskFilter(qs("assignee=suzuki&assignee=none"), db).assignees, ["suzuki", "none"]);
+    assert.deepEqual(parseTaskFilter(qs("assignee=suzuki&assignee=none"), db).assignees, [
+      "suzuki",
+      "none",
+    ]);
     assert.equal(listTasksByQuery(qs("assignee=suzuki&assignee=none"), db).length, 0);
   });
 
@@ -96,7 +134,17 @@ describe("担当者の値の検証", () => {
 
   it("利用者でない値・空文字・文字列でない値・SQL のような値は、これまでどおり指定なし", () => {
     const db = handOverSuzuki();
-    for (const v of ["nobody", "", " suzuki", "SUZUKI", "' OR 1=1 --", undefined, null, 5, ["suzuki"]]) {
+    for (const v of [
+      "nobody",
+      "",
+      " suzuki",
+      "SUZUKI",
+      "' OR 1=1 --",
+      undefined,
+      null,
+      5,
+      ["suzuki"],
+    ]) {
       assert.equal(parseAssignee(v, db), undefined, String(v));
     }
     assert.deepEqual(parseAssignees(["nobody"], db), []);
@@ -128,7 +176,9 @@ describe("一覧の画面の担当者の絞り込みの選択肢", () => {
   it("選んだ鈴木は、絞り込んだあとも選んだ状態で残る", () => {
     const db = handOverSuzuki();
     const selected = parseAssignees(["suzuki", "none"], db);
-    const checked = buildAssigneeFilterOptions(selected, db).filter((o) => o.checked).map((o) => o.value);
+    const checked = buildAssigneeFilterOptions(selected, db)
+      .filter((o) => o.checked)
+      .map((o) => o.value);
     assert.deepEqual(checked, ["suzuki", "none"]);
   });
 });
@@ -164,7 +214,12 @@ describe("ほかの担当者の選択肢は変えない", () => {
 
   it("まとめての変更・新しいタスクの選択肢（listAssigneeOptions）は、これまでどおり利用者の全員", () => {
     const db = handOverSuzuki();
-    assert.deepEqual(listAssigneeOptions(db).map((o) => o.id).sort(), ["sato", "suzuki", "tanaka"]);
+    assert.deepEqual(
+      listAssigneeOptions(db)
+        .map((o) => o.id)
+        .sort(),
+      ["sato", "suzuki", "tanaka"],
+    );
   });
 });
 
