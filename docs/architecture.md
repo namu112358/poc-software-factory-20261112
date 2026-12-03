@@ -16,7 +16,10 @@
 - DB を持たない「雰囲気で動く」デモとして載せる。DB はメモリ上（`:memory:`）のままで、Vercel では画面・API ごとに別のサーバーが動き、DB もサーバーごとに別になる。
   - ログイン: 環境変数 `DEMO_SESSION_SECRET` を Vercel に設定すると、セッションのトークンに利用者と期限と署名を入れる（`src/lib/demo-session.ts`）。ログインしていないサーバーでも、署名が正しければセッションを作り直すので、どの画面でもログインしたままになる。設定しなければ今までどおり（手元・テストは設定しない）。
   - データ: 作成・更新は、受けたサーバーの DB にしか入らない。別の画面からは見えないことがあり、サーバーが止まると初期データに戻る。
-- アプリの側の記録（OpenTelemetry のトレース）を Checkly へ送る（試している段階。`src/instrumentation.ts`）。Vercel の環境変数 `OTEL_EXPORTER_OTLP_ENDPOINT`（送り先。`https://` で始める。Checkly の画面の値は `/v1/traces` で終わるが、そのまま入れてよい。アプリが取り除く）と `OTEL_EXPORTER_OTLP_HEADERS`（Checkly の OTel のキー。`authorization=…` の形）を設定したプレビューでだけ送る。本番では送らない（「Checkly から来た」の目印はだれでも付けられるので、だれでも開ける本番で信じると、外から記録を作らせて Checkly の枠を使わせることができてしまうため。プレビューは Vercel の保護の内側にある）。設定しなければ何もしない（手元・テストは設定しない）。記録するのは、Checkly のチェックから来た要求だけ（`src/lib/telemetry.ts`）。
+- アプリの側の記録（OpenTelemetry のトレース）を Checkly へ送る（試している段階。`src/instrumentation.ts`）。
+  - Vercel の環境変数 `OTEL_EXPORTER_OTLP_ENDPOINT`（送り先。`https://` で始める。Checkly の画面の値は `/v1/traces` で終わるが、そのまま入れてよい。アプリが取り除く）と `OTEL_EXPORTER_OTLP_HEADERS`（Checkly の OTel のキー。`authorization=…` の形）を設定したプレビューでだけ送る。本番では送らない（「Checkly から来た」の目印はだれでも付けられるので、だれでも開ける本番で信じると、外から記録を作らせて Checkly の枠を使わせることができてしまうため。プレビューは Vercel の保護の内側にある）。
+  - 設定しなければ何もしない（手元・テストは設定しない）。
+  - 記録するのは、Checkly のチェックから来た要求だけ（`src/lib/telemetry.ts`）。
 
 ## 画面の部品
 
@@ -34,9 +37,11 @@
 
 - 初期ユーザーは `sato` / `suzuki` / `tanaka`（パスワードは共通で `password`。PoC の検証用）。`/login` からログインする。
 - 利用者には役割（`users.role`）がある。初期データでは `tanaka` だけが取りまとめる人（`coordinator`）で、`sato`・`suzuki` はメンバー（`member`）。延長の申請を承認・却下できるのは取りまとめる人だけ（自分の申請は除く）。
-- 取りまとめる人は、メンバーの一覧（または `PUT /api/users/:id/role`）から、利用者の役割を替えられる。停止していない取りまとめる人が 1 人もいなくなる変更と、停止中の人を取りまとめる人にする変更は断る（409）。役割は要求のたびに DB から読むので、替えた次の要求から効く。役割は `GET /api/users`・`GET /api/me` とヘッダーに出る。
+- 取りまとめる人は、メンバーの一覧（または `PUT /api/users/:id/role`）から、利用者の役割を替えられる。停止していない取りまとめる人が 1 人もいなくなる変更と、停止中の人を取りまとめる人にする変更は断る（409）。
+  - 役割は要求のたびに DB から読むので、替えた次の要求から効く。役割は `GET /api/users`・`GET /api/me` とヘッダーに出る。
 - 取りまとめる人は、メンバーの一覧から、ほかの利用者のログインを停止・再開できる（`users.suspended_at`）。停止した利用者はログインできず、セッションは消え、担当者の選択肢に出ない。利用者の行は消さないので、過去の記録の名前は残る。
-- 取りまとめる人は、メンバーの一覧（または `POST /api/users`）から、新しいメンバーのアカウントを作れる。仮のパスワードは作った応答に 1 回だけ含み、DB にはハッシュだけを残す。仮のパスワードの間（`users.must_change_password` が 1）は、`requireUser()` がパスワード変更の画面へ移し、`requireApiUser()` が 403 を返す（パスワード変更の画面と `POST /api/password`、ログアウトだけは使える）。本人がパスワードを変えると 0 に戻る。
+- 取りまとめる人は、メンバーの一覧（または `POST /api/users`）から、新しいメンバーのアカウントを作れる。仮のパスワードは作った応答に 1 回だけ含み、DB にはハッシュだけを残す。
+  - 仮のパスワードの間（`users.must_change_password` が 1）は、`requireUser()` がパスワード変更の画面へ移し、`requireApiUser()` が 403 を返す（パスワード変更の画面と `POST /api/password`、ログアウトだけは使える）。本人がパスワードを変えると 0 に戻る。
 - 取りまとめる人は、メンバーの一覧（または `POST /api/users/:id/temporary-password`）から、ほかのメンバーに仮のパスワードを出し直せる。出し直すと、前のパスワードは使えなくなり、その人のセッションはすべて消え、`must_change_password` が 1 になる。だれが・いつ出し直したかは `temporary_password_reissues` に残り、本人が仮のパスワードのままの間、パスワード変更の画面で知らせる。
 - セッションは DB の `sessions` テーブルと Cookie `poc_session`（`src/lib/auth.ts`）。
 

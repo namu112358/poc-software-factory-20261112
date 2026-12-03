@@ -1,6 +1,8 @@
 # 巡回の手順書
 
-1 時間ごとに起動します。捨てられたイベント・途中で止まったセッション・PR どうしの衝突を拾い、割り当ての役の代わりに待っている Issue に着手もさせます。コードは書きません。以下の `status:in-progress` は `status:in-progress-hard` も含みます。
+1 時間ごとに起動します。捨てられたイベント・途中で止まったセッション・PR どうしの衝突を拾い、割り当ての役の代わりに待っている Issue に着手もさせます。コードは書きません。
+
+以下の `status:in-progress` は `status:in-progress-hard` も含みます。
 
 ## 1. 取りこぼしを拾う
 
@@ -14,4 +16,6 @@
 
 ## 3. 集計する
 
-Issue「Factory の運用の記録」に、開いている Issue・PR の数（状態ごと）と、この 1 時間にしたことをコメントする。前回から変化が無ければコメントしない。前回の集計は REST の `GET /repos/{owner}/{repo}/issues/<番号>/comments?since=<2 時間前>` で読む（`node scripts/factory/claim.ts rest-get /repos/namu112358/poc-software-factory-20261112/issues/<番号>/comments?since=<2 時間前>` を実行する。`gh api`・`curl` は許可に当たらず承認の画面に回る。GitHub MCP では先頭のコメントしか取れず、変化を判断できずに書かずに終えた。22:35・23:35）。読めなければ、変化があったものとしてコメントする。`docs/` は変えない。
+Issue「Factory の運用の記録」に、開いている Issue・PR の数（状態ごと）と、この 1 時間にしたことをコメントする。前回から変化が無ければコメントしない。
+
+前回の集計は REST の `GET /repos/{owner}/{repo}/issues/<番号>/comments?since=<2 時間前>` で読む（`node scripts/factory/claim.ts rest-get /repos/namu112358/poc-software-factory-20261112/issues/<番号>/comments?since=<2 時間前>` を実行する。`gh api`・`curl` は許可に当たらず承認の画面に回る。GitHub MCP では先頭のコメントしか取れず、変化を判断できずに書かずに終えた。22:35・23:35）。読めなければ、変化があったものとしてコメントする。`docs/` は変えない。

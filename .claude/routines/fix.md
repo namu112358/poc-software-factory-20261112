@@ -4,7 +4,11 @@ PR が draft に戻されたときに起動します。直前のレビューの�
 
 ## 1. 起動してよいかを確かめる
 
-`node scripts/factory/claim.ts gate --role fix --number <番号>` を実行する。`stop` なら何もせずに終える。`needs-human` なら、`ops` のとおりに PR にラベルとコメントを書き（残っている指摘と、これまでの対応も書き足す）、PR は draft のまま終える。`go` なら、`fix` のとおりに「2.」へ進む（`changes` は最新のレビューの指摘が未対応、`conflict` は `main` との衝突）。
+`node scripts/factory/claim.ts gate --role fix --number <番号>` を実行する。
+
+- `stop` なら何もせずに終える。
+- `needs-human` なら、`ops` のとおりに PR にラベルとコメントを書き（残っている指摘と、これまでの対応も書き足す）、PR は draft のまま終える。
+- `go` なら、`fix` のとおりに「2.」へ進む（`changes` は最新のレビューの指摘が未対応、`conflict` は `main` との衝突）。
 
 ## 2. 直す
 

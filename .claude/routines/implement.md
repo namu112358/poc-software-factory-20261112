@@ -1,6 +1,8 @@
 # 実装の手順書
 
-Issue に `status:in-progress` か `status:in-progress-hard` が付いたときに起動します。1 回の起動で 1 つの Issue を扱います。`status:in-progress` なら標準の役、`status:in-progress-hard` なら難しい用の役です。以下の `status:in-progress` は、起動のラベルを指します。着手してよいか（空き・同じファイル・依存・難易度）は割り当ての役が判定済みなので、やり直さずに実装に入ります。
+Issue に `status:in-progress` か `status:in-progress-hard` が付いたときに起動します。1 回の起動で 1 つの Issue を扱います。`status:in-progress` なら標準の役、`status:in-progress-hard` なら難しい用の役です。
+
+以下の `status:in-progress` は、起動のラベルを指します。着手してよいか（空き・同じファイル・依存・難易度）は割り当ての役が判定済みなので、やり直さずに実装に入ります。
 
 ## 1. 起動してよいかを確かめる
 
@@ -9,7 +11,9 @@ Issue に `status:in-progress` か `status:in-progress-hard` が付いたとき�
 - `stop`: 何もせず終える（コメントもしない）。
 - `takeover`・`lock` の前に、`labeler`（起動のラベルを付けた人）が読めているかを確かめる。null なら、起動のラベルを外して `status:needs-human` を付け、理由をコメントして終える。読めていれば、書き込み権限があるものとする（権限を読む REST はプロキシが断る。扱いの理由は `README.md` の「どの役にも共通の決まり」）。
 - `takeover`: 「残った PR を引き継ぐ」へ。
-- `lock`: `main` から `branch` を git で作り、push する（これが着手の鍵）。`git fetch origin main` の後に `git switch -c <branch> origin/main`、空のコミットを作り（`git commit --allow-empty -F <ファイル>`。本文は「着手の印」と、`node scripts/factory/claim.ts session-id` の `url`。セッションごとに違うコミットにして、ほかのセッションの鍵と重ならないようにする）、`git push origin <branch>` する。push が断られたら（もうある）何もせずに終える（同じ起動で重ねて着手した別のセッションが先に作った）。通ったら「2.」へ。
+- `lock`: `main` から `branch` を git で作り、push する（これが着手の鍵）。`git fetch origin main` の後に `git switch -c <branch> origin/main`、空のコミットを作り（`git commit --allow-empty -F <ファイル>`。本文は「着手の印」と、`node scripts/factory/claim.ts session-id` の `url`。セッションごとに違うコミットにして、ほかのセッションの鍵と重ならないようにする）、`git push origin <branch>` する。
+  - push が断られたら（もうある）何もせずに終える（同じ起動で重ねて着手した別のセッションが先に作った）。
+  - 通ったら「2.」へ。
 
 ### 残った PR を引き継ぐ
 
@@ -21,7 +25,8 @@ Issue に `<!-- factory:implement action=start -->` で始まるコメントを�
 
 ## 3. 実装する
 
-- Issue の受入条件が完了の条件。1 つずつに対応するテストを `tests/` に書く。テストは、条件の対象を広く取る（例: 「利用者の一覧から選べる」なら、タスクを持たない利用者も選べること）。あわせて、条件ごとに境界の場面を挙げてテストに書く: 時間の前後（これから始まる・もう終わった）、状態の行き来（ほかに替わってから戻る）、Issue で対象外とした範囲（API など）を変えていないか（Ready の後に `verdict=changes` になった 3 本のうち、この 3 つで全部だった。#438・#377・#355）。
+- Issue の受入条件が完了の条件。1 つずつに対応するテストを `tests/` に書く。テストは、条件の対象を広く取る（例: 「利用者の一覧から選べる」なら、タスクを持たない利用者も選べること）。
+  - あわせて、条件ごとに境界の場面を挙げてテストに書く: 時間の前後（これから始まる・もう終わった）、状態の行き来（ほかに替わってから戻る）、Issue で対象外とした範囲（API など）を変えていないか（Ready の後に `verdict=changes` になった 3 本のうち、この 3 つで全部だった。#438・#377・#355）。
 - 画面にテスト ID・見出し・文言を足すときは、同じ画面に出る既存のもの（`src/app/layout.tsx` のヘッダーを含む）を検索し、重ならないようにする。
 - 難しい用の役は、実装の前に計画を Issue にコメントする（先頭に `<!-- factory:plan -->`）。引き継ぎ（`factory:handoff`）があれば取り込む。計画には、受入条件に書かれていないが守るべきこと（入力の誤り・境界・時差・全部か無しか・権限・同時更新、それに既存のほかの入口（まとめて変える・削除・復元・複製など）から同じデータを変えたときにも効くか）の一覧を入れ、1 つずつにテストを書く（機能と機能のつなぎ目の抜けは、レビューでも見つけにくかった。#340・#362）。
 - 標準の役は、実装の途中で次のどれかに当たると分かり、まだ push していなければ、難しい用に回す: 引き継ぎの計画（`<!-- factory:handoff -->`。当たった観点と場所・守るべきことの案・実装の方針）をコメントし、`status:in-progress` を外して `status:in-progress-hard` を付けて終える。push した後なら回さず、PR の「注意事項・残課題」に書く。
@@ -38,7 +43,8 @@ Issue に `<!-- factory:implement action=start -->` で始まるコメントを�
    - `conflict`: `main` を取り込んで解消し、push して、もう一度待つ。`head-changed`: PR を読み直してから、もう一度待つ。
    - `timeout`: `comment` を Issue に書き、`status:in-progress` を外して終える（PR は draft のまま）。
    - `error`: `status:needs-human` を付け、理由をコメントして終える。
-3. CI（`app-check`）が落ちたら直して push する（draft の間に PR 本文の検査 `pr-body-check` が赤くなっても、ここでは数えない）。同じ失敗の修正は 3 回まで。超えたとき、または `main` の不具合など、この Issue の変更では直せない失敗のときは、`status:in-progress` を外して `status:needs-human` を付け、調べたことをコメントして終える。CI の失敗で終えるときは、何も残さずに終えない（#351 は黙って止まり、52 分気づかれなかった）。
+3. CI（`app-check`）が落ちたら直して push する（draft の間に PR 本文の検査 `pr-body-check` が赤くなっても、ここでは数えない）。
+   - 同じ失敗の修正は 3 回まで。超えたとき、または `main` の不具合など、この Issue の変更では直せない失敗のときは、`status:in-progress` を外して `status:needs-human` を付け、調べたことをコメントして終える。CI の失敗で終えるときは、何も残さずに終えない（#351 は黙って止まり、52 分気づかれなかった）。
 4. CI が通ったら PR を Ready にし（`rest-write ready <PR>`。レビューの合図）、`status:in-progress` を外す。
 
 ## 5. 終える

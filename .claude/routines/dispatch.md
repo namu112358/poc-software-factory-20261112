@@ -1,6 +1,8 @@
 # 割り当ての手順書
 
-`claude/` の PR が閉じたとき（マージを含む）と、Issue に `status:ready` が付いたとき（人の承認）に起動します。待っている Issue に実装を始めさせ、マージの後の衝突・起動しなかった実装・止まった実装を拾います。コードは書きません。以下の `status:in-progress` は `status:in-progress-hard` も含みます。
+`claude/` の PR が閉じたとき（マージを含む）と、Issue に `status:ready` が付いたとき（人の承認）に起動します。待っている Issue に実装を始めさせ、マージの後の衝突・起動しなかった実装・止まった実装を拾います。コードは書きません。
+
+以下の `status:in-progress` は `status:in-progress-hard` も含みます。
 
 ## 0. ほかの割り当てと重ならないようにする
 
