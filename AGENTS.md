@@ -26,7 +26,7 @@ GitHub のイベントで起動する Claude Code の Routines（scheduled tasks
   - `npm run lint:docs` — 文書の書き方（textlint）
   - `npm run lint:md` — Markdown の形（markdownlint）
 
-検査と整形のルールは、[namu112358/development-rule](https://github.com/namu112358/development-rule) のものをそのまま使う（理由はその README の表にある）。このリポジトリでは、ルールを切ったり緩めたりしない。
+検査のルールは、[namu112358/development-rule](https://github.com/namu112358/development-rule) のものをそのまま使う（理由はその README の表にある）。整形は Oxfmt の既定の形で、設定（`.oxfmtrc.json`）は development-rule の README のとおりに書き、整形しないファイルだけを足している。このリポジトリでは、ルールを切ったり緩めたりしない。
 
 - 今ある違反は、基準のファイルに、ファイルとルールの組ごとの数で置いてある。数が基準と違うと、`npm run lint` が止まる。
   - `oxlint-baseline.json`・`textlint-baseline.json`・`markdownlint-baseline.json`

@@ -193,7 +193,8 @@
     "typescript(no-misused-spread)": 1
   },
   "src/lib/session-expired.ts": {
-    "eslint(complexity)": 1
+    "eslint(complexity)": 1,
+    "eslint(no-control-regex)": 1
   },
   "src/lib/tags.ts": {
     "typescript(no-misused-spread)": 1,

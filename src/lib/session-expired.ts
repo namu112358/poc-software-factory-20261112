@@ -27,7 +27,6 @@ export function safeNextPath(value: unknown): string | undefined {
   if (typeof value !== "string" || value === "" || value.length > MAX_NEXT_LENGTH) return undefined;
   if (!value.startsWith("/") || value.startsWith("//")) return undefined;
   // ブラウザは `\` を `/` と読むことがあり（`/\evil.example` → `//evil.example`）、制御文字は取り除くことがあるため、含むものは受け付けない。
-  // oxlint-disable-next-line no-control-regex -- 制御文字を含む値を断るための式で、わざと書いている
   if (/[\\\u0000-\u001f\u007f]/.test(value)) return undefined;
   const base = "http://app.invalid";
   let url: URL;
