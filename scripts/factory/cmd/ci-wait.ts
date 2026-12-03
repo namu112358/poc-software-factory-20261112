@@ -7,9 +7,7 @@ import { REPO, arg, get, sessionUrl, sleep, type RawPull } from "./github.ts";
 const CI_POLL_MS = Number(process.env.FACTORY_CI_POLL_MS ?? "30000");
 
 /** PR の head・mergeable と、その head の app-check を 1 回読む。読めなければ ok: false（その回は飛ばす） */
-async function readCiWait(
-  n: number,
-): Promise<{
+async function readCiWait(n: number): Promise<{
   ok: boolean;
   sha?: string;
   appCheck?: { status: string; conclusion: string | null } | null;
