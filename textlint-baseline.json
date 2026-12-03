@@ -1,4 +1,62 @@
 {
+  ".claude/routines/README.md": {
+    "development-rule/no-doubled-joshi": 3,
+    "development-rule/paragraph-sentences": 4,
+    "development-rule/paren-length": 20,
+    "development-rule/sentence-length": 16
+  },
+  ".claude/routines/dispatch.md": {
+    "development-rule/max-ten": 1,
+    "development-rule/no-doubled-joshi": 2,
+    "development-rule/paragraph-sentences": 1,
+    "development-rule/paren-length": 11,
+    "development-rule/sentence-length": 11
+  },
+  ".claude/routines/fix.md": {
+    "development-rule/max-ten": 1,
+    "development-rule/no-doubled-joshi": 4,
+    "development-rule/paragraph-sentences": 1,
+    "development-rule/paren-length": 5,
+    "development-rule/sentence-length": 5
+  },
+  ".claude/routines/implement.md": {
+    "development-rule/max-ten": 3,
+    "development-rule/no-doubled-joshi": 3,
+    "development-rule/paragraph-sentences": 4,
+    "development-rule/paren-length": 11,
+    "development-rule/sentence-length": 10
+  },
+  ".claude/routines/patrol.md": {
+    "development-rule/max-ten": 1,
+    "development-rule/no-doubled-joshi": 1,
+    "development-rule/paragraph-sentences": 2,
+    "development-rule/paren-length": 4,
+    "development-rule/sentence-length": 4
+  },
+  ".claude/routines/retro.md": {
+    "development-rule/no-doubled-joshi": 5,
+    "development-rule/paren-length": 11,
+    "development-rule/sentence-length": 11
+  },
+  ".claude/routines/review.md": {
+    "development-rule/max-ten": 2,
+    "development-rule/no-doubled-joshi": 4,
+    "development-rule/paragraph-sentences": 3,
+    "development-rule/paren-length": 14,
+    "development-rule/sentence-length": 9
+  },
+  "AGENTS.md": {
+    "development-rule/ja-space-between-half-and-full-width": 1,
+    "development-rule/max-ten": 1,
+    "development-rule/no-doubled-joshi": 3,
+    "development-rule/paragraph-sentences": 4,
+    "development-rule/paren-length": 18,
+    "development-rule/sentence-length": 9
+  },
+  "CLAUDE.md": {
+    "development-rule/paren-length": 1,
+    "development-rule/sentence-length": 1
+  },
   "README.md": {
     "development-rule/sentence-length": 1
   },
@@ -12,18 +70,180 @@
     "development-rule/paren-length": 10,
     "development-rule/sentence-length": 5
   },
+  "docs/github-writing.md": {
+    "development-rule/paragraph-sentences": 1,
+    "development-rule/paren-length": 6,
+    "development-rule/sentence-length": 6
+  },
   "docs/plans/checkly-poc.md": {
+    "development-rule/ja-no-weak-phrase": 1,
     "development-rule/no-doubled-joshi": 1,
     "development-rule/paragraph-sentences": 1,
     "development-rule/paren-length": 3,
     "development-rule/sentence-length": 2
   },
   "docs/product.md": {
+    "development-rule/max-ten": 3,
     "development-rule/no-doubled-joshi": 2,
     "development-rule/paren-length": 7,
     "development-rule/sentence-length": 2
   },
+  "docs/results/115-small-improvements.md": {
+    "development-rule/no-doubled-joshi": 1
+  },
+  "docs/results/116-undecided-requests.md": {
+    "development-rule/no-doubled-joshi": 1,
+    "development-rule/paragraph-sentences": 1,
+    "development-rule/paren-length": 1
+  },
+  "docs/results/117-data-auth-permission.md": {
+    "development-rule/max-ten": 1,
+    "development-rule/no-doubled-joshi": 1,
+    "development-rule/paragraph-sentences": 2,
+    "development-rule/paren-length": 1
+  },
+  "docs/results/118-dependent-changes.md": {
+    "development-rule/paragraph-sentences": 1
+  },
+  "docs/results/119-bulk-and-concurrent.md": {
+    "development-rule/max-ten": 1,
+    "development-rule/no-doubled-joshi": 1,
+    "development-rule/paragraph-sentences": 2,
+    "development-rule/paren-length": 2
+  },
+  "docs/results/120-ui-features.md": {
+    "development-rule/no-doubled-joshi": 1
+  },
+  "docs/results/121-rule-effect.md": {
+    "development-rule/ja-no-mixed-period": 1,
+    "development-rule/no-doubled-joshi": 1,
+    "development-rule/paragraph-sentences": 1,
+    "development-rule/paren-length": 1,
+    "development-rule/sentence-length": 2
+  },
+  "docs/results/165-improvement-effects.md": {
+    "development-rule/no-doubled-joshi": 2,
+    "development-rule/paragraph-sentences": 2,
+    "development-rule/paren-length": 10,
+    "development-rule/sentence-length": 2
+  },
+  "docs/results/262-split-hot-file.md": {
+    "development-rule/paren-length": 1
+  },
+  "docs/results/264-injected-instructions.md": {
+    "development-rule/no-doubled-joshi": 2,
+    "development-rule/paragraph-sentences": 1
+  },
+  "docs/results/302-queue-fixes-round9.md": {
+    "development-rule/paren-length": 1
+  },
+  "docs/results/386-wip-limit-3.md": {
+    "development-rule/no-doubled-joshi": 2,
+    "development-rule/paragraph-sentences": 1
+  },
+  "docs/results/394-wip-limit-3-continued.md": {
+    "development-rule/no-doubled-joshi": 4,
+    "development-rule/paragraph-sentences": 1,
+    "development-rule/paren-length": 2
+  },
+  "docs/results/411-found-by-using.md": {
+    "development-rule/no-doubled-joshi": 4,
+    "development-rule/paragraph-sentences": 3,
+    "development-rule/paren-length": 1,
+    "development-rule/sentence-length": 1
+  },
+  "docs/results/421-found-by-using-coordinator.md": {
+    "development-rule/no-doubled-joshi": 2,
+    "development-rule/paragraph-sentences": 2,
+    "development-rule/paren-length": 1
+  },
+  "docs/results/430-ui-api-drift.md": {
+    "development-rule/no-doubled-joshi": 1,
+    "development-rule/paragraph-sentences": 1,
+    "development-rule/paren-length": 3,
+    "development-rule/sentence-length": 2
+  },
+  "docs/results/435-handover.md": {
+    "development-rule/no-doubled-joshi": 1
+  },
+  "docs/results/444-no-data-loss.md": {
+    "development-rule/max-ten": 1,
+    "development-rule/no-doubled-joshi": 2,
+    "development-rule/paragraph-sentences": 1,
+    "development-rule/paren-length": 2,
+    "development-rule/sentence-length": 1
+  },
+  "docs/results/465-many-tasks.md": {
+    "development-rule/ja-no-mixed-period": 1,
+    "development-rule/no-doubled-joshi": 2,
+    "development-rule/paren-length": 2
+  },
+  "docs/results/477-account-notices.md": {
+    "development-rule/ja-no-mixed-period": 1,
+    "development-rule/paren-length": 2
+  },
+  "docs/results/484-mobile.md": {
+    "development-rule/ja-no-mixed-period": 1,
+    "development-rule/paren-length": 1
+  },
+  "docs/results/489-recurring-review-findings.md": {
+    "development-rule/no-doubled-joshi": 2,
+    "development-rule/paren-length": 1
+  },
+  "docs/results/511-api-writes.md": {
+    "development-rule/ja-no-mixed-period": 1
+  },
+  "docs/results/521-member-lifecycle.md": {
+    "development-rule/ja-no-mixed-period": 1,
+    "development-rule/no-doubled-joshi": 5,
+    "development-rule/paren-length": 4
+  },
+  "docs/results/525-decided-specs.md": {
+    "development-rule/ja-no-mixed-period": 1,
+    "development-rule/no-doubled-joshi": 2,
+    "development-rule/paren-length": 8,
+    "development-rule/sentence-length": 2
+  },
+  "docs/results/D-interim-2026-11-12.md": {
+    "development-rule/no-doubled-joshi": 2,
+    "development-rule/paragraph-sentences": 1,
+    "development-rule/paren-length": 1
+  },
+  "docs/results/README.md": {
+    "development-rule/no-doubled-joshi": 1,
+    "development-rule/paragraph-sentences": 1,
+    "development-rule/paren-length": 2,
+    "development-rule/sentence-length": 1
+  },
+  "docs/results/axe-poc.md": {
+    "development-rule/ja-no-mixed-period": 1,
+    "development-rule/paragraph-sentences": 2,
+    "development-rule/paren-length": 5,
+    "development-rule/sentence-length": 2
+  },
+  "docs/results/checkly-poc.md": {
+    "development-rule/ja-no-mixed-period": 4,
+    "development-rule/max-ten": 7,
+    "development-rule/no-doubled-joshi": 4,
+    "development-rule/paragraph-sentences": 25,
+    "development-rule/paren-length": 32,
+    "development-rule/sentence-length": 30
+  },
+  "docs/results/factory-idempotency.md": {
+    "development-rule/no-doubled-joshi": 2,
+    "development-rule/paragraph-sentences": 1,
+    "development-rule/paren-length": 6,
+    "development-rule/sentence-length": 1
+  },
+  "docs/results/mergify-options.md": {
+    "development-rule/ja-no-weak-phrase": 2,
+    "development-rule/no-doubled-joshi": 1,
+    "development-rule/paragraph-sentences": 2,
+    "development-rule/paren-length": 9,
+    "development-rule/sentence-length": 5
+  },
   "e2e/README.md": {
+    "development-rule/max-ten": 2,
     "development-rule/no-doubled-joshi": 2,
     "development-rule/paragraph-sentences": 1,
     "development-rule/paren-length": 5,

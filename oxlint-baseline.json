@@ -1,0 +1,254 @@
+{
+  ".claude/hooks/bash-guard.mjs": {
+    "eslint(complexity)": 2,
+    "typescript(no-floating-promises)": 1
+  },
+  "scripts/factory/claim-core.ts": {
+    "oxc(no-barrel-file)": 1
+  },
+  "scripts/factory/claim.ts": {
+    "eslint(complexity)": 1
+  },
+  "scripts/factory/cmd/gate.ts": {
+    "eslint(complexity)": 1,
+    "typescript(no-non-null-assertion)": 1
+  },
+  "scripts/factory/cmd/open-state.ts": {
+    "eslint(complexity)": 1,
+    "typescript(no-unnecessary-type-assertion)": 1
+  },
+  "scripts/factory/cmd/rest-write.ts": {
+    "eslint(complexity)": 1,
+    "typescript(no-base-to-string)": 1
+  },
+  "scripts/factory/cmd/stalled.ts": {
+    "eslint(complexity)": 1,
+    "eslint(max-lines-per-function)": 1
+  },
+  "scripts/factory/core/ci-wait.ts": {
+    "eslint(complexity)": 1
+  },
+  "scripts/factory/core/gate.ts": {
+    "eslint(complexity)": 1,
+    "eslint(max-lines-per-function)": 1
+  },
+  "scripts/factory/core/pick.ts": {
+    "eslint(complexity)": 2,
+    "eslint(max-lines-per-function)": 1
+  },
+  "scripts/factory/core/precheck.ts": {
+    "eslint(complexity)": 1,
+    "eslint(max-lines-per-function)": 1,
+    "typescript(strict-boolean-expressions)": 1
+  },
+  "scripts/factory/core/queue.ts": {
+    "eslint(complexity)": 2,
+    "typescript(no-non-null-assertion)": 1
+  },
+  "scripts/factory/core/rest-write.ts": {
+    "eslint(complexity)": 1,
+    "typescript(switch-exhaustiveness-check)": 1
+  },
+  "scripts/factory/core/stalled.ts": {
+    "eslint(complexity)": 1,
+    "eslint(max-lines-per-function)": 1,
+    "typescript(no-non-null-assertion)": 2
+  },
+  "src/app/api/tasks/[id]/comments/[commentId]/route.ts": {
+    "eslint(complexity)": 1
+  },
+  "src/app/api/tasks/[id]/restore/route.ts": {
+    "typescript(no-non-null-assertion)": 1
+  },
+  "src/app/api/tasks/[id]/route.ts": {
+    "eslint(complexity)": 1
+  },
+  "src/app/board/page.tsx": {
+    "eslint(max-lines-per-function)": 1
+  },
+  "src/app/extensions/extension-actions.tsx": {
+    "eslint(max-lines-per-function)": 2
+  },
+  "src/app/extensions/page.tsx": {
+    "eslint(max-lines-per-function)": 1
+  },
+  "src/app/layout.tsx": {
+    "eslint(complexity)": 1,
+    "eslint(max-lines-per-function)": 1
+  },
+  "src/app/login/password-field.tsx": {
+    "jsx-a11y(prefer-tag-over-role)": 1
+  },
+  "src/app/members/add-member-form.tsx": {
+    "eslint(max-lines-per-function)": 1,
+    "typescript(no-base-to-string)": 2,
+    "typescript(no-deprecated)": 1
+  },
+  "src/app/members/page.tsx": {
+    "eslint(complexity)": 1,
+    "eslint(max-lines-per-function)": 2
+  },
+  "src/app/members/suspension-button.tsx": {
+    "jsx-a11y(prefer-tag-over-role)": 1
+  },
+  "src/app/members/temporary-password-button.tsx": {
+    "jsx-a11y(prefer-tag-over-role)": 1
+  },
+  "src/app/settings/absence/form.tsx": {
+    "eslint(complexity)": 1,
+    "eslint(max-lines-per-function)": 1,
+    "typescript(no-base-to-string)": 2,
+    "typescript(no-deprecated)": 1
+  },
+  "src/app/settings/password/form.tsx": {
+    "eslint(max-lines-per-function)": 1,
+    "typescript(no-base-to-string)": 3,
+    "typescript(no-deprecated)": 1
+  },
+  "src/app/tasks/BulkActions.tsx": {
+    "eslint(max-lines-per-function)": 1,
+    "jsx-a11y(prefer-tag-over-role)": 1
+  },
+  "src/app/tasks/[id]/comments.tsx": {
+    "eslint(max-lines-per-function)": 1,
+    "typescript(no-deprecated)": 2
+  },
+  "src/app/tasks/[id]/edit-form.tsx": {
+    "eslint(max-lines-per-function)": 1,
+    "typescript(no-deprecated)": 1
+  },
+  "src/app/tasks/[id]/extension-form.tsx": {
+    "eslint(max-lines-per-function)": 1,
+    "typescript(no-base-to-string)": 2,
+    "typescript(no-deprecated)": 1
+  },
+  "src/app/tasks/[id]/not-found.tsx": {
+    "next(no-html-link-for-pages)": 1
+  },
+  "src/app/tasks/[id]/page.tsx": {
+    "eslint(complexity)": 1,
+    "eslint(max-lines-per-function)": 1,
+    "typescript(no-non-null-assertion)": 2
+  },
+  "src/app/tasks/[id]/tags.tsx": {
+    "eslint(max-lines-per-function)": 1,
+    "jsx-a11y(control-has-associated-label)": 1,
+    "typescript(no-deprecated)": 1
+  },
+  "src/app/tasks/new/form.tsx": {
+    "eslint(complexity)": 1,
+    "eslint(max-lines-per-function)": 1,
+    "typescript(no-base-to-string)": 6,
+    "typescript(no-deprecated)": 1
+  },
+  "src/app/tasks/page.tsx": {
+    "eslint(complexity)": 1,
+    "eslint(max-lines)": 1,
+    "eslint(max-lines-per-function)": 2,
+    "jsx-a11y(prefer-tag-over-role)": 25,
+    "next(no-html-link-for-pages)": 3
+  },
+  "src/lib/auth.ts": {
+    "eslint(complexity)": 1,
+    "eslint(max-lines-per-function)": 1,
+    "typescript(no-misused-spread)": 1,
+    "typescript(strict-boolean-expressions)": 1
+  },
+  "src/lib/bulk-update.ts": {
+    "eslint(complexity)": 1,
+    "typescript(no-non-null-assertion)": 1
+  },
+  "src/lib/comments.ts": {
+    "typescript(no-non-null-assertion)": 3
+  },
+  "src/lib/db/migrations.ts": {
+    "eslint(max-lines)": 1
+  },
+  "src/lib/export.ts": {
+    "eslint(complexity)": 1
+  },
+  "src/lib/extensions.ts": {
+    "eslint(complexity)": 2,
+    "typescript(no-non-null-assertion)": 3
+  },
+  "src/lib/login-error.ts": {
+    "typescript(strict-boolean-expressions)": 1
+  },
+  "src/lib/member-create.ts": {
+    "eslint(complexity)": 1
+  },
+  "src/lib/password-strength.ts": {
+    "typescript(no-misused-spread)": 1
+  },
+  "src/lib/session-expired.ts": {
+    "eslint(complexity)": 1
+  },
+  "src/lib/tags.ts": {
+    "typescript(no-misused-spread)": 1,
+    "typescript(no-non-null-assertion)": 2
+  },
+  "src/lib/task-edit.ts": {
+    "typescript(switch-exhaustiveness-check)": 1
+  },
+  "src/lib/task-store.ts": {
+    "eslint(complexity)": 1,
+    "typescript(no-non-null-assertion)": 3
+  },
+  "src/lib/task-validation.ts": {
+    "eslint(complexity)": 2,
+    "eslint(max-lines-per-function)": 1,
+    "typescript(no-misused-spread)": 1
+  },
+  "src/lib/tasks.ts": {
+    "oxc(no-barrel-file)": 1
+  },
+  "src/lib/users.ts": {
+    "eslint(complexity)": 1,
+    "typescript(no-misused-spread)": 3,
+    "typescript(no-non-null-assertion)": 1
+  },
+  "tests/api-task-filters.test.ts": {
+    "typescript(no-unnecessary-type-assertion)": 4
+  },
+  "tests/assignee-filter-no-tasks.test.ts": {
+    "typescript(require-array-sort-compare)": 5
+  },
+  "tests/assignee-history.test.ts": {
+    "typescript(no-unnecessary-type-assertion)": 1
+  },
+  "tests/device-sessions.test.ts": {
+    "typescript(no-unnecessary-type-assertion)": 1
+  },
+  "tests/edit-conflict-diff.test.ts": {
+    "typescript(no-unnecessary-type-assertion)": 1
+  },
+  "tests/extensions.test.ts": {
+    "typescript(no-unnecessary-type-assertion)": 5
+  },
+  "tests/factory-claim.test.ts": {
+    "typescript(no-meaningless-void-operator)": 1,
+    "typescript(no-unnecessary-type-assertion)": 1
+  },
+  "tests/login-notices.test.ts": {
+    "typescript(no-unnecessary-type-assertion)": 1
+  },
+  "tests/member-create.test.ts": {
+    "typescript(no-unnecessary-type-assertion)": 1
+  },
+  "tests/tag-multi-filter.test.ts": {
+    "typescript(require-array-sort-compare)": 4
+  },
+  "tests/task-extension-panel.test.ts": {
+    "typescript(no-unnecessary-type-assertion)": 1
+  },
+  "tests/temporary-password-reissue.test.ts": {
+    "typescript(no-unnecessary-type-assertion)": 3,
+    "typescript(no-useless-default-assignment)": 1
+  },
+  "tests/update-conflict.test.ts": {
+    "typescript(no-unnecessary-type-assertion)": 1
+  },
+  "tests/user-suspension.test.ts": {
+    "typescript(no-unnecessary-type-assertion)": 2
+  }
+}

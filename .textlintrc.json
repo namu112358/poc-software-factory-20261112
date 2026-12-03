@@ -1,7 +1,1 @@
-{
-  "rules": {
-    "preset-development-rule": {
-      "paragraph-sentences": { "severity": "warning", "max": 3 }
-    }
-  }
-}
+{ "rules": { "preset-development-rule": true } }

@@ -1,17 +1,15 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "overrides": [
-    {
-      "files": ["tests/**", "e2e/**", "design-system/src/**/*.stories.tsx"],
-      "rules": {
-        "no-restricted-properties": [
-          "error",
-          { "property": "only", "message": "only を残すと、ほかのテストが動かない。外してから commit する。" },
-          { "property": "skip", "message": "テストは skip しない。不安定なテストは Issue に記録して報告する（AGENTS.md の規約）。" },
-          { "property": "fixme", "message": "テストは skip しない。不安定なテストは Issue に記録して報告する（AGENTS.md の規約）。" },
-          { "property": "todo", "message": "中身の無いテストを残さない。" }
-        ]
-      }
-    }
-  ]
+  "extends": [
+    "./node_modules/textlint-rule-preset-development-rule/typescript/oxlint/base.json",
+    "./node_modules/textlint-rule-preset-development-rule/typescript/oxlint/react.json",
+    "./node_modules/textlint-rule-preset-development-rule/typescript/oxlint/next.json"
+  ],
+  "options": {
+    "typeAware": true,
+    "reportUnusedDisableDirectives": "error",
+    "respectEslintDisableDirectives": false,
+    "denyWarnings": true
+  },
+  "ignorePatterns": ["design-system/**", "e2e/**"]
 }

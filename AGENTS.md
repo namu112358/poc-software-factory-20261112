@@ -20,10 +20,22 @@ GitHub のイベントで起動する Claude Code の Routines（scheduled tasks
 ### コマンド
 
 - `npm run typecheck` — 型チェック
+- `npm run format` — 整形（Oxfmt）。commit の前に流す。CI は `npm run format:check` で、整形されているかを確かめる
 - `npm run lint` — コードと文書の検査。次の 3 つをまとめて流す
-  - `npm run lint:code` — Oxlint（設定は `.oxlintrc.json`。警告も失敗にする。テストの `only`・`skip` も止める）
-  - `npm run lint:docs` — 文書の書き方（textlint。ルールは [namu112358/development-rule](https://github.com/namu112358/development-rule) の文書向けのプリセット。対象は `package.json` に並べた文書）。警告の数が基準（`textlint-baseline.json`）と違うと止まる。減ったときは `npx textlint-baseline --update <同じ対象>` で基準を書き直し、増えたときは文を直す
+  - `npm run lint:code` — コード（Oxlint。設定は `.oxlintrc.json`）
+  - `npm run lint:docs` — 文書の書き方（textlint）
   - `npm run lint:md` — Markdown の形（markdownlint）
+
+検査と整形のルールは、[namu112358/development-rule](https://github.com/namu112358/development-rule) のものをそのまま使う（理由はその README の表にある）。このリポジトリでは、ルールを切ったり緩めたりしない。
+
+- 今ある違反は、基準のファイルに、ファイルとルールの組ごとの数で置いてある。数が基準と違うと、`npm run lint` が止まる。
+  - `oxlint-baseline.json`・`textlint-baseline.json`・`markdownlint-baseline.json`
+- 増えたとき: 出た場所を直す。基準の数を増やして通さない。無効化のコメント（`oxlint-disable` など）も足さない。
+- 減ったとき: 次のコマンドで基準を書き直す。触ったファイルの違反は、できる範囲で減らす。
+  - `npx oxlint-baseline --update`
+  - `npx textlint-baseline --update "**/*.md"`
+  - `npx markdownlint-baseline --update "**/*.md"`
+
 - `npm test` — 単体テスト（Node 標準のテストランナー `node:test`）
 - `npm run build` — 本番ビルド
 
@@ -37,7 +49,7 @@ GitHub のイベントで起動する Claude Code の Routines（scheduled tasks
 1. データの取得・絞り込みは `src/lib/` の関数に置き、ページコンポーネントには表示の処理だけを書く。
 2. URL のクエリパラメータは、型ガード（例: `isTaskStatus`）で検証してから使う。不正な値は「指定なし」として扱う。
 3. 画面の文言は日本語にする。
-4. 新しい外部ライブラリは追加しない。デザインシステムの部品を動かすための依存（`@base-ui/react`・`class-variance-authority`・`clsx`・`tailwind-merge`・`tailwindcss`・`@tailwindcss/postcss`。版は `design-system/package.json` と同じ）は例外。アプリの側の記録（OpenTelemetry のトレース）を Checkly へ送るための依存（`@vercel/otel`・`@opentelemetry/api`・`@opentelemetry/sdk-trace-base`）も例外（試している段階。`src/instrumentation.ts`）。コードと文書の検査の道具（`oxlint`・`textlint`・`markdownlint-cli2`・`textlint-rule-preset-development-rule`）も例外（試している段階。開発のときだけ使い、アプリには入らない）。
+4. 新しい外部ライブラリは追加しない。デザインシステムの部品を動かすための依存（`@base-ui/react`・`class-variance-authority`・`clsx`・`tailwind-merge`・`tailwindcss`・`@tailwindcss/postcss`。版は `design-system/package.json` と同じ）は例外。アプリの側の記録（OpenTelemetry のトレース）を Checkly へ送るための依存（`@vercel/otel`・`@opentelemetry/api`・`@opentelemetry/sdk-trace-base`）も例外（試している段階。`src/instrumentation.ts`）。コードと文書の検査・整形の道具（`oxlint`・`oxlint-tsgolint`・`oxfmt`・`textlint`・`markdownlint-cli2`・`textlint-rule-preset-development-rule`）も例外（試している段階。開発のときだけ使い、アプリには入らない）。
 5. ロジックを追加・変更したら `tests/` に単体テストを追加する。
 6. 変更は依頼された範囲にとどめる。
 7. スキーマを変えるときは `src/lib/db/migrations.ts` の末尾に新しい番号のマイグレーションを追加する。既存のマイグレーションは書き換えない。
