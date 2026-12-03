@@ -38,7 +38,7 @@
     "oxlint-tsgolint": "7.0.2009",
     "tailwindcss": "4.3.5",
     "textlint": "15.8.0",
-    "textlint-rule-preset-development-rule": "github:namu112358/development-rule#166331a3e6d49230b5db4899b85092aa36af87a5",
+    "textlint-rule-preset-development-rule": "github:namu112358/development-rule#bbfdad58c6651a0dd389fc8b669440120ff30fdc",
     "typescript": "7.0.2"
   }
 }
