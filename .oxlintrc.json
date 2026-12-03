@@ -11,5 +11,13 @@
     "respectEslintDisableDirectives": false,
     "denyWarnings": true
   },
-  "ignorePatterns": ["design-system/**", "e2e/**"]
+  "ignorePatterns": ["design-system/**", "e2e/**"],
+  "overrides": [
+    {
+      "files": ["src/app/tasks/task-table.tsx", "src/app/tasks/task-row-cells.tsx"],
+      "rules": {
+        "jsx-a11y/prefer-tag-over-role": "off"
+      }
+    }
+  ]
 }

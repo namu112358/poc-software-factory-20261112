@@ -28,6 +28,9 @@ GitHub のイベントで起動する Claude Code の Routines（scheduled tasks
 
 検査のルールは、[namu112358/development-rule](https://github.com/namu112358/development-rule) のものをそのまま使う（理由はその README の表にある）。整形は Oxfmt の既定の形で、設定（`.oxfmtrc.json`）は development-rule の README のとおりに書き、整形しないファイルだけを足している。このリポジトリでは、ルールを切ったり緩めたりしない。
 
+- 例外は 1 つだけ。タスク一覧の表（`src/app/tasks/task-table.tsx`・`task-row-cells.tsx`）では、`jsx-a11y/prefer-tag-over-role` を切っている（`.oxlintrc.json` の `overrides`）。
+  - 理由: 狭い画面で CSS が表の並べ方を変えるので、表として読み上げられるように `role` を重ねて付けているため。
+
 - 違反が 1 つでもあると、`npm run lint` が止まる。出た場所を直す。無効化のコメント（`oxlint-disable`・`textlint-disable` など）は足さない。
 - 文書の書き方の検査には、止めるもの（error）と、知らせるだけのもの（warning）がある。warning は止まらないが、触った文書では増やさず、できる範囲で減らす。
 
