@@ -1,47 +1,35 @@
 "use client";
-// タグの追加フォームと外すボタン。操作のあと、サーバー側の一覧を読み直す。
-// 追加でログインが切れていたら（401）、入力を残したまま、ログインし直す案内を出す（#491）。
-import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
 import { Alert } from "@ds/components/alert/alert";
 import { Button } from "@ds/components/button/button";
 import { Input } from "@ds/components/input/input";
-import { readFormFailure } from "@/lib/session-expired";
+// タグの追加フォームと外すボタン。操作のあと、サーバー側の一覧を読み直す。
+// 追加でログインが切れていたら（401）、入力を残したまま、ログインし直す案内を出す（#491）。
+import { useRouter } from "next/navigation";
+import { useState, type SubmitEvent } from "react";
+
 import { TAG_MAX_LENGTH, formatTagLimitHint } from "@/lib/tag-limits";
+
 import { SessionExpiredNotice } from "../../session-expired";
+import { sendJson, useSubmitState } from "./use-form-submit";
 
 export function TagForm({ taskId, suggestions = [] }: { taskId: number; suggestions?: string[] }) {
   const router = useRouter();
-  const [error, setError] = useState<string>();
-  const [expired, setExpired] = useState(false);
-  const [pending, setPending] = useState(false);
+  const { error, expired, pending, begin, finish } = useSubmitState();
 
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+  async function onSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const name = new FormData(form).get("name");
-    setPending(true);
-    setError(undefined);
-    setExpired(false);
-    try {
-      const res = await fetch(`/api/tasks/${taskId}/tags`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name }),
-      });
-      if (!res.ok) {
-        const failure = readFormFailure(res.status, await res.json().catch(() => undefined), "タグを追加できませんでした。");
-        if (failure.expired) setExpired(true);
-        else setError(failure.messages.join(" "));
-        return;
-      }
-      form.reset();
-      router.refresh();
-    } catch {
-      setError("タグを追加できませんでした。");
-    } finally {
-      setPending(false);
-    }
+    begin();
+    const failure = await sendJson(
+      `/api/tasks/${taskId}/tags`,
+      "POST",
+      { name },
+      "タグを追加できませんでした。",
+    );
+    if (!finish(failure)) return;
+    form.reset();
+    router.refresh();
   }
 
   return (
@@ -56,7 +44,9 @@ export function TagForm({ taskId, suggestions = [] }: { taskId: number; suggesti
       />
       <datalist id={`tag-suggestions-${taskId}`}>
         {suggestions.map((name) => (
-          <option key={name} value={name} />
+          <option key={name} value={name}>
+            {name}
+          </option>
         ))}
       </datalist>
       {error && <Alert variant="err">{error}</Alert>}
@@ -79,7 +69,9 @@ export function RemoveTagButton({ taskId, name }: { taskId: number; name: string
   async function onClick() {
     setError(undefined);
     try {
-      const res = await fetch(`/api/tasks/${taskId}/tags/${encodeURIComponent(name)}`, { method: "DELETE" });
+      const res = await fetch(`/api/tasks/${taskId}/tags/${encodeURIComponent(name)}`, {
+        method: "DELETE",
+      });
       if (!res.ok) {
         setError("タグを外せませんでした。");
         return;

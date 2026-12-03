@@ -1,6 +1,7 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { isOverdue, todayInJapan } from "../src/lib/tasks.ts";
+import { describe, it } from "node:test";
+
+import { isOverdue, todayInJapan } from "../src/lib/task-dates.ts";
 
 // GET /api/server-time の `now`・`today` は、次の 2 つの式で作る（ルートは next/server を読み込むため直接は呼べない）。
 const body = (at: Date) => ({ now: at.toISOString(), today: todayInJapan(at) });

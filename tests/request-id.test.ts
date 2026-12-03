@@ -1,6 +1,7 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { describe, it } from "node:test";
+
 import { SESSION_TTL_MS, createSession, getSessionUser } from "../src/lib/auth.ts";
 import { openDb } from "../src/lib/db/index.ts";
 

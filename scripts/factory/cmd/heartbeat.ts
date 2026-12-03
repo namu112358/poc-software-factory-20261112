@@ -13,7 +13,8 @@ const TIMEOUT_MS = 10_000;
 export async function runHeartbeat(role: string | undefined) {
   const monitor = heartbeatMonitorFor(role);
   const account = process.env.CHECKLY_ACCOUNT_ID;
-  if (!account) return { sent: false, monitor, reason: "環境変数 CHECKLY_ACCOUNT_ID が無い（何もしない）" };
+  if (!account)
+    return { sent: false, monitor, reason: "環境変数 CHECKLY_ACCOUNT_ID が無い（何もしない）" };
   try {
     const list = await fetch("https://api.checklyhq.com/v1/checks?limit=100", {
       headers: {
@@ -23,13 +24,24 @@ export async function runHeartbeat(role: string | undefined) {
       },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    if (!list.ok) return { sent: false, monitor, reason: `Checkly の一覧を読めなかった（状態 ${list.status}）` };
+    if (!list.ok)
+      return {
+        sent: false,
+        monitor,
+        reason: `Checkly の一覧を読めなかった（状態 ${list.status}）`,
+      };
     const url = pickPingUrl(await list.json(), monitor);
     if (!url) return { sent: false, monitor, reason: "Checkly に、このモニターの知らせ先が無い" };
     const ping = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-    return ping.ok ? { sent: true, monitor } : { sent: false, monitor, reason: `知らせが断られた（状態 ${ping.status}）` };
+    return ping.ok
+      ? { sent: true, monitor }
+      : { sent: false, monitor, reason: `知らせが断られた（状態 ${ping.status}）` };
   } catch (e) {
     // 例外の文に URL が入ることがあるので、種類だけを返す。
-    return { sent: false, monitor, reason: `知らせを送れなかった（${e instanceof Error ? e.name : "不明な誤り"}）` };
+    return {
+      sent: false,
+      monitor,
+      reason: `知らせを送れなかった（${e instanceof Error ? e.name : "不明な誤り"}）`,
+    };
   }
 }

@@ -1,8 +1,18 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
 import { openDb } from "../src/lib/db/index.ts";
-import { addTag, listTagCounts, listTagSuggestions, listTags, listTagsByTask, removeTag, validateTagInput } from "../src/lib/tags.ts";
-import { listTasks, parseTagFilter } from "../src/lib/tasks.ts";
+import {
+  addTag,
+  listTagCounts,
+  listTagSuggestions,
+  listTags,
+  listTagsByTask,
+  removeTag,
+  validateTagInput,
+} from "../src/lib/tags.ts";
+import { listTasks } from "../src/lib/task-read.ts";
+import { parseTagFilter } from "../src/lib/task-validation.ts";
 
 describe("validateTagInput", () => {
   it("trims the name and accepts 1-20 characters, case-sensitive", () => {
@@ -14,7 +24,21 @@ describe("validateTagInput", () => {
   });
 
   it("rejects empty, too long, forbidden characters, non-string and non-object input", () => {
-    const bad = [{ name: "" }, { name: "   " }, { name: "a".repeat(21) }, { name: "a b" }, { name: "a　b" }, { name: "a,b" }, { name: "a/b" }, { name: 1 }, {}, null, undefined, "x", []];
+    const bad = [
+      { name: "" },
+      { name: "   " },
+      { name: "a".repeat(21) },
+      { name: "a b" },
+      { name: "a　b" },
+      { name: "a,b" },
+      { name: "a/b" },
+      { name: 1 },
+      {},
+      null,
+      undefined,
+      "x",
+      [],
+    ];
     for (const input of bad) assert.equal(validateTagInput(input).ok, false, JSON.stringify(input));
   });
 
@@ -72,8 +96,16 @@ describe("listTasks with tag", () => {
     const [a, b] = all;
     addTag(a.id, "急ぎ", db);
     addTag(b.id, "急ぎ", db);
-    assert.deepEqual(listTasks({ tag: "急ぎ" }, db).map((t) => t.id), [a.id, b.id]);
-    assert.deepEqual(listTasks({ tag: "急ぎ", status: a.status }, db).map((t) => t.id).includes(a.id), true);
+    assert.deepEqual(
+      listTasks({ tag: "急ぎ" }, db).map((t) => t.id),
+      [a.id, b.id],
+    );
+    assert.deepEqual(
+      listTasks({ tag: "急ぎ", status: a.status }, db)
+        .map((t) => t.id)
+        .includes(a.id),
+      true,
+    );
     const onlyA = listTasks({ tag: "急ぎ", status: a.status }, db);
     assert.ok(onlyA.every((t) => t.status === a.status));
     assert.deepEqual(listTasks({ tag: "ない" }, db), []);

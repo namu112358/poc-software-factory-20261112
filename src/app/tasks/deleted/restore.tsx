@@ -1,8 +1,9 @@
 "use client";
+import { Button } from "@ds/components/button/button";
 // 「元に戻す」ボタン。戻せたら画面を読み直し、一覧から消す。断られたらその理由を出す。
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button } from "@ds/components/button/button";
+
 import { requestRestoreTask } from "@/lib/task-delete";
 
 export function RestoreTaskButton({ taskId, title }: { taskId: number; title: string }) {

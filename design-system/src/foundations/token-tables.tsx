@@ -206,7 +206,10 @@ export function RadiusTable() {
             </td>
             <td className="border-b border-border px-2.5 py-2">{s.px}</td>
             <td className="border-b border-border px-2.5 py-2">
-              <span className={`block h-6 w-12 border border-border-strong bg-surface ${s.cls}`} aria-hidden="true" />
+              <span
+                className={`block h-6 w-12 border border-border-strong bg-surface ${s.cls}`}
+                aria-hidden="true"
+              />
             </td>
             <td className="border-b border-border px-2.5 py-2">{s.use}</td>
           </tr>

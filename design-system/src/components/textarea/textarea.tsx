@@ -13,15 +13,30 @@ type TextareaProps = Omit<React.ComponentProps<"textarea">, "aria-invalid"> & {
 };
 
 /** 複数行の入力欄。名前（Label）・補足・誤りの文言とあわせて描く。`id` を渡さなければ、欄ごとに別の `id` を付ける。 */
-function Textarea({ className, label, description, error, id, required, disabled, rows = 4, ...props }: TextareaProps) {
+function Textarea({
+  className,
+  label,
+  description,
+  error,
+  id,
+  required,
+  disabled,
+  rows = 4,
+  ...props
+}: TextareaProps) {
   const autoId = React.useId();
   const textareaId = id ?? autoId;
   const descriptionId = `${textareaId}-description`;
   const errorId = `${textareaId}-error`;
   const hasError = error !== undefined && error !== null && error !== false && error !== "";
-  const hasDescription = description !== undefined && description !== null && description !== false && description !== "";
+  const hasDescription =
+    description !== undefined &&
+    description !== null &&
+    description !== false &&
+    description !== "";
   const describedBy =
-    [hasDescription ? descriptionId : null, hasError ? errorId : null].filter(Boolean).join(" ") || undefined;
+    [hasDescription ? descriptionId : null, hasError ? errorId : null].filter(Boolean).join(" ") ||
+    undefined;
 
   return (
     <div data-slot="textarea-field" className="flex flex-col gap-1">

@@ -3,14 +3,16 @@
 //   プロセスを起動するたびに初期データから始まる）。
 // - テストでは openDb(":memory:") で独立した DB を作り、各関数の引数 db に渡す。
 import { DatabaseSync } from "node:sqlite";
-import { MIGRATIONS, type Migration } from "./migrations.ts";
+
 import { hashPassword } from "../password.ts";
+import { MIGRATIONS, type Migration } from "./migrations.ts";
 import { SEED_PASSWORD, SEED_TASKS, SEED_USERS } from "./seed.ts";
 
 export type Db = DatabaseSync;
 
 export function migrate(db: Db, migrations: readonly Migration[] = MIGRATIONS): void {
-  const current = (db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version;
+  const current = (db.prepare("PRAGMA user_version").get() as { user_version: number })
+    .user_version;
   for (const m of migrations) {
     if (m.version <= current) continue;
     transaction(db, () => {
@@ -24,9 +26,13 @@ export function seed(db: Db): void {
   const { n } = db.prepare("SELECT COUNT(*) AS n FROM users").get() as { n: number };
   if (n > 0) return;
   transaction(db, () => {
-    const insertUser = db.prepare("INSERT INTO users (id, name, password_hash, role) VALUES (?, ?, ?, ?)");
+    const insertUser = db.prepare(
+      "INSERT INTO users (id, name, password_hash, role) VALUES (?, ?, ?, ?)",
+    );
     for (const u of SEED_USERS) insertUser.run(u.id, u.name, hashPassword(SEED_PASSWORD), u.role);
-    const insertTask = db.prepare("INSERT INTO tasks (title, status, assignee, due_date, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)");
+    const insertTask = db.prepare(
+      "INSERT INTO tasks (title, status, assignee, due_date, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+    );
     const now = new Date().toISOString();
     for (const t of SEED_TASKS) insertTask.run(t.title, t.status, t.assignee, t.dueDate, now, now);
   });

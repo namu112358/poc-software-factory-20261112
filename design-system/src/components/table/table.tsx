@@ -47,7 +47,11 @@ function TableRow({ className, tone, ...props }: TableRowProps) {
     <tr
       data-slot="table-row"
       data-tone={tone}
-      className={cn("border-b border-border", tone === "err" ? "bg-err-soft" : "hover:bg-hover", className)}
+      className={cn(
+        "border-b border-border",
+        tone === "err" ? "bg-err-soft" : "hover:bg-hover",
+        className,
+      )}
       {...props}
     />
   );
@@ -77,11 +81,19 @@ function TableHead({
 }
 
 /** 数字の列は align="right"。右寄せにし、桁がそろうよう tabular-nums を付ける。 */
-function TableCell({ className, align = "left", ...props }: React.ComponentProps<"td"> & CellAlign) {
+function TableCell({
+  className,
+  align = "left",
+  ...props
+}: React.ComponentProps<"td"> & CellAlign) {
   return (
     <td
       data-slot="table-cell"
-      className={cn("px-2.5 py-2", align === "right" ? "text-right tabular-nums" : "text-left", className)}
+      className={cn(
+        "px-2.5 py-2",
+        align === "right" ? "text-right tabular-nums" : "text-left",
+        className,
+      )}
       {...props}
     />
   );

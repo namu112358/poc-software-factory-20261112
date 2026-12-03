@@ -1,8 +1,9 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
 import { openDb } from "../src/lib/db/index.ts";
 import { listTasksByQuery } from "../src/lib/task-query.ts";
-import { updateTask } from "../src/lib/tasks.ts";
+import { updateTask } from "../src/lib/task-store.ts";
 
 const q = (s: string) => new URLSearchParams(s);
 
@@ -23,30 +24,53 @@ describe("listTasksByQuery", () => {
     const db = openDb();
     const rank = { high: 0, medium: 1, low: 2 };
     const sorted = listTasksByQuery(q("sort=priority"), db).map((t) => rank[t.priority]);
-    assert.deepEqual(sorted, [...sorted].sort((a, b) => a - b));
+    assert.deepEqual(
+      sorted,
+      [...sorted].sort((a, b) => a - b),
+    );
     const plain = listTasksByQuery(q(""), db).map((t) => t.id);
-    assert.deepEqual(plain, [...plain].sort((a, b) => a - b));
-    assert.deepEqual(listTasksByQuery(q("sort=bogus"), db).map((t) => t.id), plain);
+    assert.deepEqual(
+      plain,
+      [...plain].sort((a, b) => a - b),
+    );
+    assert.deepEqual(
+      listTasksByQuery(q("sort=bogus"), db).map((t) => t.id),
+      plain,
+    );
   });
 
   it("unknown assignee and invalid sort are treated as unspecified", () => {
     const db = openDb();
     const all = listTasksByQuery(q(""), db).map((t) => t.id);
-    assert.deepEqual(listTasksByQuery(q("assignee=nobody&sort=xyz"), db).map((t) => t.id), all);
+    assert.deepEqual(
+      listTasksByQuery(q("assignee=nobody&sort=xyz"), db).map((t) => t.id),
+      all,
+    );
   });
 
   it("combines with status and tag", () => {
     const db = openDb();
     const tasks = listTasksByQuery(q("assignee=sato&status=todo&sort=priority"), db);
     assert.ok(tasks.every((t) => t.assignee === "sato" && t.status === "todo"));
-    const expected = listTasksByQuery(q("status=todo"), db).filter((t) => t.assignee === "sato").length;
+    const expected = listTasksByQuery(q("status=todo"), db).filter(
+      (t) => t.assignee === "sato",
+    ).length;
     assert.equal(tasks.length, expected);
-    assert.deepEqual(listTasksByQuery(q("status=bogus"), db).map((t) => t.id), listTasksByQuery(q(""), db).map((t) => t.id));
+    assert.deepEqual(
+      listTasksByQuery(q("status=bogus"), db).map((t) => t.id),
+      listTasksByQuery(q(""), db).map((t) => t.id),
+    );
   });
 });
 
 describe("listTasksByQuery: q（キーワード）", () => {
-  const add = (db: ReturnType<typeof openDb>, title: string, memo = "", assignee = "sato", status = "todo") =>
+  const add = (
+    db: ReturnType<typeof openDb>,
+    title: string,
+    memo = "",
+    assignee = "sato",
+    status = "todo",
+  ) =>
     Number(
       db
         .prepare(
@@ -54,7 +78,8 @@ describe("listTasksByQuery: q（キーワード）", () => {
         )
         .run(title, status, assignee, memo).lastInsertRowid,
     );
-  const ids = (db: ReturnType<typeof openDb>, s: string) => listTasksByQuery(q(s), db).map((t) => t.id);
+  const ids = (db: ReturnType<typeof openDb>, s: string) =>
+    listTasksByQuery(q(s), db).map((t) => t.id);
 
   it("returns only tasks whose title contains the keyword", () => {
     const db = openDb();

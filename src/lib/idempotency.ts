@@ -6,6 +6,7 @@
 // - キーは 24 時間有効。過ぎたら新しい作成として扱う。
 // - 成功した応答だけを残す。入力の誤り・対象が無いなどで断った送信は残さないので、直して同じキーで送り直せる。
 import { createHash } from "node:crypto";
+
 import { createComment, type Comment } from "./comments.ts";
 import { getDb, type Db } from "./db/index.ts";
 import { createTask } from "./task-store.ts";
@@ -24,7 +25,9 @@ const KEY_PATTERN = /^[\x21-\x7e]+$/;
  * Idempotency-Key ヘッダーの値を確かめる。ヘッダーが無ければ undefined（キーなし）。
  * 1〜255 文字の、空白を含まない表示できる ASCII だけを受け付ける。
  */
-export function parseIdempotencyKey(value: string | null | undefined): ValidationResult<string | undefined> {
+export function parseIdempotencyKey(
+  value: string | null | undefined,
+): ValidationResult<string | undefined> {
   if (value === null || value === undefined) return { ok: true, value: undefined };
   if (value.length < 1 || value.length > IDEMPOTENCY_KEY_MAX_LENGTH || !KEY_PATTERN.test(value)) {
     return {
@@ -74,6 +77,27 @@ export function idempotencyCutoff(now: Date): string {
   return new Date(now.getTime() - IDEMPOTENCY_TTL_HOURS * 60 * 60 * 1000).toISOString();
 }
 
+/** 成功した応答を、キーと本文の指紋と一緒に記録する（同じキーの次の送信に、同じ応答を返すため）。 */
+function storeResponse<T>(
+  request: IdempotentRequest,
+  key: string,
+  response: IdempotentResponse<T>,
+  db: Db,
+  now: Date,
+): void {
+  db.prepare(
+    "INSERT INTO idempotency_keys (user_id, scope, key, fingerprint, response_status, response_body, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+  ).run(
+    request.userId,
+    request.scope,
+    key,
+    request.fingerprint,
+    response.status,
+    JSON.stringify(response.body),
+    now.toISOString(),
+  );
+}
+
 /**
  * キーつきの作成を 1 回だけ行う。キーが無ければ create をそのまま呼ぶ。
  * キーがあれば、作成とキーの記録を 1 つのトランザクション（BEGIN IMMEDIATE）で行う。
@@ -90,7 +114,9 @@ export function runIdempotent<T>(
   try {
     db.prepare("DELETE FROM idempotency_keys WHERE created_at <= ?").run(idempotencyCutoff(now));
     const stored = db
-      .prepare("SELECT fingerprint, response_status, response_body FROM idempotency_keys WHERE user_id = ? AND scope = ? AND key = ?")
+      .prepare(
+        "SELECT fingerprint, response_status, response_body FROM idempotency_keys WHERE user_id = ? AND scope = ? AND key = ?",
+      )
       .get(request.userId, request.scope, request.key) as
       | { fingerprint: string; response_status: number; response_body: string }
       | undefined;
@@ -98,14 +124,16 @@ export function runIdempotent<T>(
     if (stored) {
       result =
         stored.fingerprint === request.fingerprint
-          ? { kind: "replayed", status: Number(stored.response_status), body: JSON.parse(stored.response_body) as T }
+          ? {
+              kind: "replayed",
+              status: Number(stored.response_status),
+              body: JSON.parse(stored.response_body) as T,
+            }
           : { kind: "conflict" };
     } else {
       const response = create();
       if (response.status >= 200 && response.status < 300) {
-        db.prepare(
-          "INSERT INTO idempotency_keys (user_id, scope, key, fingerprint, response_status, response_body, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        ).run(request.userId, request.scope, request.key, request.fingerprint, response.status, JSON.stringify(response.body), now.toISOString());
+        storeResponse(request, request.key, response, db, now);
       }
       result = { kind: "created", ...response };
     }
@@ -148,8 +176,16 @@ export function createCommentOnce(
   now: Date = new Date(),
 ): IdempotentResult<{ comment: Comment }> {
   return runIdempotent(
-    { userId, scope: "comments.create", key, fingerprint: requestFingerprint({ taskId, body: rawBody }) },
-    () => ({ status: 201, body: { comment: createComment({ taskId, author: userId, body: text }, db, now) } }),
+    {
+      userId,
+      scope: "comments.create",
+      key,
+      fingerprint: requestFingerprint({ taskId, body: rawBody }),
+    },
+    () => ({
+      status: 201,
+      body: { comment: createComment({ taskId, author: userId, body: text }, db, now) },
+    }),
     db,
     now,
   );

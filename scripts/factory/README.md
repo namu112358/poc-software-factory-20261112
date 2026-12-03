@@ -1,6 +1,8 @@
 # scripts/factory
 
-Routine（`.claude/routines/`）が使う判定のスクリプトです。判定は GitHub を読むだけで、書き込みはしません。役はスクリプトを実行し、出力（`decision`・`actions`・`comment`）のとおりに、`rest-write` でラベルとコメントを変えます。判定の決まりはここに書き、手順書には書きません。役が扱う PR は、このリポジトリのブランチで名前が `claude/` で始まるものだけです（フォークの PR は、ブランチ名が `claude/...` でも対象にしない）。Routine はこのディレクトリを変えません。
+Routine（`.claude/routines/`）が使う判定のスクリプトです。判定は GitHub を読むだけで、書き込みはしません。役はスクリプトを実行し、出力（`decision`・`actions`・`comment`）のとおりに、`rest-write` でラベルとコメントを変えます。
+
+判定の決まりはここに書き、手順書には書きません。役が扱う PR は、このリポジトリのブランチで名前が `claude/` で始まるものだけです（フォークの PR は、ブランチ名が `claude/...` でも対象にしない）。Routine はこのディレクトリを変えません。
 
 ## コマンド
 
@@ -33,7 +35,7 @@ Routine（`.claude/routines/`）が使う判定のスクリプトです。判定
 | `claim.ts` | 入口だけ。引数を見て `cmd/<サブコマンド>.ts` の関数を呼ぶ。手順書・`.claude/settings.json` の許可が `node scripts/factory/claim.ts *` を前提にしているため、名前と置き場所を変えない。足さない |
 | `cmd/<サブコマンド>.ts` | そのサブコマンドの GitHub・git の読み取りと出力（`pick`・`precheck`・`relabel`・`stalled`・`gate`・`ci-wait`・`handled`・`budget`・`merge-check`・`review-status`・`wait`・`session-id`・`heartbeat`・`rest-get`・`rest-write`）。複数のサブコマンドが共有する読み取りは `github.ts`（REST・引数）・`issues.ts`・`open-prs.ts`・`open-state.ts`・`main-broken.ts`・`commits-after.ts`・`review-marks.ts`・`review-check.ts` |
 | `core/<名前>.ts` | 判定の本体（GitHub・git を読まない純粋な関数）。サブコマンドごとに `pick.ts`・`precheck.ts`・`relabel.ts`・`stalled.ts`・`gate.ts`・`ci-wait.ts`・`handled.ts`・`budget.ts`・`merge-check.ts`・`review-status.ts`・`wait.ts`・`session.ts`・`heartbeat.ts`・`rest-get.ts`・`rest-write.ts`。共有するもの（ラベル `labels.ts`、待っている Issue の読み方 `queue.ts`、CI のチェック `checks.ts`、信頼の判定 `repo.ts`、コミット `commits.ts`、コメントの印 `marks.ts`） |
-| `claim-core.ts` | `core/` の全ファイルから re-export するだけ（`tests/` など、これまでの import を壊さないため）。判定は足さない |
+| `claim-core.ts` | `core/` の全ファイルの export を、名前を挙げて re-export するだけ（`tests/` など、これまでの import を壊さないため）。判定は足さない。`core/` に export を足したら、ここにも名前を足す |
 
 判定を直すときは、該当する `core/` のファイルとそのテストだけを直す。
 
@@ -41,8 +43,13 @@ Routine（`.claude/routines/`）が使う判定のスクリプトです。判定
 
 - **同時に実装する Issue は 4 件まで**（`WIP_LIMIT`）。`status:in-progress` か `status:in-progress-hard` の付いた開いている Issue の数で数える。
 - **待っている Issue**: `status:ready` があり、`status:in-progress`・`status:in-progress-hard`・`status:blocked-question`・`status:needs-human`・`kind:epic`・`kind:kaizen` の無い開いている Issue。待つ理由は、割り当ての役が `<!-- factory:queued wait=<#番号|slot> files=<ファイル> -->` のコメントで書く（コード上は queued と呼ぶ）。
-- **依存先**: blocked by に登録された Issue、本文の「#N の後」、待ちの記録の `wait=#N`（同じファイル待ち）。同じファイル待ちは、待ち先が人を待っている（`status:needs-human`・`status:blocked-question`）・待ち先の今のファイルと重ならなくなった・待ち先が待っているだけの Issue、のどれかなら待ち終わりとする。`wait=slot`（空き待ち）は依存先ではない。人が決めた依存（blocked by・「#N の後」）は、どの例外にもしない。
-- **`precheck`**: 依存先が開いていれば待つ。自分以外の作業中が 4 件以上なら空き待ち。変えるファイルが、開いている `claude/` の PR（自分の PR と人待ちの PR を除く）・作業中の Issue の `factory:touch`・自分より先に待ち始めた先頭の Issue と重なれば、その相手を待つ。この Issue の PR がもう開いていれば `go`（引き継ぐ）。最初に自分の Issue のラベルを読み直し、`status:ready` が無い・作業中や人待ちの印・`kind:epic`・`kind:kaizen` が付いていれば `skip`（何もしない。#322）。`go` の着手のコメント（`factory:touch`）には、同じファイルを予定して先に待っている Issue を `ahead=` に残す（空なら自分が先頭。追い越しを記録から数えるため。#183）。
+- **依存先**: blocked by に登録された Issue、本文の「#N の後」、待ちの記録の `wait=#N`（同じファイル待ち）。
+  - 同じファイル待ちは、待ち先が人を待っている（`status:needs-human`・`status:blocked-question`）・待ち先の今のファイルと重ならなくなった・待ち先が待っているだけの Issue、のどれかなら待ち終わりとする。
+  - `wait=slot`（空き待ち）は依存先ではない。人が決めた依存（blocked by・「#N の後」）は、どの例外にもしない。
+- **`precheck`**: 依存先が開いていれば待つ。自分以外の作業中が 4 件以上なら空き待ち。変えるファイルが、開いている `claude/` の PR（自分の PR と人待ちの PR を除く）・作業中の Issue の `factory:touch`・自分より先に待ち始めた先頭の Issue と重なれば、その相手を待つ。
+  - この Issue の PR がもう開いていれば `go`（引き継ぐ）。
+  - 最初に自分の Issue のラベルを読み直し、`status:ready` が無い・作業中や人待ちの印・`kind:epic`・`kind:kaizen` が付いていれば `skip`（何もしない。#322）。
+  - `go` の着手のコメント（`factory:touch`）には、同じファイルを予定して先に待っている Issue を `ahead=` に残す（空なら自分が先頭。追い越しを記録から数えるため。#183）。
 - **不具合の直しを先に**: `main` の最新のコミットの `app-check` が失敗しているときは、`type:fix` の Issue を、同じファイルの待ち（開いている PR・作業中・先に待っている Issue）より先に着手させる（`pick` では待ち始めの順より前に並べる）。依存先と、同時に実装する数の上限は守る。`main` の CI を壊した不具合の直しが、壊れた PR と同じファイルを待って止まったため（#363）。
 - **`pick`**: 空き（4 − 作業中）と budget の残りの小さいほうの数だけ、依存先の閉じた待っている Issue を、待ち始めの早い順（最初の `factory:queued` の時刻。待ったことが無いものは後ろ、番号の小さい順）に選ぶ。先頭どうし・開いている PR・作業中の Issue・同じ回に選んだ Issue とファイルが重なるものは、選ばずに `rewait` に入れる（待ち先が今と同じなら入れない）。
 - **budget**: 実装の Routine は 1 時間あたりの起動の上限を超えると、起動のイベントが捨てられる（数値は非公開）。直近 60 分の起動のきっかけを 45 回（`READY_EVENTS_PER_HOUR_BUDGET`）までにする。2026-11-12 は 53〜55 回で止まった（#250）。
@@ -56,7 +63,9 @@ Routine（`.claude/routines/`）が使う判定のスクリプトです。判定
 
 `merge:requested` を付けても、最新のコミットに `factory-reviewed`（レビューを通った）が無ければキューに入らない。付けた後に push すると、レビューで ok になるまで入らない（付けた後の push が未レビューのままマージされたため。#499）。
 
-PR に `merge:requested` を付ける前に、必ず `node scripts/factory/claim.ts merge-check <PR>` を実行し、`ok` が `true` のときだけ付ける。`false` なら `reason` のとおりにする（レビューを起こし直す、など）。レビューの ok が無いまま `merge:requested` が付いた PR が 4 本あったため（#293）。キューを通さずにマージするとき（`.mergify.yml` を変える PR など）も、マージの前に同じように実行する（#323 は、レビューの後に足した衝突の解消が未レビューのままマージされた）。
+PR に `merge:requested` を付ける前に、必ず `node scripts/factory/claim.ts merge-check <PR>` を実行し、`ok` が `true` のときだけ付ける。`false` なら `reason` のとおりにする（レビューを起こし直す、など）。レビューの ok が無いまま `merge:requested` が付いた PR が 4 本あったため（#293）。
+
+キューを通さずにマージするとき（`.mergify.yml` を変える PR など）も、マージの前に同じように実行する（#323 は、レビューの後に足した衝突の解消が未レビューのままマージされた）。
 
 `merge:requested` は、今のラベルに**足して**付ける（REST の `POST /repos/{owner}/{repo}/issues/{番号}/labels`）。GitHub MCP の `issue_write` の `labels` はラベルを丸ごと置き換えるので、ほかの役が付けた `risk:high` などを消してしまう（#400）。`issue_write` を使うときは、直前に今のラベルを読み直し、全部を含めて渡す。
 

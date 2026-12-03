@@ -1,7 +1,14 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
 import { openDb } from "../src/lib/db/index.ts";
-import { countLongWaiting, createExtension, decideExtension, listPendingExtensions, longWaitDays } from "../src/lib/extensions.ts";
+import {
+  countLongWaiting,
+  createExtension,
+  decideExtension,
+  listPendingExtensions,
+  longWaitDays,
+} from "../src/lib/extensions.ts";
 
 const now = new Date("2026-11-12T12:00:00.000Z");
 const ago = (h: number, m = 0) => new Date(now.getTime() - (h * 60 + m) * 60000).toISOString();
@@ -26,17 +33,37 @@ describe("countLongWaiting", () => {
 
   it("does not count decided requests or requests for deleted tasks", () => {
     const db = openDb(":memory:");
-    const ids = db.prepare("SELECT id FROM tasks WHERE deleted_at IS NULL ORDER BY id LIMIT 3").all() as { id: number }[];
+    const ids = db
+      .prepare("SELECT id FROM tasks WHERE deleted_at IS NULL ORDER BY id LIMIT 3")
+      .all() as { id: number }[];
     assert.ok(ids.length >= 3);
     const old = new Date(now.getTime() - 72 * 3600000);
-    const a = createExtension({ taskId: ids[0].id, requester: "sato", newDueDate: "2026-11-20", reason: "x" }, db, old);
-    createExtension({ taskId: ids[1].id, requester: "sato", newDueDate: "2026-11-20", reason: "x" }, db, old);
-    createExtension({ taskId: ids[2].id, requester: "sato", newDueDate: "2026-11-20", reason: "x" }, db, old);
+    const a = createExtension(
+      { taskId: ids[0].id, requester: "sato", newDueDate: "2026-11-20", reason: "x" },
+      db,
+      old,
+    );
+    createExtension(
+      { taskId: ids[1].id, requester: "sato", newDueDate: "2026-11-20", reason: "x" },
+      db,
+      old,
+    );
+    createExtension(
+      { taskId: ids[2].id, requester: "sato", newDueDate: "2026-11-20", reason: "x" },
+      db,
+      old,
+    );
     assert.notEqual(a, "conflict");
     decideExtension(ids[0].id, (a as { id: number }).id, "rejected", "tanaka", db, now);
     db.prepare("UPDATE tasks SET deleted_at = ? WHERE id = ?").run(now.toISOString(), ids[1].id);
     const pending = listPendingExtensions(db);
     assert.equal(pending.length, 1);
-    assert.equal(countLongWaiting(pending.map((p) => p.createdAt), now), 1);
+    assert.equal(
+      countLongWaiting(
+        pending.map((p) => p.createdAt),
+        now,
+      ),
+      1,
+    );
   });
 });

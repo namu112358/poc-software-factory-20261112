@@ -11,9 +11,14 @@ export const HEARTBEAT_PING_HOST = "ping.checklyhq.com";
 /** 役の名前から、モニターの名前を引く。対応の無い役は例外 */
 export function heartbeatMonitorFor(role: string | undefined): string {
   // 表に自分で持つ名前だけを引く（`__proto__` などの、どのオブジェクトにもある名前を役として通さない）。
-  const id = role !== undefined && Object.hasOwn(HEARTBEAT_MONITORS, role) ? HEARTBEAT_MONITORS[role] : undefined;
+  const id =
+    role !== undefined && Object.hasOwn(HEARTBEAT_MONITORS, role)
+      ? HEARTBEAT_MONITORS[role]
+      : undefined;
   if (!id) {
-    throw new Error(`知らせる役を指定する（${Object.keys(HEARTBEAT_MONITORS).join(" / ")}。例: node scripts/factory/claim.ts heartbeat patrol）`);
+    throw new Error(
+      `知らせる役を指定する（${Object.keys(HEARTBEAT_MONITORS).join(" / ")}。例: node scripts/factory/claim.ts heartbeat patrol）`,
+    );
   }
   return id;
 }
@@ -24,18 +29,21 @@ export function heartbeatMonitorFor(role: string | undefined): string {
  */
 export function pickPingUrl(checks: unknown, logicalId: string): string | null {
   if (!Array.isArray(checks)) return null;
-  for (const check of checks) {
-    const c = check as { checkType?: unknown; logicalId?: unknown; heartbeat?: { pingUrl?: unknown } } | null;
-    if (!c || c.checkType !== "HEARTBEAT" || c.logicalId !== logicalId) continue;
-    const raw = c.heartbeat?.pingUrl;
-    if (typeof raw !== "string") return null;
-    let url: URL;
-    try {
-      url = new URL(raw);
-    } catch {
-      return null;
-    }
-    return url.protocol === "https:" && url.host === HEARTBEAT_PING_HOST ? url.toString() : null;
-  }
-  return null;
+  const monitor = (checks as (HeartbeatCheck | null)[]).find(
+    (c) => c?.checkType === "HEARTBEAT" && c.logicalId === logicalId,
+  );
+  return allowedPingUrl(monitor?.heartbeat?.pingUrl);
+}
+
+type HeartbeatCheck = {
+  checkType?: unknown;
+  logicalId?: unknown;
+  heartbeat?: { pingUrl?: unknown };
+};
+
+/** 知らせ先として使ってよい URL（https で、決まったホスト）ならそのまま返し、それ以外は null */
+function allowedPingUrl(raw: unknown): string | null {
+  if (typeof raw !== "string" || !URL.canParse(raw)) return null;
+  const url = new URL(raw);
+  return url.protocol === "https:" && url.host === HEARTBEAT_PING_HOST ? url.toString() : null;
 }

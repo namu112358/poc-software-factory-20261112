@@ -15,7 +15,8 @@ export function loginBodyKind(contentType: string | null): "json" | "form" | und
   const value = (contentType ?? "").toLowerCase();
   if (value.includes("application/json")) return "json";
   const essence = value.split(";")[0].trim();
-  if (essence === "application/x-www-form-urlencoded" || essence === "multipart/form-data") return "form";
+  if (essence === "application/x-www-form-urlencoded" || essence === "multipart/form-data")
+    return "form";
   return undefined;
 }
 
@@ -31,7 +32,10 @@ export async function readLoginRequest(request: Request): Promise<LoginRequest> 
   }
   if (kind === "json") {
     // 読めない JSON は今までどおり値なしとして扱う（login() が 401 を返し、回数は増えない）
-    const body = (await request.json().catch(() => undefined)) as Record<string, unknown> | null | undefined;
+    const body = (await request.json().catch(() => undefined)) as
+      | Record<string, unknown>
+      | null
+      | undefined;
     return { ok: true, kind, userId: body?.userId, password: body?.password, next: undefined };
   }
   let form: FormData;
@@ -45,5 +49,11 @@ export async function readLoginRequest(request: Request): Promise<LoginRequest> 
       details: ["Content-Type と本文の形が合っているか確かめてください"],
     };
   }
-  return { ok: true, kind, userId: form.get("userId"), password: form.get("password"), next: form.get("next") };
+  return {
+    ok: true,
+    kind,
+    userId: form.get("userId"),
+    password: form.get("password"),
+    next: form.get("next"),
+  };
 }

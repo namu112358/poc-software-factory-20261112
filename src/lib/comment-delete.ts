@@ -1,7 +1,10 @@
 // コメントの「削除」と「元に戻す」ボタンの処理。確認のダイアログと通信を引数で受け取り、画面に依らずに確かめられるようにする。
 import { RESTORE_DAYS } from "./task-dates.ts";
 
-export type ConfirmDeleteCommentResult = { status: "cancelled" } | { status: "deleted" } | { status: "error"; message: string };
+export type ConfirmDeleteCommentResult =
+  | { status: "cancelled" }
+  | { status: "deleted" }
+  | { status: "error"; message: string };
 
 type Deps = {
   confirm: (message: string) => boolean;
@@ -31,24 +34,33 @@ export async function confirmAndDeleteComment(
   if (!deps.confirm(deleteCommentConfirmMessage(body))) return { status: "cancelled" };
   const fallback = "コメントを削除できませんでした。";
   try {
-    const res = await deps.fetch(`/api/tasks/${taskId}/comments/${commentId}`, { method: "DELETE" });
+    const res = await deps.fetch(`/api/tasks/${taskId}/comments/${commentId}`, {
+      method: "DELETE",
+    });
     return res.ok ? { status: "deleted" } : { status: "error", message: fallback };
   } catch {
     return { status: "error", message: fallback };
   }
 }
 
-export type RestoreCommentClientResult = { status: "restored" } | { status: "error"; message: string };
+export type RestoreCommentClientResult =
+  | { status: "restored" }
+  | { status: "error"; message: string };
 
 /** 削除したコメントを戻す POST を送る。断られたときは API のエラーの文言を返す。 */
 export async function requestRestoreComment(
   taskId: number,
   commentId: number,
-  fetchImpl: (url: string, init: { method: "POST" }) => Promise<{ ok: boolean; json: () => Promise<unknown> }>,
+  fetchImpl: (
+    url: string,
+    init: { method: "POST" },
+  ) => Promise<{ ok: boolean; json: () => Promise<unknown> }>,
 ): Promise<RestoreCommentClientResult> {
   const fallback = "コメントを元に戻せませんでした。";
   try {
-    const res = await fetchImpl(`/api/tasks/${taskId}/comments/${commentId}/restore`, { method: "POST" });
+    const res = await fetchImpl(`/api/tasks/${taskId}/comments/${commentId}/restore`, {
+      method: "POST",
+    });
     if (res.ok) return { status: "restored" };
     const data = (await res.json().catch(() => ({}))) as { error?: unknown };
     return { status: "error", message: typeof data?.error === "string" ? data.error : fallback };

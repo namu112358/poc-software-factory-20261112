@@ -1,7 +1,7 @@
+import { formatJstDateTime, getSessionUserAndTouch } from "./auth.ts";
 // ログイン中の端末（自分の有効なセッション）の一覧と、ほかの端末を切る処理。Next.js に依存しない（単体テストの対象）。
 // セッションはトークンではなく端末の ID（device_id）で指定させ、トークンは外に出さない。
 import { getDb, transaction, type Db } from "./db/index.ts";
-import { formatJstDateTime, getSessionUserAndTouch } from "./auth.ts";
 
 export type DeviceSession = {
   /** 端末の ID（32 桁の 16 進）。切るときの指定に使う。 */
@@ -97,7 +97,9 @@ export function listDeviceSessions(
   }));
 }
 
-export type RevokeResult = { ok: true } | { ok: false; reason: "unauthorized" | "not-found" | "current" };
+export type RevokeResult =
+  | { ok: true }
+  | { ok: false; reason: "unauthorized" | "not-found" | "current" };
 
 /**
  * token のセッションの利用者の、deviceId の端末のセッションを 1 つだけ消す。

@@ -37,7 +37,9 @@ export function roleLabel(role: UserRole): string {
   return USER_ROLE_LABELS[role];
 }
 
-export type RoleChangeUiResult = { status: "done"; role: UserRole } | { status: "error"; message: string };
+export type RoleChangeUiResult =
+  | { status: "done"; role: UserRole }
+  | { status: "error"; message: string };
 
 type Deps = {
   fetch: (
@@ -49,7 +51,11 @@ type Deps = {
 const FALLBACK = "役割を替えられませんでした。";
 
 /** メンバーの役割を to に替える。失敗したときは、画面に出す日本語の理由（API の error）を返す。 */
-export async function setMemberRole(memberId: string, to: UserRole, deps: Deps): Promise<RoleChangeUiResult> {
+export async function setMemberRole(
+  memberId: string,
+  to: UserRole,
+  deps: Deps,
+): Promise<RoleChangeUiResult> {
   try {
     const res = await deps.fetch(`/api/users/${encodeURIComponent(memberId)}/role`, {
       method: "PUT",
@@ -58,7 +64,10 @@ export async function setMemberRole(memberId: string, to: UserRole, deps: Deps):
     });
     if (res.ok) return { status: "done", role: to };
     const data = (await res.json().catch(() => ({}))) as { error?: unknown };
-    return { status: "error", message: typeof data?.error === "string" && data.error !== "" ? data.error : FALLBACK };
+    return {
+      status: "error",
+      message: typeof data?.error === "string" && data.error !== "" ? data.error : FALLBACK,
+    };
   } catch {
     return { status: "error", message: FALLBACK };
   }

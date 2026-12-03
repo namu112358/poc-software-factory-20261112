@@ -1,8 +1,8 @@
+import { formatJstDateTime } from "./auth.ts";
 // ほかの端末で新しくログインがあったことを、ログイン中の自分の端末に知らせる（#478）。Next.js に依存しない（単体テストの対象）。
 // ログインの記録（login_events）のうち、そのセッションが確かめた位置（sessions.login_notices_seen_through）より後のものを知らせる。
 // セッションは作ったときに、その時点までの自分の記録を確かめた扱いになる（auth.ts の createSession）。
 import { getDb, type Db } from "./db/index.ts";
-import { formatJstDateTime } from "./auth.ts";
 import { describeDevice } from "./device-sessions.ts";
 import type { ValidationResult } from "./task-types.ts";
 
@@ -22,7 +22,9 @@ type SessionRow = { user_id: string; seen: number };
 function findSession(token: string | undefined, db: Db, now: Date): SessionRow | undefined {
   if (!token) return undefined;
   return db
-    .prepare("SELECT user_id, login_notices_seen_through AS seen FROM sessions WHERE token = ? AND expires_at > ?")
+    .prepare(
+      "SELECT user_id, login_notices_seen_through AS seen FROM sessions WHERE token = ? AND expires_at > ?",
+    )
     .get(token, now.toISOString()) as SessionRow | undefined;
 }
 
@@ -30,14 +32,22 @@ function findSession(token: string | undefined, db: Db, now: Date): SessionRow |
  * token のセッションに出す、新しいログインの知らせ。知らせることが無ければ null、未ログイン（トークンなし・不明・期限切れ）なら undefined。
  * 同じ利用者のログインの記録のうち、このセッションが確かめた位置より後のものだけを数える（ほかの利用者のものは数えない）。
  */
-export function getLoginNotice(token: string | undefined, db: Db = getDb(), now: Date = new Date()): LoginNotice | null | undefined {
+export function getLoginNotice(
+  token: string | undefined,
+  db: Db = getDb(),
+  now: Date = new Date(),
+): LoginNotice | null | undefined {
   const session = findSession(token, db, now);
   if (!session) return undefined;
   const summary = db
     .prepare(
       "SELECT COUNT(*) AS count, MAX(id) AS through_id, COALESCE(SUM(failed_logins_before), 0) AS failed FROM login_events WHERE user_id = ? AND id > ?",
     )
-    .get(session.user_id, session.seen) as { count: number; through_id: number | null; failed: number };
+    .get(session.user_id, session.seen) as {
+    count: number;
+    through_id: number | null;
+    failed: number;
+  };
   if (!summary.count || summary.through_id === null) return null;
   const latest = db
     .prepare("SELECT logged_in_at, user_agent FROM login_events WHERE id = ?")
@@ -52,9 +62,13 @@ export function getLoginNotice(token: string | undefined, db: Db = getDb(), now:
 
 /** 知らせの文言（1 行目: 新しいログイン、2 行目以降: ほかの件数・誤りの回数）。 */
 export function formatLoginNotice(notice: LoginNotice): string[] {
-  const lines = [`新しいログインがありました: ${notice.latest.device}、${formatJstDateTime(notice.latest.loggedInAt)}`];
-  if (notice.count > 1) lines.push(`このほかにも、新しいログインが ${notice.count - 1} 回ありました`);
-  if (notice.failedLogins > 0) lines.push(`その前に、パスワードを誤ったログインが ${notice.failedLogins} 回ありました`);
+  const lines = [
+    `新しいログインがありました: ${notice.latest.device}、${formatJstDateTime(notice.latest.loggedInAt)}`,
+  ];
+  if (notice.count > 1)
+    lines.push(`このほかにも、新しいログインが ${notice.count - 1} 回ありました`);
+  if (notice.failedLogins > 0)
+    lines.push(`その前に、パスワードを誤ったログインが ${notice.failedLogins} 回ありました`);
   return lines;
 }
 
@@ -96,6 +110,10 @@ export function acknowledgeLoginNotices(
 }
 
 /** token のセッションで、今ある自分のログインの記録をすべて確かめた扱いにする（ログイン中の端末の画面を開いたとき）。 */
-export function acknowledgeAllLoginNotices(token: string | undefined, db: Db = getDb(), now: Date = new Date()): boolean {
+export function acknowledgeAllLoginNotices(
+  token: string | undefined,
+  db: Db = getDb(),
+  now: Date = new Date(),
+): boolean {
   return acknowledgeLoginNotices(token, Number.MAX_SAFE_INTEGER, db, now);
 }

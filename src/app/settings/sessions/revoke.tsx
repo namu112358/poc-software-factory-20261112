@@ -1,8 +1,9 @@
 "use client";
+import { Button } from "@ds/components/button/button";
 // 「この端末を切る」ボタン。切れたら一覧を読み込み直す。
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button } from "@ds/components/button/button";
+
 import { revokeDevice } from "@/lib/device-revoke";
 
 export function RevokeDeviceButton({ deviceId }: { deviceId: string }) {

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { evaluatePasswordStrength, passwordStrengthText } from "../src/lib/password-strength.ts";
 
 test("12 文字以上で 3 種類以上なら強い", () => {

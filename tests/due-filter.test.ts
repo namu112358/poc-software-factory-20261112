@@ -1,9 +1,12 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
 import { openDb } from "../src/lib/db/index.ts";
-import { addDays, createTask, listTasks, parseDueFilter, todayInJapan } from "../src/lib/tasks.ts";
-import { listTasksByQuery } from "../src/lib/task-query.ts";
 import { exportHref, parseTaskFilter } from "../src/lib/export.ts";
+import { addDays, parseDueFilter, todayInJapan } from "../src/lib/task-dates.ts";
+import { listTasksByQuery } from "../src/lib/task-query.ts";
+import { listTasks } from "../src/lib/task-read.ts";
+import { createTask } from "../src/lib/task-store.ts";
 
 const TODAY = "2026-11-12";
 
@@ -21,7 +24,9 @@ function setup() {
   return { db, ids };
 }
 const titles = (db: ReturnType<typeof openDb>, due?: "overdue" | "today" | "week" | "none") =>
-  listTasks({ due, today: TODAY }, db).map((t) => t.title).sort();
+  listTasks({ due, today: TODAY }, db)
+    .map((t) => t.title)
+    .sort();
 
 describe("due filter", () => {
   it("overdue: only due dates before today", () => {
@@ -50,7 +55,12 @@ describe("due filter", () => {
   it("combines with other filters", () => {
     const { db } = setup();
     db.prepare("UPDATE tasks SET status = 'done' WHERE title = 'past'").run();
-    assert.deepEqual(listTasks({ due: "week", status: "todo", today: TODAY }, db).map((t) => t.title).sort(), ["edge7", "today"]);
+    assert.deepEqual(
+      listTasks({ due: "week", status: "todo", today: TODAY }, db)
+        .map((t) => t.title)
+        .sort(),
+      ["edge7", "today"],
+    );
   });
 });
 
@@ -68,7 +78,10 @@ describe("due query", () => {
   it("the API list (GET /api/tasks) filters by due like the list page (#425)", () => {
     const { db } = setup();
     const now = new Date("2026-11-12T03:00:00Z");
-    assert.deepEqual(listTasksByQuery(new URLSearchParams("due=overdue"), db, now).map((t) => t.title), ["past"]);
+    assert.deepEqual(
+      listTasksByQuery(new URLSearchParams("due=overdue"), db, now).map((t) => t.title),
+      ["past"],
+    );
   });
   it("CSV export link and parser carry due", () => {
     assert.equal(exportHref({ due: "week" }), "/api/tasks/export?due=week");

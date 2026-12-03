@@ -1,6 +1,11 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { TASK_DETAIL_FALLBACK_TITLE, formatPageTitle, formatTaskDetailTitle } from "../src/lib/page-title.ts";
+import { describe, it } from "node:test";
+
+import {
+  TASK_DETAIL_FALLBACK_TITLE,
+  formatPageTitle,
+  formatTaskDetailTitle,
+} from "../src/lib/page-title.ts";
 import { formatTaskNumber } from "../src/lib/task-format.ts";
 
 describe("formatPageTitle", () => {
@@ -24,11 +29,17 @@ describe("formatTaskDetailTitle", () => {
   const task = { id: 1, title: "要件定義書のレビュー" };
 
   it("ログイン中はタスクのタイトルと番号を含む", () => {
-    assert.equal(formatTaskDetailTitle(true, () => task), "要件定義書のレビュー #1 - タスク管理");
+    assert.equal(
+      formatTaskDetailTitle(true, () => task),
+      "要件定義書のレビュー #1 - タスク管理",
+    );
   });
 
   it("ログイン中でタスクが無ければ「タスクが見つかりません」にする", () => {
-    assert.equal(formatTaskDetailTitle(true, () => undefined), "タスクが見つかりません - タスク管理");
+    assert.equal(
+      formatTaskDetailTitle(true, () => undefined),
+      "タスクが見つかりません - タスク管理",
+    );
   });
 
   it("ログインしていなければタスクを読まず、タスクの有無で変わらない固定のタイトルにする", () => {
@@ -40,6 +51,9 @@ describe("formatTaskDetailTitle", () => {
     assert.equal(read, false);
     assert.equal(title, TASK_DETAIL_FALLBACK_TITLE);
     assert.ok(!title.includes(task.title));
-    assert.equal(formatTaskDetailTitle(false, () => undefined), title);
+    assert.equal(
+      formatTaskDetailTitle(false, () => undefined),
+      title,
+    );
   });
 });

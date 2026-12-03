@@ -1,12 +1,15 @@
-import { defineConfig } from "@playwright/test";
 import { createChecklyReporter } from "@checkly/playwright-reporter";
+import { defineConfig } from "@playwright/test";
 import { defineBddConfig } from "playwright-bdd";
 
 // 当てる先。Vercel のデプロイから Checkly が動かすときは ENVIRONMENT_URL（プレビューか本番の URL）が入る。
 // 無ければ、手元か CI で起動したアプリ（http://localhost:3000）に当てる。
 // Checkly の上で動くとき（CHECKLY=1）に当てる先が無ければ、本番に当てる（定期の実行）。
 const PRODUCTION_URL = "https://poc-software-factory-20261112.vercel.app";
-const remoteUrl = process.env.ENVIRONMENT_URL ?? process.env.BASE_URL ?? (process.env.CHECKLY ? PRODUCTION_URL : undefined);
+const remoteUrl =
+  process.env.ENVIRONMENT_URL ??
+  process.env.BASE_URL ??
+  (process.env.CHECKLY ? PRODUCTION_URL : undefined);
 const baseURL = (remoteUrl ?? "http://localhost:3000").replace(/\/$/, "");
 
 // プレビューは Vercel の保護の内側にあるので、Protection Bypass for Automation の値（Checkly の秘密の環境変数）を
@@ -27,7 +30,10 @@ const OWN_PREVIEW_HOSTS = [
   /^poc-software-factory-20261-git-[a-z0-9-]+-namu112358-7723s-projects\.vercel\.app$/,
 ];
 const previewHost = new URL(baseURL).hostname;
-const isOwnPreview = remoteUrl !== undefined && baseURL.startsWith("https://") && OWN_PREVIEW_HOSTS.some((pattern) => pattern.test(previewHost));
+const isOwnPreview =
+  remoteUrl !== undefined &&
+  baseURL.startsWith("https://") &&
+  OWN_PREVIEW_HOSTS.some((pattern) => pattern.test(previewHost));
 // Checkly は、チェックの要求に、アプリの側の記録（OpenTelemetry のトレース）と結び付けるための目印
 // （traceparent・tracestate）を足す。ただし、extraHTTPHeaders を自分で設定したチェックには足さない。
 // プレビューでは下で設定するので、Checkly が渡す値（CHECKLY_TRACEPARENT・CHECKLY_TRACESTATE）を自分で足す。
@@ -63,7 +69,13 @@ export default defineConfig({
   // CHECKLY_REPORT=1 のときだけ、手元や CI の実行の結果を Checkly のテストセッションへ送る
   // （CHECKLY_API_KEY と CHECKLY_ACCOUNT_ID が要る）。保護を通す値は、送る前に伏せる。
   reporter: process.env.CHECKLY_REPORT
-    ? [["list"], createChecklyReporter({ sessionName: "e2e（手元・CI の実行）", scrubbing: { envVars: ["VERCEL_BYPASS_POC_SOFTWARE_FACTORY"] } })]
+    ? [
+        ["list"],
+        createChecklyReporter({
+          sessionName: "e2e（手元・CI の実行）",
+          scrubbing: { envVars: ["VERCEL_BYPASS_POC_SOFTWARE_FACTORY"] },
+        }),
+      ]
     : [["list"]],
   use: {
     baseURL,

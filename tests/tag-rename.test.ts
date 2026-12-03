@@ -1,8 +1,9 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
 import { openDb, type Db } from "../src/lib/db/index.ts";
 import { addTag, listTags, renameTag, validateTagRenameInput } from "../src/lib/tags.ts";
-import { getTask } from "../src/lib/tasks.ts";
+import { getTask } from "../src/lib/task-read.ts";
 
 // POST /api/tags/rename（src/app/api/tags/rename/route.ts）は、ここで確かめる検証と付け替えをそのまま呼ぶ。
 // ルートは next/server を読み込むため単体テストから呼べない。200・400・401・404 の応答は起動して確かめた。
@@ -13,18 +14,28 @@ function tagsOf(db: Db, ids: number[]): Record<number, string[]> {
 
 describe("validateTagRenameInput", () => {
   it("accepts from and to, trimming spaces", () => {
-    assert.deepEqual(validateTagRenameInput({ from: " bug ", to: "バグ " }), { ok: true, value: { from: "bug", to: "バグ" } });
+    assert.deepEqual(validateTagRenameInput({ from: " bug ", to: "バグ " }), {
+      ok: true,
+      value: { from: "bug", to: "バグ" },
+    });
   });
 
   it("accepts a 20-character to and treats names differing only in case as different", () => {
     assert.equal(validateTagRenameInput({ from: "bug", to: "あ".repeat(20) }).ok, true);
     assert.equal(validateTagRenameInput({ from: "bug", to: "🔥".repeat(20) }).ok, true);
-    assert.deepEqual(validateTagRenameInput({ from: "bug", to: "Bug" }), { ok: true, value: { from: "bug", to: "Bug" } });
+    assert.deepEqual(validateTagRenameInput({ from: "bug", to: "Bug" }), {
+      ok: true,
+      value: { from: "bug", to: "Bug" },
+    });
   });
 
   it("rejects an empty or too long to", () => {
     for (const to of ["", "   ", "a".repeat(21), "🔥".repeat(21)]) {
-      assert.equal(validateTagRenameInput({ from: "bug", to }).ok, false, `to=${JSON.stringify(to)}`);
+      assert.equal(
+        validateTagRenameInput({ from: "bug", to }).ok,
+        false,
+        `to=${JSON.stringify(to)}`,
+      );
     }
   });
 
@@ -34,8 +45,22 @@ describe("validateTagRenameInput", () => {
   });
 
   it("rejects a missing, empty or non-string from/to, forbidden characters, and non-object bodies", () => {
-    const bad = [{ to: "バグ" }, { from: "bug" }, { from: "", to: "バグ" }, { from: 1, to: "バグ" }, { from: "bug", to: null }, { from: "bug", to: "a b" }, { from: "bug", to: "a/b" }, null, undefined, "x", [], {}];
-    for (const body of bad) assert.equal(validateTagRenameInput(body).ok, false, JSON.stringify(body));
+    const bad = [
+      { to: "バグ" },
+      { from: "bug" },
+      { from: "", to: "バグ" },
+      { from: 1, to: "バグ" },
+      { from: "bug", to: null },
+      { from: "bug", to: "a b" },
+      { from: "bug", to: "a/b" },
+      null,
+      undefined,
+      "x",
+      [],
+      {},
+    ];
+    for (const body of bad)
+      assert.equal(validateTagRenameInput(body).ok, false, JSON.stringify(body));
   });
 });
 
@@ -99,7 +124,9 @@ describe("renameTag", () => {
     addTag(2, "bug", db);
     addTag(3, "bug", db);
     // タスク 3 の付け替えだけを失敗させる。タスク 1 の bug を外す処理とタスク 2 の付け替えは先に済む。
-    db.exec(`CREATE TRIGGER fail_rename BEFORE UPDATE ON task_tags WHEN NEW.task_id = 3 BEGIN SELECT RAISE(ABORT, 'boom'); END`);
+    db.exec(
+      `CREATE TRIGGER fail_rename BEFORE UPDATE ON task_tags WHEN NEW.task_id = 3 BEGIN SELECT RAISE(ABORT, 'boom'); END`,
+    );
     assert.throws(() => renameTag("bug", "バグ", db), /boom/);
     assert.deepEqual(tagsOf(db, [1, 2, 3]), { 1: ["バグ", "bug"], 2: ["bug"], 3: ["bug"] });
     // 失敗の後も DB は使える（トランザクションが残っていない）。

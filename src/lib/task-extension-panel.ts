@@ -13,7 +13,11 @@ export type PanelExtension = {
 };
 
 /** 申請の操作を出すか。自分が担当で、承認待ちの申請が無いときだけ（API の判定は変えない。画面だけの出し分け）。 */
-export function canRequestExtension(assignee: string, userId: string, extensions: PanelExtension[]): boolean {
+export function canRequestExtension(
+  assignee: string,
+  userId: string,
+  extensions: PanelExtension[],
+): boolean {
   return assignee === userId && !extensions.some((e) => e.status === "pending");
 }
 
@@ -26,7 +30,9 @@ export function findPendingExtension<T extends PanelExtension>(extensions: T[]):
 export function recentExtensionResults<T extends PanelExtension>(extensions: T[]): T[] {
   return extensions
     .filter((e) => e.status !== "pending")
-    .sort((a, b) => (a.createdAt === b.createdAt ? b.id - a.id : a.createdAt < b.createdAt ? 1 : -1))
+    .sort((a, b) =>
+      a.createdAt === b.createdAt ? b.id - a.id : a.createdAt < b.createdAt ? 1 : -1,
+    )
     .slice(0, TASK_EXTENSION_RESULTS_MAX);
 }
 
@@ -68,7 +74,10 @@ type Deps = {
 };
 
 /** expired はログインが切れていた（401）とき。入力を残し、ログインし直す案内を出す（#491）。 */
-export type SubmitExtensionResult = { status: "created" } | { status: "error"; message: string } | { status: "expired" };
+export type SubmitExtensionResult =
+  | { status: "created" }
+  | { status: "error"; message: string }
+  | { status: "expired" };
 
 /** 延長を申請する。入力の誤りなら送らない。 */
 export async function submitExtensionRequest(
@@ -89,7 +98,10 @@ export async function submitExtensionRequest(
     if (isSessionExpired(res.status)) return { status: "expired" };
     const data = (await res.json().catch(() => ({}))) as { error?: string; details?: string[] };
     if (res.status === 409) return { status: "error", message: "承認待ちの申請がすでにあります。" };
-    return { status: "error", message: data.details?.join(" ") ?? data.error ?? "延長を申請できませんでした。" };
+    return {
+      status: "error",
+      message: data.details?.join(" ") ?? data.error ?? "延長を申請できませんでした。",
+    };
   } catch {
     return { status: "error", message: "延長を申請できませんでした。" };
   }

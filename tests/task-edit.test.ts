@@ -1,5 +1,6 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
 import { openDb, type Db } from "../src/lib/db/index.ts";
 import {
   TASK_EDIT_CONFLICT_MESSAGE,
@@ -10,7 +11,10 @@ import {
   saveTaskEdit,
   taskToEditValues,
 } from "../src/lib/task-edit.ts";
-import { deleteTask, getTask, parseExpectedUpdatedAt, updateTask, updateTaskIfUnchanged, validateTaskInput, type Task } from "../src/lib/tasks.ts";
+import { getTask } from "../src/lib/task-read.ts";
+import { deleteTask, updateTask, updateTaskIfUnchanged } from "../src/lib/task-store.ts";
+import { type Task } from "../src/lib/task-types.ts";
+import { parseExpectedUpdatedAt, validateTaskInput } from "../src/lib/task-validation.ts";
 
 // タスク詳細画面の編集フォームの保存。PATCH /api/tasks/:id と同じ判定をする偽のサーバーで、DB に対して確かめる。
 
@@ -72,7 +76,13 @@ describe("saveTaskEdit", () => {
     const db = openDb();
     const before = getTask(3, db)!;
     const { fetch } = fakeServer(db);
-    const values = { ...taskToEditValues(before), title: "直したタイトル", dueDate: "2030-05-01", priority: "high" as const, memo: "メモを書いた" };
+    const values = {
+      ...taskToEditValues(before),
+      title: "直したタイトル",
+      dueDate: "2030-05-01",
+      priority: "high" as const,
+      memo: "メモを書いた",
+    };
     const result = await saveTaskEdit(3, values, before.updatedAt, { fetch });
     assert.equal(result.status, "saved");
     const after = getTask(3, db)!;
@@ -105,10 +115,17 @@ describe("saveTaskEdit", () => {
       const db = openDb();
       const before = getTask(3, db)!;
       const { fetch } = fakeServer(db);
-      const result = await saveTaskEdit(3, { ...taskToEditValues(before), ...change }, before.updatedAt, { fetch });
+      const result = await saveTaskEdit(
+        3,
+        { ...taskToEditValues(before), ...change },
+        before.updatedAt,
+        { fetch },
+      );
       assert.equal(result.status, "invalid");
       assert.ok(result.status === "invalid" && result.messages.length > 0);
-      assert.ok(result.status === "invalid" && result.messages.every((m) => /[ぁ-んァ-ン一-龠]/.test(m)));
+      assert.ok(
+        result.status === "invalid" && result.messages.every((m) => /[ぁ-んァ-ン一-龠]/.test(m)),
+      );
       assert.deepEqual(getTask(3, db), before);
     });
   }
@@ -119,10 +136,20 @@ describe("saveTaskEdit", () => {
     updateTask(3, { dueDate: "2031-01-31" }, db); // ほかの人が先に保存する
     const latest = getTask(3, db)!;
     const { fetch } = fakeServer(db);
-    const result = await saveTaskEdit(3, { ...taskToEditValues(opened), title: "自分の変更" }, opened.updatedAt, { fetch });
+    const result = await saveTaskEdit(
+      3,
+      { ...taskToEditValues(opened), title: "自分の変更" },
+      opened.updatedAt,
+      { fetch },
+    );
     assert.equal(result.status, "conflict");
-    assert.ok(result.status === "conflict" && result.message.includes("ほかの人が先に更新しました"));
-    assert.equal(TASK_EDIT_CONFLICT_MESSAGE, "ほかの人が先に更新しました。相手が変えた項目を下に並べます。");
+    assert.ok(
+      result.status === "conflict" && result.message.includes("ほかの人が先に更新しました"),
+    );
+    assert.equal(
+      TASK_EDIT_CONFLICT_MESSAGE,
+      "ほかの人が先に更新しました。相手が変えた項目を下に並べます。",
+    );
     assert.ok(result.status === "conflict");
     assert.deepEqual(result.task, latest);
     assert.deepEqual(getTask(3, db), latest);
@@ -137,7 +164,12 @@ describe("saveTaskEdit", () => {
     const { fetch } = fakeServer(db);
     const first = await saveTaskEdit(3, taskToEditValues(opened), opened.updatedAt, { fetch });
     assert.ok(first.status === "conflict");
-    const retry = await saveTaskEdit(3, { ...taskToEditValues(first.task), title: "読み直してから直した" }, first.task.updatedAt, { fetch });
+    const retry = await saveTaskEdit(
+      3,
+      { ...taskToEditValues(first.task), title: "読み直してから直した" },
+      first.task.updatedAt,
+      { fetch },
+    );
     assert.equal(retry.status, "saved");
     const after = getTask(3, db)!;
     assert.equal(after.title, "読み直してから直した");
@@ -145,9 +177,14 @@ describe("saveTaskEdit", () => {
   });
 
   it("409 の応答に正しい形のタスクが無ければ、入れ直さずにエラーにする", async () => {
-    const result = await saveTaskEdit(3, taskToEditValues(getTask(3, openDb())!), "2026-11-12T00:00:00.000Z", {
-      fetch: async () => response(409, { error: "衝突" }),
-    });
+    const result = await saveTaskEdit(
+      3,
+      taskToEditValues(getTask(3, openDb())!),
+      "2026-11-12T00:00:00.000Z",
+      {
+        fetch: async () => response(409, { error: "衝突" }),
+      },
+    );
     assert.deepEqual(result, { status: "error", message: TASK_EDIT_FAILED_MESSAGE });
   });
 
@@ -161,18 +198,28 @@ describe("saveTaskEdit", () => {
   });
 
   it("ログインが切れていたら（401）unauthorized", async () => {
-    const result = await saveTaskEdit(3, taskToEditValues(getTask(3, openDb())!), "2026-11-12T00:00:00.000Z", {
-      fetch: async () => response(401, { error: "ログインしてください" }),
-    });
+    const result = await saveTaskEdit(
+      3,
+      taskToEditValues(getTask(3, openDb())!),
+      "2026-11-12T00:00:00.000Z",
+      {
+        fetch: async () => response(401, { error: "ログインしてください" }),
+      },
+    );
     assert.deepEqual(result, { status: "unauthorized" });
   });
 
   it("通信に失敗したら、保存できなかったと返す", async () => {
-    const result = await saveTaskEdit(3, taskToEditValues(getTask(3, openDb())!), "2026-11-12T00:00:00.000Z", {
-      fetch: async () => {
-        throw new Error("network");
+    const result = await saveTaskEdit(
+      3,
+      taskToEditValues(getTask(3, openDb())!),
+      "2026-11-12T00:00:00.000Z",
+      {
+        fetch: async () => {
+          throw new Error("network");
+        },
       },
-    });
+    );
     assert.deepEqual(result, { status: "error", message: TASK_EDIT_FAILED_MESSAGE });
   });
 });

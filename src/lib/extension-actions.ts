@@ -20,16 +20,24 @@ export type DecideExtensionResult =
 
 type Deps = {
   confirm: (message: string) => boolean;
-  fetch: (url: string, init: { method: "POST" }) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
+  fetch: (
+    url: string,
+    init: { method: "POST" },
+  ) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
 };
 
-export const ALREADY_DECIDED_MESSAGE = "この申請はすでに判断されています。一覧を読み込み直しました。";
+export const ALREADY_DECIDED_MESSAGE =
+  "この申請はすでに判断されています。一覧を読み込み直しました。";
 
 /**
  * 承認・却下のボタンを出すか。取りまとめる人だけに出し、自分の申請には出さない（ID で比べる）。
  * 画面の出し分けだけで、判断できるかは API（decideExtension）でも確かめる。
  */
-export function canDecideExtension(requester: string, userId: string, isCoordinator: boolean): boolean {
+export function canDecideExtension(
+  requester: string,
+  userId: string,
+  isCoordinator: boolean,
+): boolean {
   return isCoordinator && requester !== userId;
 }
 
@@ -63,12 +71,15 @@ export async function confirmAndDecideExtension(
   if (!deps.confirm(decideConfirmMessage(ext, decision))) return { status: "cancelled" };
   const fallback = decision === "approve" ? "承認できませんでした。" : "却下できませんでした。";
   try {
-    const res = await deps.fetch(`/api/tasks/${ext.taskId}/extensions/${ext.id}/${decision}`, { method: "POST" });
+    const res = await deps.fetch(`/api/tasks/${ext.taskId}/extensions/${ext.id}/${decision}`, {
+      method: "POST",
+    });
     if (res.ok) {
       const body = await res.json().catch(() => null);
       return { status: "decided", message: decidedMessage(decision, body) };
     }
-    if (res.status === 409) return { status: "error", message: ALREADY_DECIDED_MESSAGE, reload: true };
+    if (res.status === 409)
+      return { status: "error", message: ALREADY_DECIDED_MESSAGE, reload: true };
     const data = (await res.json().catch(() => ({}))) as { error?: unknown };
     const message = typeof data?.error === "string" ? data.error : fallback;
     // 見ている間にタスクや申請が消えたときは、一覧を今の状態に合わせる。

@@ -1,7 +1,8 @@
-// 前回のログイン日時の記録と表示（#313）。
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
+// 前回のログイン日時の記録と表示（#313）。
+import { describe, it } from "node:test";
+
 import {
   SESSION_TTL_MS,
   createSession,
@@ -16,8 +17,11 @@ import { MAX_FAILURES } from "../src/lib/login-throttle.ts";
 import { listUsers } from "../src/lib/users.ts";
 
 function lastLoginAt(db: Db, userId: string): string | null {
-  return (db.prepare("SELECT last_login_at FROM users WHERE id = ?").get(userId) as { last_login_at: string | null })
-    .last_login_at;
+  return (
+    db.prepare("SELECT last_login_at FROM users WHERE id = ?").get(userId) as {
+      last_login_at: string | null;
+    }
+  ).last_login_at;
 }
 
 function tokenOf(result: ReturnType<typeof login>): string {
@@ -88,7 +92,10 @@ describe("前回のログイン", () => {
     const db = openDb();
     const token = tokenOf(login("sato", SEED_PASSWORD, db, T1));
     assert.equal(getPreviousLogin(token, db, T1), null);
-    assert.equal(formatPreviousLogin(getPreviousLogin(token, db, T1) ?? null), "前回のログイン: なし");
+    assert.equal(
+      formatPreviousLogin(getPreviousLogin(token, db, T1) ?? null),
+      "前回のログイン: なし",
+    );
   });
 
   it("今回ではなく、1 つ前のログインの日時が出る", () => {
@@ -135,9 +142,18 @@ describe("前回のログイン", () => {
   });
 
   it("日本時間の「YYYY/MM/DD HH:mm」で出す（UTC で前日でも日本時間の日付）", () => {
-    assert.equal(formatPreviousLogin("2026-11-12T09:05:00.000Z"), "前回のログイン: 2026/11/12 18:05");
-    assert.equal(formatPreviousLogin("2026-12-31T15:00:00.000Z"), "前回のログイン: 2027/01/01 00:00");
-    assert.equal(formatPreviousLogin("2026-01-05T14:59:00.000Z"), "前回のログイン: 2026/01/05 23:59");
+    assert.equal(
+      formatPreviousLogin("2026-11-12T09:05:00.000Z"),
+      "前回のログイン: 2026/11/12 18:05",
+    );
+    assert.equal(
+      formatPreviousLogin("2026-12-31T15:00:00.000Z"),
+      "前回のログイン: 2027/01/01 00:00",
+    );
+    assert.equal(
+      formatPreviousLogin("2026-01-05T14:59:00.000Z"),
+      "前回のログイン: 2026/01/05 23:59",
+    );
     assert.equal(formatPreviousLogin(null), "前回のログイン: なし");
   });
 
@@ -151,9 +167,14 @@ describe("前回のログイン", () => {
 describe("マイグレーション", () => {
   it("既存の利用者は、マイグレーション後「なし」から始まる", () => {
     const db = new DatabaseSync(":memory:");
-    migrate(db, MIGRATIONS.filter((m) => m.version < 14));
+    migrate(
+      db,
+      MIGRATIONS.filter((m) => m.version < 14),
+    );
     db.prepare("INSERT INTO users (id, name, password_hash) VALUES ('sato', '佐藤', '')").run();
-    db.prepare("INSERT INTO sessions (token, user_id, expires_at) VALUES ('t', 'sato', '2099-01-01T00:00:00.000Z')").run();
+    db.prepare(
+      "INSERT INTO sessions (token, user_id, expires_at) VALUES ('t', 'sato', '2099-01-01T00:00:00.000Z')",
+    ).run();
     migrate(db);
     assert.equal(lastLoginAt(db, "sato"), null);
     assert.equal(getPreviousLogin("t", db, T1), null);

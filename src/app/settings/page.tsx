@@ -1,5 +1,5 @@
-import { formatPageTitle } from "@/lib/page-title";
 import { SETTINGS_NAV_LINKS } from "@/lib/nav";
+import { formatPageTitle } from "@/lib/page-title";
 import { requireUser } from "@/lib/session";
 
 export const metadata = { title: formatPageTitle("設定") };

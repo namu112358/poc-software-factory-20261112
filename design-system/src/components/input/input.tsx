@@ -13,15 +13,30 @@ type InputProps = Omit<React.ComponentProps<"input">, "aria-invalid"> & {
 };
 
 /** 1 行の入力欄。名前（Label）・補足・誤りの文言とあわせて描く。`id` を渡さなければ、欄ごとに別の `id` を付ける。 */
-function Input({ className, label, description, error, id, required, disabled, type = "text", ...props }: InputProps) {
+function Input({
+  className,
+  label,
+  description,
+  error,
+  id,
+  required,
+  disabled,
+  type = "text",
+  ...props
+}: InputProps) {
   const autoId = React.useId();
   const inputId = id ?? autoId;
   const descriptionId = `${inputId}-description`;
   const errorId = `${inputId}-error`;
   const hasError = error !== undefined && error !== null && error !== false && error !== "";
-  const hasDescription = description !== undefined && description !== null && description !== false && description !== "";
+  const hasDescription =
+    description !== undefined &&
+    description !== null &&
+    description !== false &&
+    description !== "";
   const describedBy =
-    [hasDescription ? descriptionId : null, hasError ? errorId : null].filter(Boolean).join(" ") || undefined;
+    [hasDescription ? descriptionId : null, hasError ? errorId : null].filter(Boolean).join(" ") ||
+    undefined;
 
   return (
     <div data-slot="input-field" className="flex flex-col gap-1">

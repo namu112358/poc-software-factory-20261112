@@ -1,10 +1,11 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { describe, it } from "node:test";
+
 import { TAG_MAX_LENGTH, formatTagLimitHint } from "../src/lib/tag-limits.ts";
 import { TAG_MAX_LENGTH as FROM_TAGS, validateTagInput } from "../src/lib/tags.ts";
-import { DUE_FILTER_LABELS } from "../src/lib/task-types.ts";
 import { DUE_SOON_DAYS } from "../src/lib/task-dates.ts";
+import { DUE_FILTER_LABELS } from "../src/lib/task-types.ts";
 
 describe("タグの長さの上限", () => {
   it("保存の判定と入力欄は同じ値（TAG_MAX_LENGTH）で、境界の長さが一致する", () => {

@@ -1,5 +1,5 @@
-import * as React from "react";
 import { Tabs as TabsPrimitive } from "@base-ui/react/tabs";
+import * as React from "react";
 
 import { cn } from "../../lib/utils";
 
@@ -8,14 +8,24 @@ type WithStringClassName<P> = Omit<P, "className"> & { className?: string };
 
 /** 同じ場所で表示を切り替える。左右の矢印キーでタブを移り、Tab キーで中身に移る。 */
 function Tabs({ className, ...props }: WithStringClassName<TabsPrimitive.Root.Props>) {
-  return <TabsPrimitive.Root data-slot="tabs" className={cn("flex flex-col gap-3", className)} {...props} />;
+  return (
+    <TabsPrimitive.Root
+      data-slot="tabs"
+      className={cn("flex flex-col gap-3", className)}
+      {...props}
+    />
+  );
 }
 
 /**
  * タブの列。下に線を引く。読み上げのために、aria-label で何の切り替えかを伝える。
  * 矢印キーでタブに移ったとき、そのタブを選ぶ（`activateOnFocus`。Base UI の既定は「Enter・Space で選ぶ」）。
  */
-function TabsList({ className, activateOnFocus = true, ...props }: WithStringClassName<TabsPrimitive.List.Props>) {
+function TabsList({
+  className,
+  activateOnFocus = true,
+  ...props
+}: WithStringClassName<TabsPrimitive.List.Props>) {
   return (
     <TabsPrimitive.List
       data-slot="tabs-list"

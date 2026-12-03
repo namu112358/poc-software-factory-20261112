@@ -67,7 +67,8 @@ Checkly（外から画面と API を動かして確かめるサービス）を�
 
 ### 進め方
 
-1. テストを置く別の npm プロジェクト（`e2e/`）を作る。Playwright・playwright-bdd・Checkly の CLI は、ここにだけ入れる。アプリの依存（`package.json`）は変えない。`design-system/` と同じ置き方。
+1. テストを置く別の npm プロジェクト（`e2e/`）を作る。
+   - Playwright・playwright-bdd・Checkly の CLI は、ここにだけ入れる。アプリの依存（`package.json`）は変えない。`design-system/` と同じ置き方。
 2. シナリオを書く（`e2e/features/*.feature`）。画面の文言と同じく、日本語で書く。
 3. 手元で起動したアプリに当てて通す（問い 6）。書き込みの流れは、DB が 1 つになる手元と CI でだけ動かし、プレビューと本番では読み取りのシナリオだけを動かす。
 4. Checkly の CLI で、プレビューに当てる（問い 7）。Checkly の API キーが要る。

@@ -11,7 +11,12 @@ export const SEED_USERS = [
 
 export const SEED_TASKS = [
   { title: "要件定義書のレビュー", status: "done", assignee: "sato", dueDate: "2026-11-02" },
-  { title: "ログイン画面のデザイン", status: "in_progress", assignee: "suzuki", dueDate: "2026-11-12" },
+  {
+    title: "ログイン画面のデザイン",
+    status: "in_progress",
+    assignee: "suzuki",
+    dueDate: "2026-11-12",
+  },
   { title: "API 設計", status: "in_progress", assignee: "sato", dueDate: "2026-11-14" },
   { title: "DB スキーマ作成", status: "todo", assignee: "tanaka", dueDate: "2026-11-18" },
   { title: "CI の整備", status: "todo", assignee: "suzuki", dueDate: "2026-11-20" },

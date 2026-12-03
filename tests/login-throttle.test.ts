@@ -1,7 +1,14 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
 import { openDb } from "../src/lib/db/index.ts";
-import { LOCK_MS, MAX_FAILURES, clearFailures, getLockState, recordFailure } from "../src/lib/login-throttle.ts";
+import {
+  LOCK_MS,
+  MAX_FAILURES,
+  clearFailures,
+  getLockState,
+  recordFailure,
+} from "../src/lib/login-throttle.ts";
 
 const T0 = new Date("2026-01-01T00:00:00Z");
 const fail = (db: ReturnType<typeof openDb>, id: string, n: number, now = T0) => {

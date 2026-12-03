@@ -1,7 +1,9 @@
 // 詳細画面の「アーカイブする」「アーカイブを戻す」ボタンの処理。通信を引数で受け取り、画面に依らずに確かめられるようにする。
 // 既存の PATCH /api/tasks/:id（archived）を使い、expectedUpdatedAt で同時に編集したときの上書きを防ぐ。
 
-export type ArchiveToggleResult = { status: "done"; archived: boolean } | { status: "error"; message: string };
+export type ArchiveToggleResult =
+  | { status: "done"; archived: boolean }
+  | { status: "error"; message: string };
 
 type Deps = {
   fetch: (
@@ -17,7 +19,9 @@ export async function setTaskArchived(
   expectedUpdatedAt: string,
   deps: Deps,
 ): Promise<ArchiveToggleResult> {
-  const fallback = archived ? "タスクをアーカイブできませんでした。" : "アーカイブを戻せませんでした。";
+  const fallback = archived
+    ? "タスクをアーカイブできませんでした。"
+    : "アーカイブを戻せませんでした。";
   try {
     const res = await deps.fetch(`/api/tasks/${taskId}`, {
       method: "PATCH",

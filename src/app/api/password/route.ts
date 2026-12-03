@@ -3,6 +3,7 @@
 // 仮のパスワードの利用者（#523）は、仮のパスワードを currentPassword にして変える。変えると、ほかの画面と API が使えるようになる。
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+
 import { jsonError, readJson, requireApiUser } from "@/lib/api";
 import { SESSION_COOKIE, changePassword, validatePasswordChangeInput } from "@/lib/auth";
 

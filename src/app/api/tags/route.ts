@@ -1,5 +1,6 @@
 // GET /api/tags — 使われているタグと件数の一覧。ログインが必要。
 import { NextResponse } from "next/server";
+
 import { requireApiUser } from "@/lib/api";
 import { listTagCounts } from "@/lib/tags";
 

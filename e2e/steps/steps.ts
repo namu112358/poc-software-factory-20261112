@@ -21,15 +21,23 @@ Given("{string} でログインしている", async ({ page }, userId: string) =
   await login(page, userId, "password");
   await expect(page, "ログインの後はタスク一覧へ移る").toHaveURL(/\/tasks(\?|$)/);
   // URL は移っても、画面がエラーのことがある。ここで止めないと、後の手順が「リンクが無い」などの遠い理由で落ちる。
-  await expect(page.getByTestId("header-user"), "ログインの後の画面（タスク一覧）が、エラーにならずに開く").toBeVisible();
+  await expect(
+    page.getByTestId("header-user"),
+    "ログインの後の画面（タスク一覧）が、エラーにならずに開く",
+  ).toBeVisible();
 });
 
-When("ユーザー ID {string} とパスワード {string} でログインする", async ({ page }, userId: string, password: string) => {
-  await login(page, userId, password);
-});
+When(
+  "ユーザー ID {string} とパスワード {string} でログインする",
+  async ({ page }, userId: string, password: string) => {
+    await login(page, userId, password);
+  },
+);
 
 When("ヘッダーの {string} を開く", async ({ page }, label: string) => {
-  const link = page.getByRole("navigation", { name: "メインメニュー" }).getByRole("link", { name: label, exact: true });
+  const link = page
+    .getByRole("navigation", { name: "メインメニュー" })
+    .getByRole("link", { name: label, exact: true });
   await expect(link, `ヘッダーに「${label}」のリンクがある`).toBeVisible();
   const href = await link.getAttribute("href");
   // 押した先の応答も見たいので、リンクの先を開く形で移る。
@@ -37,16 +45,22 @@ When("ヘッダーの {string} を開く", async ({ page }, label: string) => {
   expect(response?.status(), `「${label}」の先（${href}）がエラーにならない`).toBeLessThan(400);
 });
 
-When("タイトル {string} と期限 {string} を入れて作成する", async ({ page }, title: string, dueDate: string) => {
-  await page.getByLabel("タイトル").fill(title);
-  await page.getByLabel("期限").fill(dueDate);
-  await page.getByRole("button", { name: "作成" }).click();
-  // 作成できると、そのタスクの詳細へ移る。
-  await expect(page, "作成の後は、作ったタスクの詳細へ移る").toHaveURL(/\/tasks\/\d+$/);
-});
+When(
+  "タイトル {string} と期限 {string} を入れて作成する",
+  async ({ page }, title: string, dueDate: string) => {
+    await page.getByLabel("タイトル").fill(title);
+    await page.getByLabel("期限").fill(dueDate);
+    await page.getByRole("button", { name: "作成" }).click();
+    // 作成できると、そのタスクの詳細へ移る。
+    await expect(page, "作成の後は、作ったタスクの詳細へ移る").toHaveURL(/\/tasks\/\d+$/);
+  },
+);
 
 Then("{string} の画面が開く", async ({ page }, heading: string) => {
-  await expect(page.getByRole("heading", { level: 1, name: heading, exact: true }), `「${heading}」の画面が開く（見出しが出る）`).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: heading, exact: true }),
+    `「${heading}」の画面が開く（見出しが出る）`,
+  ).toBeVisible();
 });
 
 Then("ヘッダーに {string} と出る", async ({ page }, name: string) => {
@@ -59,7 +73,10 @@ Then("{string} と知らされる", async ({ page }, message: string) => {
 
 Then("一覧の表に {string} の行がある", async ({ page }, title: string) => {
   // 同じ題名が画面の上の「あなたの対応が必要なもの」にも出るので、表の行の中で確かめる。
-  await expect(page.getByTestId("task-row").filter({ hasText: title }).first(), `一覧の表に「${title}」の行がある`).toBeVisible();
+  await expect(
+    page.getByTestId("task-row").filter({ hasText: title }).first(),
+    `一覧の表に「${title}」の行がある`,
+  ).toBeVisible();
 });
 
 // ---- タスク一覧の絞り込み・並べ替え（#316・#348） ----
@@ -94,7 +111,8 @@ function daysFromToday(when: string): number {
   if (when === "昨日") return -1;
   if (when === "明日") return 1;
   const m = /^(\d+) 日(後|前)$/.exec(when);
-  if (!m) throw new Error(`期限の書き方が分かりません: ${when}（今日・昨日・明日・N 日後・N 日前）`);
+  if (!m)
+    throw new Error(`期限の書き方が分かりません: ${when}（今日・昨日・明日・N 日後・N 日前）`);
   return m[2] === "後" ? Number(m[1]) : -Number(m[1]);
 }
 
@@ -117,7 +135,9 @@ async function exportedCsv(page: Page): Promise<string> {
 
 Given("条件を付けていないタスク一覧を開いている", async ({ page }) => {
   await page.goto(RESET_VIEW_PATH);
-  await expect(page.getByRole("heading", { level: 1, name: "タスク一覧", exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "タスク一覧", exact: true }),
+  ).toBeVisible();
 });
 
 Given("期限が {string} のタスクを作っている", async ({ page }, when: string) => {
@@ -134,7 +154,10 @@ When("絞り込みの {string} で {string} を選ぶ", async ({ page }, label: 
 
 When("絞り込む", async ({ page }) => {
   // 絞り込みはページを開き直す。開き直す前の表を確かめてしまわないよう、読み込みを待つ。
-  await Promise.all([page.waitForEvent("load"), filterForm(page).getByRole("button", { name: "絞り込む" }).click()]);
+  await Promise.all([
+    page.waitForEvent("load"),
+    filterForm(page).getByRole("button", { name: "絞り込む" }).click(),
+  ]);
 });
 
 When("タスク一覧を URL {string} で開く", async ({ page }, path: string) => {
@@ -142,16 +165,30 @@ When("タスク一覧を URL {string} で開く", async ({ page }, path: string)
   expect(response?.status(), `${path} がエラーにならない`).toBeLessThan(400);
 });
 
-Then("絞り込みの {string} の選択肢に {string} がある", async ({ page }, label: string, option: string) => {
-  await expect(filterForm(page).getByLabel(label, { exact: true }).getByRole("option", { name: option, exact: true })).toBeAttached();
-});
+Then(
+  "絞り込みの {string} の選択肢に {string} がある",
+  async ({ page }, label: string, option: string) => {
+    await expect(
+      filterForm(page)
+        .getByLabel(label, { exact: true })
+        .getByRole("option", { name: option, exact: true }),
+    ).toBeAttached();
+  },
+);
 
-Then("絞り込みの {string} で {string} が選ばれている", async ({ page }, label: string, option: string) => {
-  await expect(filterForm(page).getByLabel(label, { exact: true }).locator("option:checked")).toHaveText(option);
-});
+Then(
+  "絞り込みの {string} で {string} が選ばれている",
+  async ({ page }, label: string, option: string) => {
+    await expect(
+      filterForm(page).getByLabel(label, { exact: true }).locator("option:checked"),
+    ).toHaveText(option);
+  },
+);
 
 Then("ページの URL に {string} が付いている", async ({ page }, query: string) => {
-  expect(new URL(page.url()).search.slice(1).split("&"), `URL（${page.url()}）のクエリ`).toContain(query);
+  expect(new URL(page.url()).search.slice(1).split("&"), `URL（${page.url()}）のクエリ`).toContain(
+    query,
+  );
 });
 
 Then("一覧の表に {string} の行がない", async ({ page }, title: string) => {
@@ -170,8 +207,12 @@ Then("一覧の表に、上から次の順で行が並ぶ:", async ({ page }, ta
   const expected = table.raw().map((row) => row[0]);
   await expect(taskRows(page, expected[0]).first()).toBeVisible();
   // 行の最初のリンクが題名。挙げた題名だけを、表に出た順に取り出して比べる（ほかの行が間にあってもよい）。
-  const titles = await page.getByTestId("task-row").evaluateAll((rows) => rows.map((row) => row.querySelector("a")?.textContent ?? ""));
-  const shown = titles.filter((title, i) => expected.includes(title) && titles.indexOf(title) === i);
+  const titles = await page
+    .getByTestId("task-row")
+    .evaluateAll((rows) => rows.map((row) => row.querySelector("a")?.textContent ?? ""));
+  const shown = titles.filter(
+    (title, i) => expected.includes(title) && titles.indexOf(title) === i,
+  );
   expect(shown, "挙げたタスクの、表での並び").toEqual(expected);
 });
 
@@ -183,13 +224,19 @@ Then("ダウンロードする CSV に {string} が入っていない", async ({
   expect(await exportedCsv(page)).not.toContain(title);
 });
 
-Then("ダウンロードする CSV に、期限が {string} のタスクが入っている", async ({ page }, when: string) => {
-  expect(await exportedCsv(page)).toContain(relativeTaskTitle(when));
-});
+Then(
+  "ダウンロードする CSV に、期限が {string} のタスクが入っている",
+  async ({ page }, when: string) => {
+    expect(await exportedCsv(page)).toContain(relativeTaskTitle(when));
+  },
+);
 
-Then("ダウンロードする CSV に、期限が {string} のタスクが入っていない", async ({ page }, when: string) => {
-  expect(await exportedCsv(page)).not.toContain(relativeTaskTitle(when));
-});
+Then(
+  "ダウンロードする CSV に、期限が {string} のタスクが入っていない",
+  async ({ page }, when: string) => {
+    expect(await exportedCsv(page)).not.toContain(relativeTaskTitle(when));
+  },
+);
 
 // ---- 新しいタスクの優先度とメモ（#455） ----
 
@@ -206,11 +253,15 @@ When(
 );
 
 Then("{string} の欄で {string} を選べる", async ({ page }, label: string, option: string) => {
-  await expect(page.getByLabel(label, { exact: true }).getByRole("option", { name: option, exact: true })).toBeAttached();
+  await expect(
+    page.getByLabel(label, { exact: true }).getByRole("option", { name: option, exact: true }),
+  ).toBeAttached();
 });
 
 Then("{string} の欄は {string} が選ばれている", async ({ page }, label: string, option: string) => {
-  await expect(page.getByLabel(label, { exact: true }).locator("option:checked")).toHaveText(option);
+  await expect(page.getByLabel(label, { exact: true }).locator("option:checked")).toHaveText(
+    option,
+  );
 });
 
 Then("{string} を書く欄が空である", async ({ page }, label: string) => {

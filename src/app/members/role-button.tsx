@@ -1,12 +1,23 @@
 "use client";
+import { Button } from "@ds/components/button/button";
 // メンバーの一覧の「取りまとめる人にする」「メンバーに戻す」ボタン（#524）。確かめてから替え、替えられたら画面を読み込み直す。
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button } from "@ds/components/button/button";
+
 import { roleButtonLabel, roleConfirmMessage, setMemberRole } from "@/lib/member-role";
 import type { UserRole } from "@/lib/user-role";
 
-export function RoleButton({ memberId, name, to, self }: { memberId: string; name: string; to: UserRole; self: boolean }) {
+export function RoleButton({
+  memberId,
+  name,
+  to,
+  self,
+}: {
+  memberId: string;
+  name: string;
+  to: UserRole;
+  self: boolean;
+}) {
   const router = useRouter();
   const [error, setError] = useState<string>();
   const [pending, setPending] = useState(false);

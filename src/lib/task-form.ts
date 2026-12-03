@@ -28,7 +28,9 @@ export function buildTaskBody(values: TaskFormValues): Record<string, string> {
 export function taskFormErrorMessages(body: unknown): string[] {
   if (typeof body !== "object" || body === null) return [TASK_CREATE_FAILED_MESSAGE];
   const { error, details } = body as { error?: unknown; details?: unknown };
-  const list = Array.isArray(details) ? details.filter((d): d is string => typeof d === "string") : [];
+  const list = Array.isArray(details)
+    ? details.filter((d): d is string => typeof d === "string")
+    : [];
   if (list.length > 0) return list;
   return [typeof error === "string" && error !== "" ? error : TASK_CREATE_FAILED_MESSAGE];
 }

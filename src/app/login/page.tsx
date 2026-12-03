@@ -1,15 +1,21 @@
-import { formatLoginError } from "@/lib/login-error";
-import { formatPageTitle } from "@/lib/page-title";
-import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/session";
-import { afterLoginPath, safeNextPath } from "@/lib/session-expired";
 import { Alert } from "@ds/components/alert/alert";
 import { Button } from "@ds/components/button/button";
 import { Input } from "@ds/components/input/input";
+import { redirect } from "next/navigation";
+
+import { formatLoginError } from "@/lib/login-error";
+import { formatPageTitle } from "@/lib/page-title";
+import { getCurrentUser } from "@/lib/session";
+import { afterLoginPath, safeNextPath } from "@/lib/session-expired";
+
 import { PasswordField } from "./password-field";
 
 type Props = {
-  searchParams: Promise<{ error?: string | string[]; minutes?: string | string[]; next?: string | string[] }>;
+  searchParams: Promise<{
+    error?: string | string[];
+    minutes?: string | string[];
+    next?: string | string[];
+  }>;
 };
 
 export const metadata = { title: formatPageTitle("ログイン") };
@@ -29,9 +35,21 @@ export default async function LoginPage({ searchParams }: Props) {
           {message}
         </Alert>
       )}
-      <form method="post" action="/api/login" aria-label="ログイン" className="flex max-w-80 flex-col gap-4">
+      <form
+        method="post"
+        action="/api/login"
+        aria-label="ログイン"
+        className="flex max-w-80 flex-col gap-4"
+      >
         {nextPath !== undefined && <input type="hidden" name="next" value={nextPath} />}
-        <Input label="ユーザー ID" name="userId" autoComplete="username" autoCapitalize="none" spellCheck={false} required />
+        <Input
+          label="ユーザー ID"
+          name="userId"
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          required
+        />
         <PasswordField />
         <Button type="submit" variant="primary" className="self-start">
           ログイン

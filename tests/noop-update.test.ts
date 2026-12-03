@@ -1,20 +1,28 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
 import { openDb, type Db } from "../src/lib/db/index.ts";
 import { buildTaskEditBody, saveTaskEdit, taskToEditValues } from "../src/lib/task-edit.ts";
-import { getTask, parseExpectedUpdatedAt, updateTask, updateTaskIfUnchanged, validateTaskInput, type Task } from "../src/lib/tasks.ts";
+import { getTask } from "../src/lib/task-read.ts";
+import { updateTask, updateTaskIfUnchanged } from "../src/lib/task-store.ts";
+import { type Task } from "../src/lib/task-types.ts";
+import { parseExpectedUpdatedAt, validateTaskInput } from "../src/lib/task-validation.ts";
 
 // 何も変えないタスクの更新では、更新日時を進めない（#514）。
 // PATCH /api/tasks/:id と同じ順（本文の検証 → expectedUpdatedAt の有無で確認つきかを選ぶ）で、ライブラリの関数を呼ぶ。
 
-type PatchResult = { status: 200; task: Task } | { status: 400 | 404 } | { status: 409; task: Task };
+type PatchResult =
+  | { status: 200; task: Task }
+  | { status: 400 | 404 }
+  | { status: 409; task: Task };
 
 function patch(db: Db, id: number, body: unknown, userId = "sato"): PatchResult {
   if (!getTask(id, db)) return { status: 404 };
   const input = validateTaskInput(body, { partial: true }, db);
   const expected = parseExpectedUpdatedAt(body);
   if (!input.ok || !expected.ok) return { status: 400 };
-  if (expected.value === undefined) return { status: 200, task: updateTask(id, input.value, db, userId)! };
+  if (expected.value === undefined)
+    return { status: 200, task: updateTask(id, input.value, db, userId)! };
   const result = updateTaskIfUnchanged(id, input.value, expected.value, db, userId);
   if (result.ok) return { status: 200, task: result.task };
   if (result.reason === "not_found") return { status: 404 };
@@ -123,8 +131,14 @@ describe("何も変えない更新の後でも、同時に編集しているほ�
   it("A が今と同じタイトルを送った後でも、B の保存は通る", () => {
     const db = openDb();
     const start = getTask(1, db)!;
-    assert.equal(patch(db, 1, { title: start.title, expectedUpdatedAt: start.updatedAt }).status, 200);
-    assert.equal(patch(db, 1, { memo: "B のメモ", expectedUpdatedAt: start.updatedAt }).status, 200);
+    assert.equal(
+      patch(db, 1, { title: start.title, expectedUpdatedAt: start.updatedAt }).status,
+      200,
+    );
+    assert.equal(
+      patch(db, 1, { memo: "B のメモ", expectedUpdatedAt: start.updatedAt }).status,
+      200,
+    );
     assert.equal(getTask(1, db)!.memo, "B のメモ");
   });
 });
@@ -186,7 +200,9 @@ describe("画面のタスクの編集", () => {
   it("何も変えずに「保存」しても更新日時は進まず、ほかの人の保存も通る", async () => {
     const db = openDb();
     const task = getTask(1, db)!;
-    const result = await saveTaskEdit(task.id, taskToEditValues(task), task.updatedAt, { fetch: fetchVia(db) });
+    const result = await saveTaskEdit(task.id, taskToEditValues(task), task.updatedAt, {
+      fetch: fetchVia(db),
+    });
     assert.equal(result.status, "saved");
     assert.deepEqual(getTask(1, db), task);
     const other = patch(db, 1, { memo: "ほかの人", expectedUpdatedAt: task.updatedAt }, "suzuki");
@@ -196,7 +212,10 @@ describe("画面のタスクの編集", () => {
   it("フォームで値を 1 つ変えて保存すると、更新日時は進む", () => {
     const db = openDb();
     const task = getTask(1, db)!;
-    const body = buildTaskEditBody({ ...taskToEditValues(task), memo: `${task.memo}追記` }, task.updatedAt);
+    const body = buildTaskEditBody(
+      { ...taskToEditValues(task), memo: `${task.memo}追記` },
+      task.updatedAt,
+    );
     const res = patch(db, 1, body);
     assert.equal(res.status, 200);
     assert.ok(getTask(1, db)!.updatedAt > task.updatedAt);

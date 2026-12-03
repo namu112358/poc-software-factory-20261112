@@ -1,7 +1,7 @@
 "use client";
 
-import * as React from "react";
 import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox";
+import * as React from "react";
 
 import { cn } from "../../lib/utils";
 import { Label } from "../label/label";
@@ -25,7 +25,13 @@ type CheckboxProps = Omit<
  * 見た目は Base UI が付ける `data-checked`・`data-unchecked`・`data-indeterminate` で切り替える。
  * 名前は Label で付け、`htmlFor` と箱の `id` を合わせる。名前を押しても切り替わる。
  */
-function Checkbox({ className, checked, defaultChecked = false, onCheckedChange, ...props }: CheckboxProps) {
+function Checkbox({
+  className,
+  checked,
+  defaultChecked = false,
+  onCheckedChange,
+  ...props
+}: CheckboxProps) {
   const [uncontrolled, setUncontrolled] = React.useState<CheckedState>(defaultChecked);
   const isControlled = checked !== undefined;
   const state = isControlled ? checked : uncontrolled;
@@ -55,11 +61,31 @@ function Checkbox({ className, checked, defaultChecked = false, onCheckedChange,
       )}
       {...props}
     >
-      <CheckboxPrimitive.Indicator data-slot="checkbox-indicator" className="group flex items-center justify-center">
-        <svg aria-hidden="true" viewBox="0 0 16 16" className="size-3 group-data-indeterminate:hidden" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <CheckboxPrimitive.Indicator
+        data-slot="checkbox-indicator"
+        className="group flex items-center justify-center"
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 16 16"
+          className="size-3 group-data-indeterminate:hidden"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
           <path d="M3.5 8.5l3 3 6-7" />
         </svg>
-        <svg aria-hidden="true" viewBox="0 0 16 16" className="hidden size-3 group-data-indeterminate:block" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 16 16"
+          className="hidden size-3 group-data-indeterminate:block"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+        >
           <path d="M4 8h8" />
         </svg>
       </CheckboxPrimitive.Indicator>

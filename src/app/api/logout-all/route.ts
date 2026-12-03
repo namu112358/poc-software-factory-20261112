@@ -2,6 +2,7 @@
 // 成功時の返し方は POST /api/logout と同じ。未ログインなら 401。
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+
 import { jsonError } from "@/lib/api";
 import { SESSION_COOKIE, logoutAllDevices } from "@/lib/auth";
 

@@ -1,5 +1,6 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
 import { CAPS_LOCK_MESSAGE, isCapsLockOn } from "../src/lib/caps-lock.ts";
 
 describe("Caps Lock の判定", () => {

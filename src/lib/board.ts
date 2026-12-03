@@ -1,6 +1,7 @@
 import type { Db } from "./db/index.ts";
 import { getDb } from "./db/index.ts";
-import { STATUS_LABELS, TASK_STATUSES, listTasks, type TaskStatus } from "./tasks.ts";
+import { listTasks } from "./task-read.ts";
+import { STATUS_LABELS, TASK_STATUSES, type TaskStatus } from "./task-types.ts";
 
 export type BoardTask = { id: number; title: string; shortTitle: string };
 

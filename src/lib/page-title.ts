@@ -21,5 +21,7 @@ export function formatTaskDetailTitle(
 ): string {
   if (!loggedIn) return TASK_DETAIL_FALLBACK_TITLE;
   const task = findTask();
-  return formatPageTitle(task ? `${task.title} ${formatTaskNumber(task.id)}` : "タスクが見つかりません");
+  return formatPageTitle(
+    task ? `${task.title} ${formatTaskNumber(task.id)}` : "タスクが見つかりません",
+  );
 }

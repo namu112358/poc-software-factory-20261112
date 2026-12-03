@@ -17,7 +17,10 @@ const GIT_BANNED_OPTS = ["--config-env", "--exec-path", "--git-dir", "--work-tre
 const SPLIT =
   "1 回に 1 コマンドにしてください。複数の手順の確かめは、Write でスクラッチパッドにスクリプト（.mjs など）を書き、`node <ファイル>` で 1 コマンドで実行します。サーバーは Bash の run_in_background で 1 コマンドで起動します。`git commit -m` で書けない本文は、Write でファイルに書いて `git commit -F <ファイル>` で渡します。一時のフォルダーは消さずに新しい名前で作ります。cd せず、リポジトリの直下で `git <サブコマンド>` をそのまま実行します。`git -C` は使いません（許可に当たらず承認の画面に回るため）。";
 
-const deny = (what) => ({ deny: true, reason: `${what}は、承認の画面で止まりやすいので実行しません。${SPLIT}` });
+const deny = (what) => ({
+  deny: true,
+  reason: `${what}は、承認の画面で止まりやすいので実行しません。${SPLIT}`,
+});
 
 /** git の全体のオプション（サブコマンドの前）に、設定やパスを差し替えるものがあるか */
 function hasBannedGitOption(words) {
@@ -30,18 +33,56 @@ function hasBannedGitOption(words) {
   return false;
 }
 
+/** サブコマンドごとの、手元の変更を捨てる引数の並びかどうかの判定 */
+const DISCARD_BY_SUBCOMMAND = {
+  restore: () => true,
+  checkout: (args) =>
+    args.includes("--") ||
+    args.includes(".") ||
+    (args[0]?.startsWith("claude/") && args.length > 1),
+  reset: (args) => args.some((a) => a.startsWith("--ha")),
+  clean: (args) => args.some((a) => /^-[a-zA-Z]*f/.test(a) || a.startsWith("--f")),
+};
+
+/** git の全体のオプションを読み飛ばした、サブコマンドの位置 */
+function gitSubcommandIndex(words) {
+  let i = 1;
+  while (i < words.length && words[i].startsWith("-")) i += words[i] === "-C" ? 2 : 1;
+  return i;
+}
+
 /** 手元の変更を捨てる git か（`checkout ... --`・`checkout .`・`restore`・`reset --hard`・`clean -f`・`checkout claude/<ブランチ>` に続く引数） */
 function isGitDiscard(words) {
   if (words[0]?.split("/").pop() !== "git") return false;
-  let i = 1;
-  while (i < words.length && words[i].startsWith("-")) i += words[i] === "-C" ? 2 : 1;
+  const i = gitSubcommandIndex(words);
   const sub = words[i];
-  const args = words.slice(i + 1);
-  if (sub === "restore") return true;
-  if (sub === "checkout") return args.includes("--") || args.includes(".") || (args[0]?.startsWith("claude/") && args.length > 1);
-  if (sub === "reset") return args.some((a) => a.startsWith("--ha"));
-  if (sub === "clean") return args.some((a) => /^-[a-zA-Z]*f/.test(a) || a.startsWith("--f"));
-  return false;
+  if (!Object.hasOwn(DISCARD_BY_SUBCOMMAND, sub ?? "")) return false;
+  return Boolean(DISCARD_BY_SUBCOMMAND[sub](words.slice(i + 1)));
+}
+
+/** `rm` の再帰（`-r`・`-R`・`--recursive`）か */
+function isRecursiveRm(words) {
+  return (
+    words[0].split("/").pop() === "rm" &&
+    words.slice(1).some((a) => /^-[a-zA-Z]*[rR]/.test(a) || a.startsWith("--rec"))
+  );
+}
+
+/** `|` で区切った 1 つ分（i 番目）を断る理由。断らないときは null */
+function segmentDenial(words, i) {
+  if (words.length === 0) return deny("空のコマンドをつなぐ `|`（`||` を含む）");
+  if (i > 0 && !PIPE_SINKS.has(words[0]))
+    return deny("`head`・`tail`・`grep`・`wc`・`sort` 以外へのパイプ");
+  if (/^[A-Za-z_]\w*=/.test(words[0])) return deny("コマンドの前の `NAME=value` の前置き");
+  if (isRecursiveRm(words))
+    return deny("`rm` の再帰（`-r`・`-R`・`--recursive`。`rm -rf` を含む）");
+  if (isGitDiscard(words))
+    return deny(
+      "手元の変更を捨てる git（`checkout ... --`・`checkout .`・`restore`・`reset --hard`・`clean -f`、`checkout claude/<ブランチ>` に続く引数）",
+    );
+  if (hasBannedGitOption(words))
+    return deny("git の `-c`・`--config-env`・`--exec-path`・`--git-dir`・`--work-tree`");
+  return null;
 }
 
 /**
@@ -52,17 +93,15 @@ export function check(command) {
   const cmd = String(command ?? "");
 
   if (BANNED.test(cmd)) {
-    return deny("`;` `&` `<` `>` `$` バッククォート `\\` `(` `)` `{` `}` 改行のどれかを含む形（つなぎ・裏での実行・リダイレクト・変数の展開・ヒアドキュメントなど）");
+    return deny(
+      "`;` `&` `<` `>` `$` バッククォート `\\` `(` `)` `{` `}` 改行のどれかを含む形（つなぎ・裏での実行・リダイレクト・変数の展開・ヒアドキュメントなど）",
+    );
   }
 
   const segments = cmd.split("|").map((s) => s.trim().split(/\s+/).filter(Boolean));
   for (const [i, words] of segments.entries()) {
-    if (words.length === 0) return deny("空のコマンドをつなぐ `|`（`||` を含む）");
-    if (i > 0 && !PIPE_SINKS.has(words[0])) return deny("`head`・`tail`・`grep`・`wc`・`sort` 以外へのパイプ");
-    if (/^[A-Za-z_]\w*=/.test(words[0])) return deny("コマンドの前の `NAME=value` の前置き");
-    if (words[0].split("/").pop() === "rm" && words.slice(1).some((a) => /^-[a-zA-Z]*[rR]/.test(a) || a.startsWith("--rec"))) return deny("`rm` の再帰（`-r`・`-R`・`--recursive`。`rm -rf` を含む）");
-    if (isGitDiscard(words)) return deny("手元の変更を捨てる git（`checkout ... --`・`checkout .`・`restore`・`reset --hard`・`clean -f`、`checkout claude/<ブランチ>` に続く引数）");
-    if (hasBannedGitOption(words)) return deny("git の `-c`・`--config-env`・`--exec-path`・`--git-dir`・`--work-tree`");
+    const denial = segmentDenial(words, i);
+    if (denial) return denial;
   }
   return { deny: false, reason: "" };
 }
@@ -80,10 +119,17 @@ async function main() {
   const r = check(input?.tool_input?.command);
   if (!r.deny) return;
   process.stdout.write(
-    JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: r.reason } }),
+    JSON.stringify({
+      hookSpecificOutput: {
+        hookEventName: "PreToolUse",
+        permissionDecision: "deny",
+        permissionDecisionReason: r.reason,
+      },
+    }),
   );
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  main().then(() => process.exit(0));
+  await main();
+  process.exit(0);
 }

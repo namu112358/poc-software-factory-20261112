@@ -22,7 +22,11 @@ const meta = {
   render: (args) => (
     <div className="flex flex-col gap-1">
       <Label {...args} />
-      <input id={args.htmlFor} type="text" className="rounded-md border border-border-strong bg-bg px-2.5 py-1.5 text-base text-fg" />
+      <input
+        id={args.htmlFor}
+        type="text"
+        className="rounded-md border border-border-strong bg-bg px-2.5 py-1.5 text-base text-fg"
+      />
     </div>
   ),
 } satisfies Meta<typeof Label>;
@@ -60,7 +64,12 @@ export const Disabled: Story = {
   render: (args) => (
     <div className="flex flex-col gap-1">
       <Label {...args} />
-      <input id={args.htmlFor} type="text" disabled className="rounded-md border border-border-strong bg-bg px-2.5 py-1.5 text-base text-fg" />
+      <input
+        id={args.htmlFor}
+        type="text"
+        disabled
+        className="rounded-md border border-border-strong bg-bg px-2.5 py-1.5 text-base text-fg"
+      />
     </div>
   ),
   play: async ({ canvas }) => {

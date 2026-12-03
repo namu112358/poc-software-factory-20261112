@@ -1,8 +1,15 @@
-// ほかの人が ID だけで本人をログインから締め出せないよう、失敗を「ID と接続元の組」とアカウント全体で数える（#526）。
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
-import { changePassword, createSession, formatLockNotice, getLockNotice, login } from "../src/lib/auth.ts";
+// ほかの人が ID だけで本人をログインから締め出せないよう、失敗を「ID と接続元の組」とアカウント全体で数える（#526）。
+import { describe, it } from "node:test";
+
+import {
+  changePassword,
+  createSession,
+  formatLockNotice,
+  getLockNotice,
+  login,
+} from "../src/lib/auth.ts";
 import { migrate, openDb, type Db } from "../src/lib/db/index.ts";
 import { MIGRATIONS } from "../src/lib/db/migrations.ts";
 import { SEED_PASSWORD } from "../src/lib/db/seed.ts";
@@ -24,9 +31,16 @@ const B = "198.51.100.2";
 
 type Result = ReturnType<typeof login>;
 
-function failFrom(db: Db, userId: string, source: string | null, times: number, now = T0): Result[] {
+function failFrom(
+  db: Db,
+  userId: string,
+  source: string | null,
+  times: number,
+  now = T0,
+): Result[] {
   const results: Result[] = [];
-  for (let i = 0; i < times; i++) results.push(login(userId, "wrong-password", db, now, null, source));
+  for (let i = 0; i < times; i++)
+    results.push(login(userId, "wrong-password", db, now, null, source));
   return results;
 }
 
@@ -52,12 +66,20 @@ describe("組ごとのロック", () => {
       reason: "locked",
       retryAfterMinutes: 14,
     });
-    assert.equal(loginErrorPath({ reason: "locked", retryAfterMinutes: 14 }), "/login?error=locked&minutes=14");
+    assert.equal(
+      loginErrorPath({ reason: "locked", retryAfterMinutes: 14 }),
+      "/login?error=locked&minutes=14",
+    );
   });
 
   it("4 回まではロックしない", () => {
     const db = openDb();
-    assert.deepEqual(failFrom(db, "suzuki", A, MAX_FAILURES - 1).map(reasonOf), ["invalid", "invalid", "invalid", "invalid"]);
+    assert.deepEqual(failFrom(db, "suzuki", A, MAX_FAILURES - 1).map(reasonOf), [
+      "invalid",
+      "invalid",
+      "invalid",
+      "invalid",
+    ]);
     assert.equal(login("suzuki", SEED_PASSWORD, db, T0, null, A).ok, true);
   });
 
@@ -80,16 +102,27 @@ describe("組ごとのロック", () => {
     const db = openDb();
     failFrom(db, "suzuki", A, MAX_FAILURES);
     const after = new Date(T0.getTime() + LOCK_MS);
-    assert.deepEqual(getLockState("suzuki", db, new Date(after.getTime() - 1), A), { locked: true, retryAfterMinutes: 1 });
+    assert.deepEqual(getLockState("suzuki", db, new Date(after.getTime() - 1), A), {
+      locked: true,
+      retryAfterMinutes: 1,
+    });
     assert.deepEqual(getLockState("suzuki", db, after, A), { locked: false });
-    assert.deepEqual(failFrom(db, "suzuki", A, MAX_FAILURES - 1, after).map(reasonOf), ["invalid", "invalid", "invalid", "invalid"]);
+    assert.deepEqual(failFrom(db, "suzuki", A, MAX_FAILURES - 1, after).map(reasonOf), [
+      "invalid",
+      "invalid",
+      "invalid",
+      "invalid",
+    ]);
   });
 
   it("ロック中の試行は数えず、ロックを延ばさない", () => {
     const db = openDb();
     failFrom(db, "suzuki", A, MAX_FAILURES);
     failFrom(db, "suzuki", A, 20, at(5));
-    assert.equal(login("suzuki", SEED_PASSWORD, db, new Date(T0.getTime() + LOCK_MS), null, A).ok, true);
+    assert.equal(
+      login("suzuki", SEED_PASSWORD, db, new Date(T0.getTime() + LOCK_MS), null, A).ok,
+      true,
+    );
   });
 });
 
@@ -98,7 +131,12 @@ describe("成功で組の数が 0 に戻る", () => {
     const db = openDb();
     failFrom(db, "suzuki", A, MAX_FAILURES - 1);
     assert.equal(login("suzuki", SEED_PASSWORD, db, at(1), null, A).ok, true);
-    assert.deepEqual(failFrom(db, "suzuki", A, MAX_FAILURES - 1, at(2)).map(reasonOf), ["invalid", "invalid", "invalid", "invalid"]);
+    assert.deepEqual(failFrom(db, "suzuki", A, MAX_FAILURES - 1, at(2)).map(reasonOf), [
+      "invalid",
+      "invalid",
+      "invalid",
+      "invalid",
+    ]);
   });
 
   it("B での成功は A の数を戻さない（組ごとに数える）", () => {
@@ -141,7 +179,10 @@ describe("アカウント全体のロック", () => {
     const db = openDb();
     failAcrossSources(db, "suzuki", ACCOUNT_MAX_FAILURES - 1, T0);
     const justBefore = new Date(T0.getTime() + ACCOUNT_WINDOW_MS - 1);
-    assert.equal(reasonOf(login("suzuki", "wrong-password", db, justBefore, null, B)), "lock-started");
+    assert.equal(
+      reasonOf(login("suzuki", "wrong-password", db, justBefore, null, B)),
+      "lock-started",
+    );
   });
 
   it("1 つの接続元だけでは、組のロックで止まり、1 時間に 30 回に届かない", () => {
@@ -164,7 +205,10 @@ describe("アカウント全体のロック", () => {
     failAcrossSources(db, "suzuki", ACCOUNT_MAX_FAILURES, T0); // 全体: T0+15 分まで
     // 全体のロックが明けたあと、A で組のロック（at(20) から 15 分）
     failFrom(db, "suzuki", A, MAX_FAILURES, at(20));
-    assert.deepEqual(getLockState("suzuki", db, at(21), A), { locked: true, retryAfterMinutes: 14 });
+    assert.deepEqual(getLockState("suzuki", db, at(21), A), {
+      locked: true,
+      retryAfterMinutes: 14,
+    });
   });
 
   it("15 分で明け、明けたあとは全体の数を 0 から数える", () => {
@@ -183,27 +227,48 @@ describe("アカウント全体のロック", () => {
     assert.equal(result.ok, true);
     const notice = getLockNotice((result as { token: string }).token, db, at(16));
     assert.deepEqual(notice, { count: 1, lastLockedAt: T0.toISOString() });
-    assert.equal(formatLockNotice(notice), "前回のログインのあと、ログインが 1 回ロックされました（最後は 2026/11/13 10:50）");
+    assert.equal(
+      formatLockNotice(notice),
+      "前回のログインのあと、ログインが 1 回ロックされました（最後は 2026/11/13 10:50）",
+    );
   });
 
   it("組のロックも、ロックされた回数として知らせる（今の振る舞いを保つ）", () => {
     const db = openDb();
     failFrom(db, "suzuki", A, MAX_FAILURES, T0);
     const result = login("suzuki", SEED_PASSWORD, db, at(1), null, B);
-    assert.deepEqual(getLockNotice((result as { token: string }).token, db, at(1)), { count: 1, lastLockedAt: T0.toISOString() });
+    assert.deepEqual(getLockNotice((result as { token: string }).token, db, at(1)), {
+      count: 1,
+      lastLockedAt: T0.toISOString(),
+    });
   });
 });
 
 describe("存在しない ID", () => {
   it("組のロックとアカウント全体のロックで、応答の状態と文言の元が存在する ID と同じ", () => {
     const db = openDb();
-    assert.deepEqual(failFrom(db, "nobody", A, MAX_FAILURES).map((r) => r), failFrom(db, "suzuki", A, MAX_FAILURES));
-    assert.deepEqual(login("nobody", "x", db, at(1), null, A), login("suzuki", "x", db, at(1), null, A));
-    assert.deepEqual(login("nobody", "x", db, at(1), null, B), login("suzuki", "wrong-password", db, at(1), null, B));
+    assert.deepEqual(
+      failFrom(db, "nobody", A, MAX_FAILURES).map((r) => r),
+      failFrom(db, "suzuki", A, MAX_FAILURES),
+    );
+    assert.deepEqual(
+      login("nobody", "x", db, at(1), null, A),
+      login("suzuki", "x", db, at(1), null, A),
+    );
+    assert.deepEqual(
+      login("nobody", "x", db, at(1), null, B),
+      login("suzuki", "wrong-password", db, at(1), null, B),
+    );
 
     const db2 = openDb();
-    assert.deepEqual(failAcrossSources(db2, "nobody", ACCOUNT_MAX_FAILURES), failAcrossSources(db2, "suzuki", ACCOUNT_MAX_FAILURES));
-    assert.deepEqual(login("nobody", "x", db2, at(1), null, B), login("suzuki", "x", db2, at(1), null, B));
+    assert.deepEqual(
+      failAcrossSources(db2, "nobody", ACCOUNT_MAX_FAILURES),
+      failAcrossSources(db2, "suzuki", ACCOUNT_MAX_FAILURES),
+    );
+    assert.deepEqual(
+      login("nobody", "x", db2, at(1), null, B),
+      login("suzuki", "x", db2, at(1), null, B),
+    );
   });
 });
 
@@ -212,7 +277,10 @@ describe("接続元の見分け方", () => {
     assert.equal(loginSourceFromForwardedFor("192.0.2.1"), "192.0.2.1");
     assert.equal(loginSourceFromForwardedFor("10.0.0.1, 192.0.2.1"), "192.0.2.1");
     assert.equal(loginSourceFromForwardedFor(" 10.0.0.1 ,  2001:DB8::1 "), "2001:db8::1");
-    assert.equal(loginSourceFromHeaders(new Headers({ "x-forwarded-for": "198.51.100.2" })), "198.51.100.2");
+    assert.equal(
+      loginSourceFromHeaders(new Headers({ "x-forwarded-for": "198.51.100.2" })),
+      "198.51.100.2",
+    );
   });
 
   it("IPv4 を IPv6 の形で表した値は IPv4 にそろえる", () => {
@@ -221,7 +289,18 @@ describe("接続元の見分け方", () => {
   });
 
   it("無い・空・IP アドレスでない・長すぎる値は見分けられない（null）として、ID ごとに数える", () => {
-    for (const v of [null, undefined, "", " ", "1.2.3.4,", "unknown", "example.com", "999.1.1.1", "1".repeat(65), "192.0.2.1:8080"]) {
+    for (const v of [
+      null,
+      undefined,
+      "",
+      " ",
+      "1.2.3.4,",
+      "unknown",
+      "example.com",
+      "999.1.1.1",
+      "1".repeat(65),
+      "192.0.2.1:8080",
+    ]) {
       assert.equal(loginSourceFromForwardedFor(v), null, String(v));
     }
     assert.equal(loginSourceFromHeaders(new Headers()), null);
@@ -234,9 +313,18 @@ describe("ほかの入口", () => {
     const token = createSession("suzuki", db, T0);
     failAcrossSources(db, "suzuki", ACCOUNT_MAX_FAILURES - 1, T0);
     const input = { currentPassword: "wrong-password", newPassword: "new-password-123" };
-    assert.deepEqual(changePassword("suzuki", token, input, db, T0), { ok: false, reason: "wrong-password" });
+    assert.deepEqual(changePassword("suzuki", token, input, db, T0), {
+      ok: false,
+      reason: "wrong-password",
+    });
     assert.deepEqual(
-      changePassword("suzuki", token, { currentPassword: SEED_PASSWORD, newPassword: "new-password-123" }, db, at(1)),
+      changePassword(
+        "suzuki",
+        token,
+        { currentPassword: SEED_PASSWORD, newPassword: "new-password-123" },
+        db,
+        at(1),
+      ),
       { ok: false, reason: "locked", retryAfterMinutes: 14 },
     );
   });
@@ -246,7 +334,13 @@ describe("ほかの入口", () => {
     const token = createSession("suzuki", db, T0);
     failFrom(db, "suzuki", A, MAX_FAILURES);
     assert.deepEqual(
-      changePassword("suzuki", token, { currentPassword: SEED_PASSWORD, newPassword: "new-password-123" }, db, at(1)),
+      changePassword(
+        "suzuki",
+        token,
+        { currentPassword: SEED_PASSWORD, newPassword: "new-password-123" },
+        db,
+        at(1),
+      ),
       { ok: true },
     );
   });
@@ -254,8 +348,14 @@ describe("ほかの入口", () => {
   it("ログインを停止した利用者は、ロックの数え方に関わらずログインできず、応答は誤りと同じ", () => {
     const db = openDb();
     assert.equal(suspendUser("tanaka", "suzuki", db, T0).ok, true);
-    assert.deepEqual(login("suzuki", SEED_PASSWORD, db, T0, null, A), { ok: false, reason: "invalid" });
-    assert.deepEqual(login("suzuki", SEED_PASSWORD, db, T0, null, B), { ok: false, reason: "invalid" });
+    assert.deepEqual(login("suzuki", SEED_PASSWORD, db, T0, null, A), {
+      ok: false,
+      reason: "invalid",
+    });
+    assert.deepEqual(login("suzuki", SEED_PASSWORD, db, T0, null, B), {
+      ok: false,
+      reason: "invalid",
+    });
   });
 
   it("ID が文字列でないときは数えない", () => {
@@ -273,12 +373,20 @@ describe("マイグレーション", () => {
     for (const m of before) db.exec(m.sql);
     db.exec(`PRAGMA user_version = ${before.at(-1)!.version}`);
     const until = at(10).toISOString();
-    db.prepare("INSERT INTO login_attempts (user_id, failures, locked_until) VALUES (?, ?, ?)").run("suzuki", 5, until);
-    db.prepare("INSERT INTO login_attempts (user_id, failures, locked_until) VALUES (?, ?, NULL)").run("sato", 3);
+    db.prepare("INSERT INTO login_attempts (user_id, failures, locked_until) VALUES (?, ?, ?)").run(
+      "suzuki",
+      5,
+      until,
+    );
+    db.prepare(
+      "INSERT INTO login_attempts (user_id, failures, locked_until) VALUES (?, ?, NULL)",
+    ).run("sato", 3);
     migrate(db);
     assert.deepEqual(getLockState("suzuki", db, T0, null), { locked: true, retryAfterMinutes: 10 });
     assert.deepEqual(getLockState("suzuki", db, T0, A), { locked: false });
-    const row = db.prepare("SELECT source, failures FROM login_attempts WHERE user_id = 'sato'").get() as {
+    const row = db
+      .prepare("SELECT source, failures FROM login_attempts WHERE user_id = 'sato'")
+      .get() as {
       source: string;
       failures: number;
     };

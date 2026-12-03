@@ -1,13 +1,22 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
 import { openDb } from "../src/lib/db/index.ts";
 import { listTasksByQuery } from "../src/lib/task-query.ts";
-import { createTask, parseSort, SORT_LABELS, TASK_SORTS } from "../src/lib/tasks.ts";
-import type { TaskPriority, TaskStatus } from "../src/lib/tasks.ts";
+import { createTask } from "../src/lib/task-store.ts";
+import { SORT_LABELS, TASK_SORTS } from "../src/lib/task-types.ts";
+import type { TaskPriority, TaskStatus } from "../src/lib/task-types.ts";
+import { parseSort } from "../src/lib/task-validation.ts";
 
 const q = (s: string) => new URLSearchParams(s);
-const make = (db: ReturnType<typeof openDb>, title: string, dueDate: string, status: TaskStatus = "todo", priority: TaskPriority = "medium", assignee = "sato") =>
-  createTask({ title, status, assignee, dueDate, priority, archived: false }, db).id;
+const make = (
+  db: ReturnType<typeof openDb>,
+  title: string,
+  dueDate: string,
+  status: TaskStatus = "todo",
+  priority: TaskPriority = "medium",
+  assignee = "sato",
+) => createTask({ title, status, assignee, dueDate, priority, archived: false }, db).id;
 
 describe("sort=due", () => {
   it("並び順の選択肢に「期限の近い順」があり、sort=due を受け付ける", () => {
@@ -18,7 +27,9 @@ describe("sort=due", () => {
 
   it("期限の早い順に並ぶ", () => {
     const db = openDb();
-    const dates = listTasksByQuery(q("sort=due"), db).filter((t) => t.status !== "done").map((t) => t.dueDate);
+    const dates = listTasksByQuery(q("sort=due"), db)
+      .filter((t) => t.status !== "done")
+      .map((t) => t.dueDate);
     assert.deepEqual(dates, [...dates].sort());
   });
 

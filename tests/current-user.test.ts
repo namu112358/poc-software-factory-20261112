@@ -1,7 +1,8 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { formatCurrentUser } from "../src/lib/tasks.ts";
+import { describe, it } from "node:test";
+
 import { openDb } from "../src/lib/db/index.ts";
+import { formatCurrentUser } from "../src/lib/task-format.ts";
 import { getUser } from "../src/lib/users.ts";
 
 describe("formatCurrentUser", () => {

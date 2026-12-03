@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
 import { Input } from "@ds/components/input/input";
+import { useState } from "react";
+
 import { CAPS_LOCK_MESSAGE, isCapsLockOn } from "@/lib/caps-lock";
 
 export function PasswordField() {
@@ -18,10 +19,10 @@ export function PasswordField() {
         onKeyUp={(e) => setCapsLock(isCapsLockOn(e))}
         onBlur={() => setCapsLock(false)}
       />
-      {/* 読み上げを確実にするため、role="status" の要素は最初から置き、中の文言だけを切り替える。 */}
-      <span role="status" className="text-xs text-warn">
+      {/* 読み上げを確実にするため、<output>（role="status" と同じ）は最初から置き、中の文言だけを切り替える。 */}
+      <output className="text-xs text-warn">
         {capsLock && <span data-testid="caps-lock-warning">{CAPS_LOCK_MESSAGE}</span>}
-      </span>
+      </output>
     </div>
   );
 }

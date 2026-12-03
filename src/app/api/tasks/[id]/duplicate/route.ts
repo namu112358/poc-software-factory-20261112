@@ -1,8 +1,10 @@
 // POST /api/tasks/:id/duplicate — タスクを複製する。ログインが必要。
 // 元のタスクの担当者がログインを停止していれば、複製せずに 400 を返す（#522）。
 import { NextResponse } from "next/server";
+
 import { jsonError, requireApiUser } from "@/lib/api";
-import { duplicateTaskForRequest, parseTaskId, SUSPENDED_ASSIGNEE_ERROR } from "@/lib/tasks";
+import { duplicateTaskForRequest } from "@/lib/task-store";
+import { parseTaskId, SUSPENDED_ASSIGNEE_ERROR } from "@/lib/task-validation";
 
 type Context = { params: Promise<{ id: string }> };
 

@@ -1,7 +1,15 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
 import { openDb, type Db } from "../src/lib/db/index.ts";
-import { addTag, listTags, resolveTagName, tagKey, toHalfWidthAlnum, validateTagInput } from "../src/lib/tags.ts";
+import {
+  addTag,
+  listTags,
+  resolveTagName,
+  tagKey,
+  toHalfWidthAlnum,
+  validateTagInput,
+} from "../src/lib/tags.ts";
 
 /** 揃える仕組みができる前から保存されているタグを、そのまま入れる。 */
 function insertRaw(db: Db, taskId: number, name: string) {
@@ -16,12 +24,15 @@ function postTag(db: Db, taskId: number, name: unknown) {
 }
 
 function allNames(db: Db): string[] {
-  return (db.prepare("SELECT name FROM task_tags ORDER BY id").all() as { name: string }[]).map((r) => r.name);
+  return (db.prepare("SELECT name FROM task_tags ORDER BY id").all() as { name: string }[]).map(
+    (r) => r.name,
+  );
 }
 
 describe("揃え方の判定（tagKey・toHalfWidthAlnum・resolveTagName）", () => {
   it("全角の英数字を半角にし、英字の大文字・小文字の違いを無視して比べる", () => {
-    for (const s of ["bug", "Bug", "BUG", "ｂｕｇ", "ＢＵＧ", "ｂUg"]) assert.equal(tagKey(s), "bug", s);
+    for (const s of ["bug", "Bug", "BUG", "ｂｕｇ", "ＢＵＧ", "ｂUg"])
+      assert.equal(tagKey(s), "bug", s);
     assert.equal(tagKey("ｖ２"), "v2");
     assert.notEqual(tagKey("bug"), tagKey("bugs"));
   });

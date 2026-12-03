@@ -1,12 +1,21 @@
 import { Badge } from "@ds/components/badge/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@ds/components/table/table";
-import { formatPageTitle } from "@/lib/page-title";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@ds/components/table/table";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+
 import { SESSION_COOKIE } from "@/lib/auth";
-import { acknowledgeAllLoginNotices } from "@/lib/login-notices";
 import { formatLastUsedAt, formatLoggedInAt, listDeviceSessions } from "@/lib/device-sessions";
+import { acknowledgeAllLoginNotices } from "@/lib/login-notices";
+import { formatPageTitle } from "@/lib/page-title";
 import { requireUser } from "@/lib/session";
+
 import { RevokeDeviceButton } from "./revoke";
 
 export const metadata = { title: formatPageTitle("ログイン中の端末") };
@@ -21,14 +30,16 @@ export default async function SessionsPage() {
   return (
     <main id="main-content" tabIndex={-1}>
       <h1>ログイン中の端末</h1>
-      <p>身に覚えのない端末があれば、その端末だけを切れます。切った端末では、もう一度ログインが必要になります。</p>
+      <p>
+        身に覚えのない端末があれば、その端末だけを切れます。切った端末では、もう一度ログインが必要になります。
+      </p>
       <Table data-testid="device-sessions" aria-label="ログイン中の端末">
         <TableHeader>
           <TableRow>
             <TableHead>ログインした日時（日本時間）</TableHead>
             <TableHead>最後に使った日時（日本時間）</TableHead>
             <TableHead>端末の種類</TableHead>
-            <TableHead></TableHead>
+            <TableHead>操作</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

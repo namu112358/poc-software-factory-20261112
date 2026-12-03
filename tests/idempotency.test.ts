@@ -1,8 +1,9 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { openDb, type Db } from "../src/lib/db/index.ts";
+import { describe, it } from "node:test";
+
 import { updateTasks } from "../src/lib/bulk-update.ts";
 import { listComments, validateCommentInput } from "../src/lib/comments.ts";
+import { openDb, type Db } from "../src/lib/db/index.ts";
 import {
   createCommentOnce,
   createTaskOnce,
@@ -12,19 +13,18 @@ import {
   runIdempotent,
   type IdempotentResult,
 } from "../src/lib/idempotency.ts";
+import { getTask } from "../src/lib/task-read.ts";
 import {
   completeTasks,
   createTask,
   deleteTask,
   duplicateTaskForRequest,
-  getTask,
   restoreTask,
   updateTask,
   updateTaskIfUnchanged,
-  validateTaskInput,
-  type Task,
-  type TaskInput,
-} from "../src/lib/tasks.ts";
+} from "../src/lib/task-store.ts";
+import { type Task, type TaskInput } from "../src/lib/task-types.ts";
+import { validateTaskInput } from "../src/lib/task-validation.ts";
 
 // 作成の API の Idempotency-Key（#528）。ルートは next/server を読み込むため単体テストから呼べない。
 // ルートと同じ順（キーと本文の検証 → 誤りなら 400 で何もしない → キーつきの作成）で、src/lib の関数を呼んで確かめる。
@@ -48,11 +48,19 @@ function commentCount(db: Db): number {
 type Response = { status: number; body: unknown };
 
 function toResponse<T>(result: IdempotentResult<T>): Response {
-  return result.kind === "conflict" ? { status: 409, body: null } : { status: result.status, body: result.body };
+  return result.kind === "conflict"
+    ? { status: 409, body: null }
+    : { status: result.status, body: result.body };
 }
 
 /** POST /api/tasks と同じ順。header は Idempotency-Key ヘッダーの値（無ければ null）。 */
-function postTask(db: Db, user: string, header: string | null, body: unknown, now: Date = T0): Response {
+function postTask(
+  db: Db,
+  user: string,
+  header: string | null,
+  body: unknown,
+  now: Date = T0,
+): Response {
   const key = parseIdempotencyKey(header);
   const input = validateTaskInput(body, {}, db);
   if (!key.ok || !input.ok) return { status: 400, body: null };
@@ -60,7 +68,14 @@ function postTask(db: Db, user: string, header: string | null, body: unknown, no
 }
 
 /** POST /api/tasks/:id/comments と同じ順。 */
-function postComment(db: Db, user: string, taskId: number, header: string | null, body: unknown, now: Date = T0): Response {
+function postComment(
+  db: Db,
+  user: string,
+  taskId: number,
+  header: string | null,
+  body: unknown,
+  now: Date = T0,
+): Response {
   if (!getTask(taskId, db)) return { status: 404, body: null };
   const key = parseIdempotencyKey(header);
   const input = validateCommentInput(body);
@@ -84,7 +99,12 @@ describe("POST /api/tasks の Idempotency-Key", () => {
     const db = openDb();
     const before = taskCount(db);
     const first = postTask(db, "sato", "key-1", BODY);
-    const reordered = { dueDate: BODY.dueDate, assignee: BODY.assignee, status: BODY.status, title: BODY.title };
+    const reordered = {
+      dueDate: BODY.dueDate,
+      assignee: BODY.assignee,
+      status: BODY.status,
+      title: BODY.title,
+    };
     const second = postTask(db, "sato", "key-1", reordered);
     assert.equal(second.status, 201);
     assert.deepEqual(second.body, first.body);
@@ -132,7 +152,10 @@ describe("POST /api/tasks の Idempotency-Key", () => {
     assert.equal(taskCount(db), before + 1);
     assert.notEqual((suzuki.body as { task: Task }).task.id, (sato.body as { task: Task }).task.id);
     // 本文が違っても、ほかの人のキーとはぶつからない（409 にしない）
-    assert.equal(postTask(db, "tanaka", "shared-key", { ...BODY, title: "田中さんの" }).status, 201);
+    assert.equal(
+      postTask(db, "tanaka", "shared-key", { ...BODY, title: "田中さんの" }).status,
+      201,
+    );
   });
 
   it("キーは 24 時間有効: 24 時間の 1 秒前までは 1 回目を返し、ちょうど 24 時間で新しい作成として扱う", () => {
@@ -145,7 +168,10 @@ describe("POST /api/tasks の Idempotency-Key", () => {
     const expired = postTask(db, "sato", "key-1", BODY, at(24 * HOUR));
     assert.equal(expired.status, 201);
     assert.equal(taskCount(db), before + 1);
-    assert.notEqual((expired.body as { task: Task }).task.id, (first.body as { task: Task }).task.id);
+    assert.notEqual(
+      (expired.body as { task: Task }).task.id,
+      (first.body as { task: Task }).task.id,
+    );
     // 期限が切れた後に作ったものが、新しい 1 回目になる
     assert.deepEqual(postTask(db, "sato", "key-1", BODY, at(25 * HOUR)).body, expired.body);
   });
@@ -154,7 +180,10 @@ describe("POST /api/tasks の Idempotency-Key", () => {
     const db = openDb();
     postTask(db, "sato", "key-1", BODY);
     const before = taskCount(db);
-    assert.equal(postTask(db, "sato", "key-1", { ...BODY, title: "翌日の" }, at(24 * HOUR + 1)).status, 201);
+    assert.equal(
+      postTask(db, "sato", "key-1", { ...BODY, title: "翌日の" }, at(24 * HOUR + 1)).status,
+      201,
+    );
     assert.equal(taskCount(db), before + 1);
   });
 
@@ -162,8 +191,13 @@ describe("POST /api/tasks の Idempotency-Key", () => {
     const db = openDb();
     postTask(db, "sato", "old", BODY);
     postTask(db, "suzuki", "new", BODY, at(24 * HOUR));
-    const keys = db.prepare("SELECT key FROM idempotency_keys ORDER BY key").all() as { key: string }[];
-    assert.deepEqual(keys.map((k) => k.key), ["new"]);
+    const keys = db.prepare("SELECT key FROM idempotency_keys ORDER BY key").all() as {
+      key: string;
+    }[];
+    assert.deepEqual(
+      keys.map((k) => k.key),
+      ["new"],
+    );
   });
 
   it("キーを付けないときは、今までどおり送るたびに作る（画面からの作成も同じ）", () => {
@@ -174,7 +208,10 @@ describe("POST /api/tasks の Idempotency-Key", () => {
     assert.equal(first.status, 201);
     assert.equal(second.status, 201);
     assert.equal(taskCount(db), before + 2);
-    assert.equal(Number((db.prepare("SELECT COUNT(*) AS n FROM idempotency_keys").get() as { n: number }).n), 0);
+    assert.equal(
+      Number((db.prepare("SELECT COUNT(*) AS n FROM idempotency_keys").get() as { n: number }).n),
+      0,
+    );
   });
 
   it("キーが空・長すぎる・空白や ASCII 以外を含むときは 400 で、何も作らない", () => {
@@ -212,8 +249,16 @@ describe("POST /api/tasks の Idempotency-Key", () => {
     const before = taskCount(db);
     assert.throws(() =>
       runIdempotent(
-        { userId: "sato", scope: "tasks.create", key: "key-1", fingerprint: requestFingerprint(BODY) },
-        () => ({ status: 201, body: { task: createTask(BODY as TaskInput, db), broken: BigInt(1) } }),
+        {
+          userId: "sato",
+          scope: "tasks.create",
+          key: "key-1",
+          fingerprint: requestFingerprint(BODY),
+        },
+        () => ({
+          status: 201,
+          body: { task: createTask(BODY as TaskInput, db), broken: BigInt(1) },
+        }),
         db,
         T0,
       ),
@@ -291,7 +336,10 @@ describe("POST /api/tasks/:id/comments の Idempotency-Key", () => {
   it("タスクが無ければ 404 で、キーに残さない", () => {
     const db = openDb();
     assert.equal(postComment(db, "sato", 9999, "c-1", COMMENT).status, 404);
-    assert.equal(Number((db.prepare("SELECT COUNT(*) AS n FROM idempotency_keys").get() as { n: number }).n), 0);
+    assert.equal(
+      Number((db.prepare("SELECT COUNT(*) AS n FROM idempotency_keys").get() as { n: number }).n),
+      0,
+    );
   });
 });
 

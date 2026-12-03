@@ -1,11 +1,13 @@
-import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { openDb } from "../src/lib/db/index.ts";
+import { describe, it } from "node:test";
+
 import { createComment, listComments } from "../src/lib/comments.ts";
+import { openDb } from "../src/lib/db/index.ts";
 import { createExtension, listExtensions } from "../src/lib/extensions.ts";
 import { addTag, listTags } from "../src/lib/tags.ts";
 import { confirmAndDeleteTask } from "../src/lib/task-delete.ts";
-import { deleteTask, getTask, updateTask } from "../src/lib/tasks.ts";
+import { getTask } from "../src/lib/task-read.ts";
+import { deleteTask, updateTask } from "../src/lib/task-store.ts";
 
 // シードのタスク 3 は sato が担当（進行中）、タスク 1 は sato が担当（完了）、タスク 4 は tanaka が担当。
 
@@ -17,7 +19,11 @@ function attachAll(taskId: number, db: ReturnType<typeof openDb>) {
 }
 
 function attachedCounts(taskId: number, db: ReturnType<typeof openDb>) {
-  return { comments: listComments(taskId, db).length, tags: listTags(taskId, db).length, extensions: listExtensions(taskId, db).length };
+  return {
+    comments: listComments(taskId, db).length,
+    tags: listTags(taskId, db).length,
+    extensions: listExtensions(taskId, db).length,
+  };
 }
 
 describe("deleteTask", () => {
@@ -42,7 +48,9 @@ describe("deleteTask", () => {
     attachAll(4, db);
     assert.equal(deleteTask(3, "sato", db), "deleted");
     for (const table of ["comments", "task_tags", "due_date_extensions"]) {
-      const row = db.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE task_id = ?`).get(3) as { n: number };
+      const row = db.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE task_id = ?`).get(3) as {
+        n: number;
+      };
       assert.equal(row.n, 1, table);
     }
     assert.deepEqual(attachedCounts(4, db), { comments: 1, tags: 1, extensions: 1 });
@@ -52,7 +60,10 @@ describe("deleteTask", () => {
     const db = openDb();
     const now = new Date("2026-11-12T03:00:00.000Z");
     assert.equal(deleteTask(3, "sato", db, now), "deleted");
-    const row = db.prepare("SELECT deleted_at, deleted_by FROM tasks WHERE id = 3").get() as { deleted_at: string; deleted_by: string };
+    const row = db.prepare("SELECT deleted_at, deleted_by FROM tasks WHERE id = 3").get() as {
+      deleted_at: string;
+      deleted_by: string;
+    };
     assert.deepEqual({ ...row }, { deleted_at: "2026-11-12T03:00:00.000Z", deleted_by: "sato" });
   });
 
@@ -77,7 +88,8 @@ describe("deleteTask", () => {
     db.exec("PRAGMA foreign_keys = OFF");
     db.prepare("UPDATE tasks SET assignee = '' WHERE id = 3").run();
     db.exec("PRAGMA foreign_keys = ON");
-    for (const userId of ["sato", "tanaka", ""]) assert.equal(deleteTask(3, userId, db), "forbidden", userId);
+    for (const userId of ["sato", "tanaka", ""])
+      assert.equal(deleteTask(3, userId, db), "forbidden", userId);
     assert.ok(getTask(3, db));
   });
 
@@ -103,7 +115,10 @@ describe("confirmAndDeleteTask（詳細画面の削除ボタン）", () => {
   it("確認のダイアログでキャンセルすると、何も送らない", async () => {
     const { calls, fetch } = fakeFetch({ ok: true });
     const messages: string[] = [];
-    const result = await confirmAndDeleteTask(3, "API 設計", { confirm: (m) => (messages.push(m), false), fetch });
+    const result = await confirmAndDeleteTask(3, "API 設計", {
+      confirm: (m) => (messages.push(m), false),
+      fetch,
+    });
     assert.deepEqual(result, { status: "cancelled" });
     assert.equal(calls.length, 0);
     assert.equal(messages.length, 1);
@@ -113,20 +128,31 @@ describe("confirmAndDeleteTask（詳細画面の削除ボタン）", () => {
 
   it("OK すると DELETE /api/tasks/:id を 1 回送り、成功なら deleted", async () => {
     const { calls, fetch } = fakeFetch({ ok: true, body: { ok: true } });
-    assert.deepEqual(await confirmAndDeleteTask(3, "x", { confirm: () => true, fetch }), { status: "deleted" });
+    assert.deepEqual(await confirmAndDeleteTask(3, "x", { confirm: () => true, fetch }), {
+      status: "deleted",
+    });
     assert.deepEqual(calls, [{ url: "/api/tasks/3", method: "DELETE" }]);
   });
 
   it("断られたら API のエラー文言を、通信に失敗したら決まった文言を返す", async () => {
-    const forbidden = fakeFetch({ ok: false, body: { error: "このタスクを削除できるのは担当者だけです" } });
-    assert.deepEqual(await confirmAndDeleteTask(3, "x", { confirm: () => true, fetch: forbidden.fetch }), {
-      status: "error",
-      message: "このタスクを削除できるのは担当者だけです",
+    const forbidden = fakeFetch({
+      ok: false,
+      body: { error: "このタスクを削除できるのは担当者だけです" },
     });
+    assert.deepEqual(
+      await confirmAndDeleteTask(3, "x", { confirm: () => true, fetch: forbidden.fetch }),
+      {
+        status: "error",
+        message: "このタスクを削除できるのは担当者だけです",
+      },
+    );
     const offline = fakeFetch(new Error("network"));
-    assert.deepEqual(await confirmAndDeleteTask(3, "x", { confirm: () => true, fetch: offline.fetch }), {
-      status: "error",
-      message: "タスクを削除できませんでした。",
-    });
+    assert.deepEqual(
+      await confirmAndDeleteTask(3, "x", { confirm: () => true, fetch: offline.fetch }),
+      {
+        status: "error",
+        message: "タスクを削除できませんでした。",
+      },
+    );
   });
 });

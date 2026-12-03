@@ -1,6 +1,7 @@
 // Cookie からログイン中のユーザーを取り出す（Server Component・Route Handler 用）。
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+
 import {
   SESSION_COOKIE,
   getFailedLoginsBefore,
@@ -62,9 +63,12 @@ export const PASSWORD_CHANGE_PATH = "/settings/password";
  * ページ用: 未ログインならログイン画面へ移動する。
  * 仮のパスワードのまま（#523）なら、パスワード変更の画面へ移動する（その画面だけは allowPasswordChangePending で通す）。
  */
-export async function requireUser(options: { allowPasswordChangePending?: boolean } = {}): Promise<User> {
+export async function requireUser(
+  options: { allowPasswordChangePending?: boolean } = {},
+): Promise<User> {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  if (!options.allowPasswordChangePending && mustChangePassword(user.id)) redirect(PASSWORD_CHANGE_PATH);
+  if (!options.allowPasswordChangePending && mustChangePassword(user.id))
+    redirect(PASSWORD_CHANGE_PATH);
   return user;
 }
