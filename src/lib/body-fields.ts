@@ -5,6 +5,11 @@ import type { ValidationResult } from "./task-types.ts";
 /** サーバーが付ける項目。本文で送られても使わないので、知らない項目とは別の文言で断る。 */
 export const SERVER_FIELDS = ["id", "createdAt", "updatedAt", "completedAt"] as const;
 
+/** 本文が、項目を持つオブジェクトか（null・配列は違う）。 */
+export function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 /** 本文（オブジェクト）の項目のうち、allowed に無いものを、項目ごとに 1 つの誤りの文言にして返す。無ければ空の配列。 */
 export function unknownFieldErrors(
   body: Record<string, unknown>,

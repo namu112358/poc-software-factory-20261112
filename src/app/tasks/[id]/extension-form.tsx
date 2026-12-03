@@ -6,55 +6,64 @@ import { Textarea } from "@ds/components/textarea/textarea";
 // 延長の申請フォーム。送ったあと、サーバー側の表示を読み直す。
 // ログインが切れていたら（401）、入力を残したまま、ログインし直す案内を出す（#491）。
 import { useRouter } from "next/navigation";
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, type SubmitEvent } from "react";
 
-import { EXTENSION_NOT_AFTER_MESSAGE, submitExtensionRequest } from "@/lib/task-extension-panel";
+import { formText } from "@/lib/form-text";
+import type { FormFailure } from "@/lib/session-expired";
+import {
+  EXTENSION_NOT_AFTER_MESSAGE,
+  submitExtensionRequest,
+  type SubmitExtensionResult,
+} from "@/lib/task-extension-panel";
 
 import { SessionExpiredNotice } from "../../session-expired";
+import { useSubmitState } from "./use-form-submit";
 
-export function ExtensionRequestForm({
-  taskId,
-  currentDueDate,
-}: {
-  taskId: number;
-  currentDueDate: string;
-}) {
+/** 申請の結果を、フォームに出す断りの理由にする。申請できていたら undefined。 */
+function extensionFailure(result: SubmitExtensionResult): FormFailure | undefined {
+  if (result.status === "expired") return { expired: true };
+  if (result.status === "error") return { expired: false, messages: [result.message] };
+  return undefined;
+}
+
+type Props = { taskId: number; currentDueDate: string };
+
+/** 延長の申請を送り、結果を表示に反映する。期限の誤りで断られたら、期限の欄にフォーカスを戻す。 */
+function useExtensionRequest({ taskId, currentDueDate }: Props) {
   const router = useRouter();
-  const [error, setError] = useState<string>();
-  const [expired, setExpired] = useState(false);
-  const [pending, setPending] = useState(false);
+  const state = useSubmitState();
   const dateRef = useRef<HTMLInputElement>(null);
-  const dateInvalid = error?.includes(EXTENSION_NOT_AFTER_MESSAGE) ?? false;
 
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+  async function onSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
-    setPending(true);
-    setError(undefined);
-    setExpired(false);
+    state.begin();
     const result = await submitExtensionRequest(
       taskId,
-      {
-        newDueDate: String(data.get("newDueDate") ?? ""),
-        reason: String(data.get("reason") ?? ""),
-      },
+      { newDueDate: formText(data, "newDueDate"), reason: formText(data, "reason") },
       currentDueDate,
       { fetch: (url, init) => fetch(url, init) },
     );
-    setPending(false);
-    if (result.status === "error") {
-      setError(result.message);
-      if (result.message.includes(EXTENSION_NOT_AFTER_MESSAGE)) dateRef.current?.focus();
-      return;
+    if (state.finish(extensionFailure(result))) {
+      form.reset();
+      router.refresh();
+    } else if (result.status === "error" && isDueDateError(result.message)) {
+      dateRef.current?.focus();
     }
-    if (result.status === "expired") {
-      setExpired(true);
-      return;
-    }
-    form.reset();
-    router.refresh();
   }
+
+  return { ...state, dateRef, onSubmit };
+}
+
+/** 断りの理由が、希望の期限の誤りか。 */
+function isDueDateError(message: string): boolean {
+  return message.includes(EXTENSION_NOT_AFTER_MESSAGE);
+}
+
+export function ExtensionRequestForm(props: Props) {
+  const { error, expired, pending, dateRef, onSubmit } = useExtensionRequest(props);
+  const dateInvalid = error !== undefined && isDueDateError(error);
 
   return (
     <form aria-label="延長の申請" onSubmit={onSubmit} className="flex max-w-120 flex-col gap-4">

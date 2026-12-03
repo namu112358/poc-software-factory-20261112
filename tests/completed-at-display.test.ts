@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { formatCompletedAt } from "../src/lib/tasks.ts";
+import { formatCompletedAt } from "../src/lib/task-format.ts";
 
 describe("formatCompletedAt（詳細の「完了」欄）", () => {
   it("完了済みで完了日時があれば、日本時間で出す", () => {

@@ -46,13 +46,13 @@ export function TemporaryPasswordButton({ memberId, name }: { memberId: string; 
         </span>
       )}
       {temporaryPassword && (
-        <span role="status" data-testid="member-reissued">
+        <output data-testid="member-reissued">
           {" "}
           仮のパスワード: <code data-testid="reissued-temporary-password">
             {temporaryPassword}
           </code>{" "}
           {reissuedNotice(name)}
-        </span>
+        </output>
       )}
     </>
   );

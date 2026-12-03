@@ -119,7 +119,7 @@ describe("submitExtensionRequest", () => {
     );
     assert.equal(r.status, "created");
     assert.equal(sent?.url, "/api/tasks/3/extensions");
-    assert.deepEqual(JSON.parse(sent!.body), { newDueDate: "2026-11-20", reason: "待ち" });
+    assert.deepEqual(JSON.parse(sent.body), { newDueDate: "2026-11-20", reason: "待ち" });
   });
 
   it("shows API errors in Japanese (409 and details)", async () => {

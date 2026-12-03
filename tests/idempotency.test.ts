@@ -13,19 +13,18 @@ import {
   runIdempotent,
   type IdempotentResult,
 } from "../src/lib/idempotency.ts";
+import { getTask } from "../src/lib/task-read.ts";
 import {
   completeTasks,
   createTask,
   deleteTask,
   duplicateTaskForRequest,
-  getTask,
   restoreTask,
   updateTask,
   updateTaskIfUnchanged,
-  validateTaskInput,
-  type Task,
-  type TaskInput,
-} from "../src/lib/tasks.ts";
+} from "../src/lib/task-store.ts";
+import { type Task, type TaskInput } from "../src/lib/task-types.ts";
+import { validateTaskInput } from "../src/lib/task-validation.ts";
 
 // 作成の API の Idempotency-Key（#528）。ルートは next/server を読み込むため単体テストから呼べない。
 // ルートと同じ順（キーと本文の検証 → 誤りなら 400 で何もしない → キーつきの作成）で、src/lib の関数を呼んで確かめる。

@@ -45,7 +45,7 @@ function userCount(db: Db): number {
 function create(db: Db, body: unknown = { userId: "yamada", name: "山田" }, actor = "tanaka") {
   const result = createMember(actor, body, db);
   assert.equal(result.ok, true, JSON.stringify(result));
-  return result as Extract<typeof result, { ok: true }>;
+  return result;
 }
 
 describe("createMember: 取りまとめる人がアカウントを作る", () => {

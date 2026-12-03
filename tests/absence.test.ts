@@ -16,8 +16,9 @@ import { updateTasks, validateBulkUpdateInput } from "../src/lib/bulk-update.ts"
 import { openDb } from "../src/lib/db/index.ts";
 import { listAssigneeOptions, listMemberWorkload } from "../src/lib/members.ts";
 import { todayInJapan } from "../src/lib/task-dates.ts";
+import { getTask } from "../src/lib/task-read.ts";
+import { updateTask } from "../src/lib/task-store.ts";
 import { validateTaskInput } from "../src/lib/task-validation.ts";
-import { updateTask, getTask } from "../src/lib/tasks.ts";
 
 // 休み: 2026-11-16〜2026-11-20（両端を含む）。
 const LEAVE = { startDate: "2026-11-16", endDate: "2026-11-20" };

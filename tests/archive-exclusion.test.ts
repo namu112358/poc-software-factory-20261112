@@ -8,7 +8,7 @@ import { listMemberWorkload } from "../src/lib/members.ts";
 import { listOverdueTasks } from "../src/lib/overdue.ts";
 import { addTag, listTagCounts } from "../src/lib/tags.ts";
 import { countTasksByStatus } from "../src/lib/task-count.ts";
-import { createTask, updateTask } from "../src/lib/tasks.ts";
+import { createTask, updateTask } from "../src/lib/task-store.ts";
 
 const TODAY = "2026-11-12";
 

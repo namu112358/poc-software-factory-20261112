@@ -3,8 +3,10 @@ import { describe, it } from "node:test";
 
 import { openDb } from "../src/lib/db/index.ts";
 import { listTasksByQuery } from "../src/lib/task-query.ts";
-import { createTask, parseSort, SORT_LABELS, TASK_SORTS } from "../src/lib/tasks.ts";
-import type { TaskPriority, TaskStatus } from "../src/lib/tasks.ts";
+import { createTask } from "../src/lib/task-store.ts";
+import { SORT_LABELS, TASK_SORTS } from "../src/lib/task-types.ts";
+import type { TaskPriority, TaskStatus } from "../src/lib/task-types.ts";
+import { parseSort } from "../src/lib/task-validation.ts";
 
 const q = (s: string) => new URLSearchParams(s);
 const make = (

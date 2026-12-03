@@ -11,15 +11,10 @@ import {
   saveTaskEdit,
   taskToEditValues,
 } from "../src/lib/task-edit.ts";
-import {
-  deleteTask,
-  getTask,
-  parseExpectedUpdatedAt,
-  updateTask,
-  updateTaskIfUnchanged,
-  validateTaskInput,
-  type Task,
-} from "../src/lib/tasks.ts";
+import { getTask } from "../src/lib/task-read.ts";
+import { deleteTask, updateTask, updateTaskIfUnchanged } from "../src/lib/task-store.ts";
+import { type Task } from "../src/lib/task-types.ts";
+import { parseExpectedUpdatedAt, validateTaskInput } from "../src/lib/task-validation.ts";
 
 // タスク詳細画面の編集フォームの保存。PATCH /api/tasks/:id と同じ判定をする偽のサーバーで、DB に対して確かめる。
 

@@ -14,7 +14,8 @@ import {
   validateExtensionInput,
   withdrawExtension,
 } from "../src/lib/extensions.ts";
-import { getTask, updateTask } from "../src/lib/tasks.ts";
+import { getTask } from "../src/lib/task-read.ts";
+import { updateTask } from "../src/lib/task-store.ts";
 
 const input = {
   taskId: 3,
@@ -267,7 +268,7 @@ describe("decideExtension: 確かめてから書き込むまでに、ほかの�
           return target.exec(sql);
         };
       },
-    }) as Db;
+    });
     return { db: proxy, interleaved: () => interleaved };
   }
 
@@ -383,9 +384,9 @@ describe("listPendingExtensions", () => {
       db,
       new Date("2026-11-09T01:00:00.000Z"),
     );
-    const approved = createExtension({ ...input, taskId: 5 }, db)!;
-    const rejected = createExtension({ ...input, taskId: 6 }, db)!;
-    const withdrawn = createExtension({ ...input, taskId: 7 }, db)!;
+    const approved = createExtension({ ...input, taskId: 5 }, db);
+    const rejected = createExtension({ ...input, taskId: 6 }, db);
+    const withdrawn = createExtension({ ...input, taskId: 7 }, db);
     if (approved === "conflict" || rejected === "conflict" || withdrawn === "conflict")
       throw new Error("setup");
     decideExtension(5, approved.id, "approved", "tanaka", db);
@@ -500,7 +501,7 @@ describe("decideExtension: 申請の後でタスクの期限が変わってい�
           return target.exec(sql);
         };
       },
-    }) as Db;
+    });
     const out = decideExtension(3, ext.id, "approved", "tanaka", racy, at);
     assert.ok(interleaved);
     assert.ok(out.result === "decided" && out.dueDateChanged === false);

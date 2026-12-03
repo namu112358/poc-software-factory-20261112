@@ -6,7 +6,8 @@ import { listNewlyAssignedTasks, newlyAssignedNames } from "../src/lib/assignee-
 import { getLoginWindow, login } from "../src/lib/auth.ts";
 import { openDb, type Db } from "../src/lib/db/index.ts";
 import { SEED_PASSWORD } from "../src/lib/db/seed.ts";
-import { createTask, type TaskInput } from "../src/lib/tasks.ts";
+import { createTask } from "../src/lib/task-store.ts";
+import { type TaskInput } from "../src/lib/task-types.ts";
 
 const PREV = "2026-11-10T00:00:00.000Z";
 const NOW = "2026-11-12T00:00:00.000Z";

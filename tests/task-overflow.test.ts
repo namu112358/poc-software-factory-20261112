@@ -10,7 +10,8 @@ import {
   memberMoreHref,
   splitVisible,
 } from "../src/lib/task-overflow.ts";
-import { createTask, listTasks } from "../src/lib/tasks.ts";
+import { listTasks } from "../src/lib/task-read.ts";
+import { createTask } from "../src/lib/task-store.ts";
 
 describe("splitVisible", () => {
   it("limit 以下なら全部出し、ほか N 件は 0", () => {

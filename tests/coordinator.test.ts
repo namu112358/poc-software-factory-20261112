@@ -13,7 +13,7 @@ import {
   withdrawExtension,
 } from "../src/lib/extensions.ts";
 import { toMeResponse } from "../src/lib/me.ts";
-import { getTask } from "../src/lib/tasks.ts";
+import { getTask } from "../src/lib/task-read.ts";
 import { isCoordinator, listUserOptions, listUsers } from "../src/lib/users.ts";
 
 const input = { taskId: 3, requester: "sato", newDueDate: "2026-11-30", reason: "レビュー待ち" };

@@ -15,7 +15,8 @@ import {
 } from "../src/lib/comments.ts";
 import { openDb, migrate } from "../src/lib/db/index.ts";
 import { MIGRATIONS } from "../src/lib/db/migrations.ts";
-import { createTask, listTasks } from "../src/lib/tasks.ts";
+import { listTasks } from "../src/lib/task-read.ts";
+import { createTask } from "../src/lib/task-store.ts";
 
 const created = new Date("2026-11-09T03:00:00.000Z");
 const t1 = new Date("2026-11-10T04:00:00.000Z");

@@ -3,7 +3,8 @@ import { describe, it } from "node:test";
 
 import { openDb } from "../src/lib/db/index.ts";
 import { daysOverdue, listOverdueTasks } from "../src/lib/overdue.ts";
-import { createTask, type TaskInput } from "../src/lib/tasks.ts";
+import { createTask } from "../src/lib/task-store.ts";
+import { type TaskInput } from "../src/lib/task-types.ts";
 
 const TODAY = "2026-11-12";
 

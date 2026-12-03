@@ -13,7 +13,8 @@ import {
   validateCommentInput,
 } from "../src/lib/comments.ts";
 import { openDb } from "../src/lib/db/index.ts";
-import { createTask, listTasks } from "../src/lib/tasks.ts";
+import { listTasks } from "../src/lib/task-read.ts";
+import { createTask } from "../src/lib/task-store.ts";
 
 describe("validateCommentInput", () => {
   it("trims the body and accepts 1-1000 characters", () => {

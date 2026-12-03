@@ -18,13 +18,9 @@ import {
   type TaskEditState,
   type TaskEditValues,
 } from "../src/lib/task-edit.ts";
-import {
-  getTask,
-  parseExpectedUpdatedAt,
-  updateTask,
-  updateTaskIfUnchanged,
-  validateTaskInput,
-} from "../src/lib/tasks.ts";
+import { getTask } from "../src/lib/task-read.ts";
+import { updateTask, updateTaskIfUnchanged } from "../src/lib/task-store.ts";
+import { parseExpectedUpdatedAt, validateTaskInput } from "../src/lib/task-validation.ts";
 
 // 同時に編集して保存が衝突したとき（#385）: 入力を残し、相手が変えた項目だけを 3 列で並べ、
 // 「今の値で編集し直す」までは保存させない。
@@ -316,7 +312,7 @@ describe("mergeEditValues（編集し直したときの項目ごとの値の決�
     assert.deepEqual(mergeEditValues(base, current, mine), current);
     assert.deepEqual(mergeEditValues(base, { ...base }, mine), mine);
     for (const field of Object.keys(TASK_EDIT_FIELD_LABELS) as (keyof TaskEditValues)[]) {
-      const one = { ...base, [field]: current[field] } as TaskEditValues;
+      const one = { ...base, [field]: current[field] };
       assert.deepEqual(
         mergeEditValues(base, one, mine),
         { ...mine, [field]: current[field] },

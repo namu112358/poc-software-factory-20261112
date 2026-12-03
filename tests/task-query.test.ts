@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 
 import { openDb } from "../src/lib/db/index.ts";
 import { listTasksByQuery } from "../src/lib/task-query.ts";
-import { updateTask } from "../src/lib/tasks.ts";
+import { updateTask } from "../src/lib/task-store.ts";
 
 const q = (s: string) => new URLSearchParams(s);
 

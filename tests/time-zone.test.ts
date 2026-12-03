@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { todayInJapan } from "../src/lib/tasks.ts";
+import { todayInJapan } from "../src/lib/task-dates.ts";
 
 // GET /api/time-zone が返す "Asia/Tokyo" は、期限の判定の「今日」を決めるタイムゾーンと同じでなければならない。
 // （Route 本体は next/headers に依存し、npm test の設定のままでは呼べないので、サーバーを起動して確かめた。）

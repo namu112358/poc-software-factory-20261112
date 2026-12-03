@@ -3,7 +3,8 @@ import { describe, it } from "node:test";
 
 import { openDb } from "../src/lib/db/index.ts";
 import { countTasksByStatus } from "../src/lib/task-count.ts";
-import { createTask, listTasks, updateTask } from "../src/lib/tasks.ts";
+import { listTasks } from "../src/lib/task-read.ts";
+import { createTask, updateTask } from "../src/lib/task-store.ts";
 
 /** タスクが 1 件も無く、担当者になれるユーザー（sato・suzuki）だけがいる DB。 */
 function emptyDb() {

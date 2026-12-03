@@ -15,8 +15,10 @@ import {
 } from "../src/lib/comments.ts";
 import { openDb } from "../src/lib/db/index.ts";
 import { exportTasksCsv } from "../src/lib/export.ts";
+import { RESTORE_DAYS } from "../src/lib/task-dates.ts";
 import { listTasksByQuery } from "../src/lib/task-query.ts";
-import { RESTORE_DAYS, deleteTask, listTasks, restoreTask } from "../src/lib/tasks.ts";
+import { listTasks } from "../src/lib/task-read.ts";
+import { deleteTask, restoreTask } from "../src/lib/task-store.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
 const T0 = new Date("2026-11-12T15:30:00.000Z"); // 日本時間 11/13 0:30（日付が UTC と変わる時刻）

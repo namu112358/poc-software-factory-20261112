@@ -4,8 +4,9 @@ import { describe, it } from "node:test";
 import { openDb } from "../src/lib/db/index.ts";
 import { exportTasksCsv, parseTaskFilter } from "../src/lib/export.ts";
 import { addTag } from "../src/lib/tags.ts";
+import { listTasks } from "../src/lib/task-read.ts";
+import { parseTagFilters } from "../src/lib/task-validation.ts";
 import { loadTaskViewPrefs, saveTaskViewPrefs } from "../src/lib/task-view-prefs.ts";
-import { listTasks, parseTagFilters } from "../src/lib/tasks.ts";
 
 function setup() {
   const db = openDb();
@@ -20,6 +21,13 @@ function setup() {
   addTag(c, "顧客A", db);
   return { db, a, b, c, ids };
 }
+// 既定の sort と同じ並び（文字列にしたときの UTF-16 の順）にする。
+function byText(a: number, b: number): number {
+  const x = String(a);
+  const y = String(b);
+  if (x < y) return -1;
+  return x > y ? 1 : 0;
+}
 const found = (db: ReturnType<typeof openDb>, tags: string[]) =>
   listTasks({ tags }, db).map((t) => t.id);
 
@@ -31,12 +39,12 @@ describe("複数タグの絞り込み", () => {
 
   it("1 つだけ選んだときは、そのタグが付いたタスクがすべて出る", () => {
     const { db, a, b } = setup();
-    assert.deepEqual(found(db, ["急ぎ"]).sort(), [a, b].sort());
+    assert.deepEqual(found(db, ["急ぎ"]).sort(byText), [a, b].sort(byText));
     assert.deepEqual(
       listTasks({ tag: "急ぎ" }, db)
         .map((t) => t.id)
-        .sort(),
-      [a, b].sort(),
+        .sort(byText),
+      [a, b].sort(byText),
     );
   });
 

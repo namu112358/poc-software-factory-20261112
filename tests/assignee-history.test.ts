@@ -7,14 +7,14 @@ import {
   type AssigneeChange,
 } from "../src/lib/assignee-history.ts";
 import { openDb, type Db } from "../src/lib/db/index.ts";
+import { getTask } from "../src/lib/task-read.ts";
 import {
   deleteTask,
-  getTask,
   restoreTask,
   updateTask,
   updateTaskIfUnchanged,
-  validateTaskInput,
-} from "../src/lib/tasks.ts";
+} from "../src/lib/task-store.ts";
+import { validateTaskInput } from "../src/lib/task-validation.ts";
 
 // 担当者の変更の履歴（#99）。初期データのタスク 1 の担当者は sato（佐藤）。
 
@@ -72,7 +72,7 @@ describe("担当者を変える更新で履歴を記録する", () => {
           return target.prepare(sql);
         };
       },
-    }) as Db;
+    });
     updateTask(1, { assignee: "tanaka" }, racy, "sato");
     assert.ok(interleaved);
     const [latest] = listAssigneeChanges(1, db);

@@ -27,6 +27,38 @@ type Deps = {
 
 const FALLBACK = "メンバーを加えられませんでした。";
 
+type AddMemberResponse = {
+  user?: { id?: unknown; name?: unknown };
+  temporaryPassword?: unknown;
+  error?: unknown;
+  details?: unknown;
+};
+
+/** 成功の応答から、作ったメンバーと仮のパスワードを読む。形が違えば undefined。 */
+function readCreatedMember(data: AddMemberResponse): AddMemberResult | undefined {
+  if (
+    typeof data.temporaryPassword !== "string" ||
+    typeof data.user?.id !== "string" ||
+    typeof data.user.name !== "string"
+  ) {
+    return undefined;
+  }
+  return {
+    status: "done",
+    user: { id: data.user.id, name: data.user.name },
+    temporaryPassword: data.temporaryPassword,
+  };
+}
+
+/** 失敗の応答から、画面に出す理由を読む。details があればそれ、無ければ error、それも無ければ決まった文。 */
+function failureMessages(data: AddMemberResponse): string[] {
+  const details = Array.isArray(data.details)
+    ? data.details.filter((d): d is string => typeof d === "string")
+    : [];
+  if (details.length > 0) return details;
+  return [typeof data.error === "string" && data.error !== "" ? data.error : FALLBACK];
+}
+
 /** メンバーのアカウントを作る。成功したら仮のパスワードを返し、失敗したら画面に出す日本語の理由（details があればそれ）を返す。 */
 export async function addMember(
   userId: string,
@@ -39,33 +71,9 @@ export async function addMember(
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ userId, name }),
     });
-    const data = (await res.json().catch(() => ({}))) as {
-      user?: { id?: unknown; name?: unknown };
-      temporaryPassword?: unknown;
-      error?: unknown;
-      details?: unknown;
-    };
-    if (
-      res.ok &&
-      typeof data.temporaryPassword === "string" &&
-      typeof data.user?.id === "string" &&
-      typeof data.user?.name === "string"
-    ) {
-      return {
-        status: "done",
-        user: { id: data.user.id, name: data.user.name },
-        temporaryPassword: data.temporaryPassword,
-      };
-    }
-    if (res.ok) return { status: "error", messages: [FALLBACK] };
-    const details = Array.isArray(data.details)
-      ? data.details.filter((d): d is string => typeof d === "string")
-      : [];
-    if (details.length > 0) return { status: "error", messages: details };
-    return {
-      status: "error",
-      messages: [typeof data.error === "string" && data.error !== "" ? data.error : FALLBACK],
-    };
+    const data = (await res.json().catch(() => ({}))) as AddMemberResponse;
+    if (res.ok) return readCreatedMember(data) ?? { status: "error", messages: [FALLBACK] };
+    return { status: "error", messages: failureMessages(data) };
   } catch {
     return { status: "error", messages: [FALLBACK] };
   }

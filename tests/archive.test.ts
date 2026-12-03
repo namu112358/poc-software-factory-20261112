@@ -5,7 +5,9 @@ import { describe, it } from "node:test";
 import { migrate, openDb } from "../src/lib/db/index.ts";
 import { MIGRATIONS } from "../src/lib/db/migrations.ts";
 import { listTasksByQuery } from "../src/lib/task-query.ts";
-import { createTask, getTask, listTasks, updateTask, validateTaskInput } from "../src/lib/tasks.ts";
+import { getTask, listTasks } from "../src/lib/task-read.ts";
+import { createTask, updateTask } from "../src/lib/task-store.ts";
+import { validateTaskInput } from "../src/lib/task-validation.ts";
 
 describe("アーカイブ", () => {
   it("archived: true にすると、一覧（画面・API 共通の取得）に含まれなくなる", () => {

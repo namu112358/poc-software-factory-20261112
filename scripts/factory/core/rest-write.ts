@@ -92,6 +92,80 @@ function title(value: string | undefined): string {
   return t;
 }
 
+type WriteOp = (typeof WRITE_OPS)[number];
+
+/** labels: 外す（DELETE）を先に、付ける（POST）を後に送る。merge:requested は付けられない（人だけ） */
+function planLabels(input: WriteInput, base: string): WriteRequest[] {
+  const n = number(input.target);
+  const add = labelNames(input.add);
+  const remove = labelNames(input.remove);
+  if (add.length === 0 && remove.length === 0)
+    fail("--add か --remove に、ラベルを 1 つ以上指定する");
+  if (add.includes(LABEL.merge)) fail(`${LABEL.merge} は人だけが付ける`);
+  const requests = remove.map((name): WriteRequest => ({
+    method: "DELETE",
+    path: `${base}/issues/${n}/labels/${encodeURIComponent(name)}`,
+    missingOk: true,
+  }));
+  if (add.length > 0)
+    requests.push({ method: "POST", path: `${base}/issues/${n}/labels`, body: { labels: add } });
+  return requests;
+}
+
+/** create-pr: 必ず draft で、base は main */
+function planCreatePr(input: WriteInput, base: string): WriteRequest[] {
+  return [
+    {
+      method: "POST",
+      path: `${base}/pulls`,
+      body: {
+        title: title(input.title),
+        head: claudeBranch(input.head),
+        base: "main",
+        body: text(input.body, "PR の本文"),
+        draft: true,
+      },
+    },
+  ];
+}
+
+/** update-pr: 題名と本文のうち、指定されたものだけを変える */
+function planUpdatePr(input: WriteInput, base: string): WriteRequest[] {
+  const n = number(input.target);
+  const body: Record<string, unknown> = {};
+  if (input.title !== undefined) body.title = title(input.title);
+  if (input.body !== undefined) body.body = text(input.body, "PR の本文");
+  if (Object.keys(body).length === 0) fail("--title か --body-file を指定する");
+  return [{ method: "PATCH", path: `${base}/pulls/${n}`, body }];
+}
+
+/** 書き込みの種類ごとの、送る REST の組み立て（base は `/repos/<repo>`） */
+const PLANNERS: Record<WriteOp, (input: WriteInput, base: string) => WriteRequest[]> = {
+  comment: (input, base) => [
+    {
+      method: "POST",
+      path: `${base}/issues/${number(input.target)}/comments`,
+      body: { body: text(input.body, "コメント") },
+    },
+  ],
+  labels: planLabels,
+  review: (input, base) => [
+    {
+      method: "POST",
+      path: `${base}/pulls/${number(input.target)}/reviews`,
+      body: { body: text(input.body, "レビューのコメント"), event: "COMMENT" },
+    },
+  ],
+  draft: (input, base) => [
+    { method: "POST", path: `${base}/pulls/${number(input.target)}/ccr/convert_to_draft` },
+  ],
+  ready: (input, base) => [
+    { method: "POST", path: `${base}/pulls/${number(input.target)}/ccr/ready_for_review` },
+  ],
+  "create-pr": planCreatePr,
+  "update-pr": planUpdatePr,
+};
+
 /**
  * rest-write の引数を確かめ、送る REST を順に返す。手順書が書き込むもの以外は例外にする。
  * - labels は、外す（DELETE）を先に、付ける（POST）を後に送る（「外してから付ける」。README の止まり方）。merge:requested は付けられない（人だけ）。
@@ -99,79 +173,7 @@ function title(value: string | undefined): string {
  * - draft / ready は、クラウドのプロキシが用意する道（`pulls/<番号>/ccr/...`。REST には draft の切り替えが無い）で送る。
  */
 export function planWrite(input: WriteInput, repo: string): WriteRequest[] {
-  const base = `/repos/${repo}`;
-  switch (input.op) {
-    case "comment":
-      return [
-        {
-          method: "POST",
-          path: `${base}/issues/${number(input.target)}/comments`,
-          body: { body: text(input.body, "コメント") },
-        },
-      ];
-    case "labels": {
-      const n = number(input.target);
-      const add = labelNames(input.add);
-      const remove = labelNames(input.remove);
-      if (add.length === 0 && remove.length === 0)
-        fail("--add か --remove に、ラベルを 1 つ以上指定する");
-      if (add.includes(LABEL.merge)) fail(`${LABEL.merge} は人だけが付ける`);
-      return [
-        ...remove.map((name): WriteRequest => ({
-          method: "DELETE",
-          path: `${base}/issues/${n}/labels/${encodeURIComponent(name)}`,
-          missingOk: true,
-        })),
-        ...(add.length > 0
-          ? [
-              {
-                method: "POST",
-                path: `${base}/issues/${n}/labels`,
-                body: { labels: add },
-              } as WriteRequest,
-            ]
-          : []),
-      ];
-    }
-    case "review":
-      return [
-        {
-          method: "POST",
-          path: `${base}/pulls/${number(input.target)}/reviews`,
-          body: { body: text(input.body, "レビューのコメント"), event: "COMMENT" },
-        },
-      ];
-    case "draft":
-      return [
-        { method: "POST", path: `${base}/pulls/${number(input.target)}/ccr/convert_to_draft` },
-      ];
-    case "ready":
-      return [
-        { method: "POST", path: `${base}/pulls/${number(input.target)}/ccr/ready_for_review` },
-      ];
-    case "create-pr":
-      return [
-        {
-          method: "POST",
-          path: `${base}/pulls`,
-          body: {
-            title: title(input.title),
-            head: claudeBranch(input.head),
-            base: "main",
-            body: text(input.body, "PR の本文"),
-            draft: true,
-          },
-        },
-      ];
-    case "update-pr": {
-      const n = number(input.target);
-      const body: Record<string, unknown> = {};
-      if (input.title !== undefined) body.title = title(input.title);
-      if (input.body !== undefined) body.body = text(input.body, "PR の本文");
-      if (Object.keys(body).length === 0) fail("--title か --body-file を指定する");
-      return [{ method: "PATCH", path: `${base}/pulls/${n}`, body }];
-    }
-    default:
-      return fail(`書き込みの種類を ${WRITE_OPS.join(" / ")} から指定する`);
-  }
+  const op = WRITE_OPS.find((o) => o === input.op);
+  if (op === undefined) return fail(`書き込みの種類を ${WRITE_OPS.join(" / ")} から指定する`);
+  return PLANNERS[op](input, `/repos/${repo}`);
 }

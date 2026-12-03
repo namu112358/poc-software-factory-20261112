@@ -6,7 +6,8 @@ import { openDb } from "../src/lib/db/index.ts";
 import { createExtension, listExtensions } from "../src/lib/extensions.ts";
 import { addTag, listTags } from "../src/lib/tags.ts";
 import { confirmAndDeleteTask } from "../src/lib/task-delete.ts";
-import { deleteTask, getTask, updateTask } from "../src/lib/tasks.ts";
+import { getTask } from "../src/lib/task-read.ts";
+import { deleteTask, updateTask } from "../src/lib/task-store.ts";
 
 // シードのタスク 3 は sato が担当（進行中）、タスク 1 は sato が担当（完了）、タスク 4 は tanaka が担当。
 

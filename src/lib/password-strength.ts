@@ -1,4 +1,6 @@
 // 新しいパスワードの強さの目安。送信できるかどうかの検証（auth.ts）とは無関係。
+import { countCodePoints } from "./text-length.ts";
+
 export type PasswordStrength = "weak" | "normal" | "strong";
 
 export const PASSWORD_STRENGTH_LABELS: Record<PasswordStrength, string> = {
@@ -13,7 +15,7 @@ function countCharacterKinds(password: string): number {
 }
 
 export function evaluatePasswordStrength(password: string): PasswordStrength {
-  const length = [...password].length;
+  const length = countCodePoints(password);
   const kinds = countCharacterKinds(password);
   if (length >= 12 && kinds >= 3) return "strong";
   if (length >= 8 && kinds >= 2) return "normal";

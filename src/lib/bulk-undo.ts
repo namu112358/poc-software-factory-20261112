@@ -3,7 +3,8 @@ import { checkBodyFields } from "./body-fields.ts";
 // 記録はまとめて変える処理（bulk-update.ts の updateTasks）が書く。
 import { BULK_UNDO_MINUTES } from "./bulk-select.ts";
 import { getDb, transaction, type Db } from "./db/index.ts";
-import { nextUpdatedAt, type ValidationResult } from "./tasks.ts";
+import { nextUpdatedAt } from "./task-store.ts";
+import type { ValidationResult } from "./task-types.ts";
 
 export { BULK_UNDO_MINUTES };
 
@@ -65,6 +66,81 @@ type ItemRow = {
   fromAssigneeSuspended: number;
 };
 
+/** まとめての変更 1 回分で変えたタスクの、変える前の値と今の値を、タスクの ID 順に読む。削除したタスクは今の値が null。 */
+function listUndoItems(id: number, db: Db): ItemRow[] {
+  return db
+    .prepare(
+      `SELECT i.task_id AS taskId, i.from_status AS fromStatus, i.from_assignee AS fromAssignee,
+                i.from_completed_at AS fromCompletedAt, i.updated_at AS updatedAt,
+                t.assignee AS currentAssignee, t.updated_at AS currentUpdatedAt,
+                (fu.suspended_at IS NOT NULL) AS fromAssigneeSuspended
+           FROM bulk_update_items i
+           LEFT JOIN tasks t ON t.id = i.task_id AND t.deleted_at IS NULL
+           LEFT JOIN users fu ON fu.id = i.from_assignee
+          WHERE i.bulk_update_id = ?
+          ORDER BY i.task_id`,
+    )
+    .all(id) as ItemRow[];
+}
+
+/** 戻さないタスクか。削除した・変えた後にほかの変更があった・戻すと担当者がログインを停止した利用者に替わる、のどれか。 */
+function isSkipped(item: ItemRow): boolean {
+  const toSuspended =
+    item.fromAssigneeSuspended === 1 && item.currentAssignee !== item.fromAssignee;
+  return item.currentUpdatedAt === null || item.currentUpdatedAt !== item.updatedAt || toSuspended;
+}
+
+/**
+ * タスクを 1 件ずつ、変える前の担当者・ステータス・完了日時に戻す。戻したタスクと戻さなかったタスクの ID を返す。
+ * 担当者が変わるときは、担当者の変更の履歴を `userId` の名前で足す。
+ */
+function restoreItems(
+  items: readonly ItemRow[],
+  userId: string,
+  db: Db,
+  now: Date,
+): { restoredIds: number[]; skippedIds: number[] } {
+  const restore = db.prepare(
+    "UPDATE tasks SET status = ?, assignee = ?, completed_at = ?, updated_at = ? WHERE id = ? AND updated_at = ? AND deleted_at IS NULL",
+  );
+  const recordAssigneeChange = db.prepare(
+    "INSERT INTO task_assignee_changes (task_id, from_assignee, to_assignee, changed_by, changed_at) VALUES (?, ?, ?, ?, ?)",
+  );
+  const restoredIds: number[] = [];
+  const skippedIds: number[] = [];
+  for (const item of items) {
+    if (isSkipped(item)) {
+      skippedIds.push(item.taskId);
+      continue;
+    }
+    // ここでは、今の更新日時は変えた直後の値（item.updatedAt）と同じ。
+    const updatedAt = nextUpdatedAt(item.updatedAt, now);
+    const { changes } = restore.run(
+      item.fromStatus,
+      item.fromAssignee,
+      item.fromCompletedAt,
+      updatedAt,
+      item.taskId,
+      item.updatedAt,
+    );
+    if (Number(changes) === 0) {
+      skippedIds.push(item.taskId);
+      continue;
+    }
+    if (item.currentAssignee !== item.fromAssignee) {
+      recordAssigneeChange.run(
+        item.taskId,
+        item.currentAssignee,
+        item.fromAssignee,
+        userId,
+        updatedAt,
+      );
+    }
+    restoredIds.push(item.taskId);
+  }
+  return { restoredIds, skippedIds };
+}
+
 /**
  * まとめての変更 1 回分を元に戻す。変えたタスクを、変える前の担当者・ステータス・完了日時に戻す。
  * 変えた後にほかの変更があったタスク（更新日時が変えた直後の値と違う）と、削除したタスクは戻さず `skippedIds` に入れる。
@@ -86,63 +162,7 @@ export function undoBulkUpdate(
       .get(id) as BulkUndoRecord | undefined;
     const refusal = bulkUndoRefusal(record, userId, now);
     if (refusal !== null) return { ok: false, reason: refusal };
-
-    const items = db
-      .prepare(
-        `SELECT i.task_id AS taskId, i.from_status AS fromStatus, i.from_assignee AS fromAssignee,
-                i.from_completed_at AS fromCompletedAt, i.updated_at AS updatedAt,
-                t.assignee AS currentAssignee, t.updated_at AS currentUpdatedAt,
-                (fu.suspended_at IS NOT NULL) AS fromAssigneeSuspended
-           FROM bulk_update_items i
-           LEFT JOIN tasks t ON t.id = i.task_id AND t.deleted_at IS NULL
-           LEFT JOIN users fu ON fu.id = i.from_assignee
-          WHERE i.bulk_update_id = ?
-          ORDER BY i.task_id`,
-      )
-      .all(id) as ItemRow[];
-    const restore = db.prepare(
-      "UPDATE tasks SET status = ?, assignee = ?, completed_at = ?, updated_at = ? WHERE id = ? AND updated_at = ? AND deleted_at IS NULL",
-    );
-    const recordAssigneeChange = db.prepare(
-      "INSERT INTO task_assignee_changes (task_id, from_assignee, to_assignee, changed_by, changed_at) VALUES (?, ?, ?, ?, ?)",
-    );
-    const restoredIds: number[] = [];
-    const skippedIds: number[] = [];
-    for (const item of items) {
-      const toSuspended =
-        item.fromAssigneeSuspended === 1 && item.currentAssignee !== item.fromAssignee;
-      if (
-        item.currentUpdatedAt === null ||
-        item.currentUpdatedAt !== item.updatedAt ||
-        toSuspended
-      ) {
-        skippedIds.push(item.taskId);
-        continue;
-      }
-      const updatedAt = nextUpdatedAt(item.currentUpdatedAt, now);
-      const { changes } = restore.run(
-        item.fromStatus,
-        item.fromAssignee,
-        item.fromCompletedAt,
-        updatedAt,
-        item.taskId,
-        item.updatedAt,
-      );
-      if (Number(changes) === 0) {
-        skippedIds.push(item.taskId);
-        continue;
-      }
-      if (item.currentAssignee !== item.fromAssignee) {
-        recordAssigneeChange.run(
-          item.taskId,
-          item.currentAssignee,
-          item.fromAssignee,
-          userId,
-          updatedAt,
-        );
-      }
-      restoredIds.push(item.taskId);
-    }
+    const { restoredIds, skippedIds } = restoreItems(listUndoItems(id, db), userId, db, now);
     db.prepare("UPDATE bulk_updates SET undone_at = ? WHERE id = ?").run(now.toISOString(), id);
     return { ok: true, restoredIds, skippedIds };
   });

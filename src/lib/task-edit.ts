@@ -168,6 +168,9 @@ export function formatEditValue<K extends keyof TaskEditValues>(
       return userNames.get(value) ?? value;
     case "dueDate":
       return value === "" ? "なし" : value;
+    case "title":
+    case "memo":
+      return value;
     default:
       return value;
   }

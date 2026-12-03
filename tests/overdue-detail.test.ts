@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { isOverdue, todayInJapan } from "../src/lib/tasks.ts";
+import { isOverdue, todayInJapan } from "../src/lib/task-dates.ts";
 
 // タスク詳細の「期限切れ」は、一覧と同じ isOverdue で判定する。
 describe("タスク詳細の期限切れ判定（isOverdue）", () => {

@@ -98,8 +98,7 @@ export function waitsOn(from: IssueInfo, target: number, queued: IssueInfo[]): b
   const byNumber = new Map(queued.map((i) => [i.number, i]));
   const seen = new Set<number>();
   const stack = [from];
-  while (stack.length > 0) {
-    const cur = stack.pop()!;
+  for (let cur = stack.pop(); cur !== undefined; cur = stack.pop()) {
     if (seen.has(cur.number)) continue;
     seen.add(cur.number);
     for (const d of dependencies(cur)) {
@@ -158,6 +157,23 @@ export function hardDeps(issue: IssueInfo, isOpen: (n: number) => boolean): numb
   return [...out].sort((a, b) => a - b);
 }
 
+/**
+ * 同じファイル待ちの待ち先（最新の factory:queued の wait=#N）のうち、まだ動いているもの。無ければ null。
+ * 人が決めた依存（hard）と同じ番号・閉じた番号・人を待って止まった番号は入れない。
+ * 待ち先がキューにいるだけ（動いていない）なら、依存にはしない。キューの中の順番は予約で決める（数珠つなぎにしないため。#275）
+ */
+function activeFileWait(
+  issue: IssueInfo,
+  hard: Set<number>,
+  isOpen: (n: number) => boolean,
+  isStalled: (n: number) => boolean,
+  isActive: (n: number) => boolean,
+): number | null {
+  const wait = latestQueued(issue)?.value.wait;
+  if (typeof wait !== "number" || hard.has(wait)) return null;
+  return isOpen(wait) && !isStalled(wait) && isActive(wait) ? wait : null;
+}
+
 export function blockingDeps(
   issue: IssueInfo,
   isOpen: (n: number) => boolean,
@@ -168,22 +184,20 @@ export function blockingDeps(
 ): number[] {
   const hard = new Set<number>([...(issue.blockedBy ?? []), ...bodyDeps(issue.body)]);
   const out = new Set<number>([...hard].filter((n) => isOpen(n)));
-  const q = latestQueued(issue);
-  // 待ち先がキューにいるだけ（動いていない）なら、依存にはしない。キューの中の順番は予約で決める（数珠つなぎにしないため。#275）
-  if (
-    q &&
-    typeof q.value.wait === "number" &&
-    !hard.has(q.value.wait) &&
-    isOpen(q.value.wait) &&
-    !isStalled(q.value.wait) &&
-    isActive(q.value.wait)
-  ) {
+  const wait = activeFileWait(issue, hard, isOpen, isStalled, isActive);
+  if (wait !== null) {
     // 待ち先の今のファイルが分かり、自分の変えるファイルと重ならなければ、待つ理由が無くなったので待たない（#262）
-    const now = currentFilesOf(q.value.wait);
-    if (now === null || files.length === 0 || overlap(files, now).length > 0) out.add(q.value.wait);
+    const now = currentFilesOf(wait);
+    if (now === null || files.length === 0 || overlap(files, now).length > 0) out.add(wait);
   }
   out.delete(issue.number);
   return [...out].sort((a, b) => a - b);
+}
+
+/** 記録にある、変える予定のファイル: 作業中の Issue は最新の factory:touch、queued の Issue は記録の files= */
+function recordedFiles(working: IssueInfo | undefined, waiting: IssueInfo | undefined): string[] {
+  if (working) return latestTouch(working)?.value ?? [];
+  return waiting ? plannedFiles(waiting) : [];
 }
 
 /**
@@ -205,11 +219,7 @@ export function makeCurrentFilesOf(ctx: {
     // PR があれば、実際の変更ファイルを使う（factory:touch・files= は着手の前の見積もりで、分けたファイルの古い名前が残ることがある）
     if (ownPr) return ownPr.files;
     // 記録が無い・空なら、重ならないのではなく「分からない」として待ち続ける（着手してから記録するまでの数秒など）
-    const recorded = working
-      ? (latestTouch(working)?.value ?? [])
-      : waiting
-        ? plannedFiles(waiting)
-        : [];
+    const recorded = recordedFiles(working, waiting);
     return recorded.length > 0 ? recorded : null;
   };
 }

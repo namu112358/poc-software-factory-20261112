@@ -12,13 +12,10 @@ import {
   listMyDueTasks,
   myDueTasksHref,
 } from "../src/lib/my-attention.ts";
-import {
-  createTask,
-  listTasks,
-  parseDueFilter,
-  DUE_SOON_DAYS,
-  type TaskInput,
-} from "../src/lib/tasks.ts";
+import { parseDueFilter } from "../src/lib/task-dates.ts";
+import { listTasks } from "../src/lib/task-read.ts";
+import { createTask } from "../src/lib/task-store.ts";
+import { DUE_SOON_DAYS, type TaskInput } from "../src/lib/task-types.ts";
 
 const TODAY = "2026-11-12";
 

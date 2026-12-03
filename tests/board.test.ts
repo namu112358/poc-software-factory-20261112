@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 
 import { listBoard, shortenTitle } from "../src/lib/board.ts";
 import { openDb } from "../src/lib/db/index.ts";
-import { createTask } from "../src/lib/tasks.ts";
+import { createTask } from "../src/lib/task-store.ts";
 
 describe("shortenTitle", () => {
   it("keeps titles of 10 characters or fewer and cuts longer ones with …", () => {

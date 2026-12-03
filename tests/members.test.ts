@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 
 import { openDb } from "../src/lib/db/index.ts";
 import { listMemberWorkload, sortMembersByOverdue, truncateTitle } from "../src/lib/members.ts";
-import { createTask } from "../src/lib/tasks.ts";
+import { createTask } from "../src/lib/task-store.ts";
 
 describe("truncateTitle", () => {
   it("keeps 10 characters or fewer and cuts longer titles with …", () => {

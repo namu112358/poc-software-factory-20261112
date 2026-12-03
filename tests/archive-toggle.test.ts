@@ -3,7 +3,8 @@ import { describe, it } from "node:test";
 
 import { setTaskArchived } from "../src/lib/archive-toggle.ts";
 import { openDb } from "../src/lib/db/index.ts";
-import { getTask, updateTaskIfUnchanged } from "../src/lib/tasks.ts";
+import { getTask } from "../src/lib/task-read.ts";
+import { updateTaskIfUnchanged } from "../src/lib/task-store.ts";
 
 type Sent = {
   url: string;

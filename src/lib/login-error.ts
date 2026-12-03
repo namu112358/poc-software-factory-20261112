@@ -33,9 +33,10 @@ export function loginErrorPath(
 export function formatLoginError(error: unknown, minutes: unknown): string | undefined {
   if (error === undefined) return undefined;
   const retryAfter = parseRetryAfterMinutes(minutes);
-  const wait = retryAfter
-    ? `あと ${retryAfter} 分でログインできます。`
-    : "しばらくしてからもう一度お試しください。";
+  const wait =
+    retryAfter !== undefined
+      ? `あと ${retryAfter} 分でログインできます。`
+      : "しばらくしてからもう一度お試しください。";
   if (error === "locked")
     return `ログインに続けて失敗したため、ログインがロックされています。${wait}`;
   if (error === "lock-started") {

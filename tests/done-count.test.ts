@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { formatDoneCount } from "../src/lib/tasks.ts";
+import { formatDoneCount } from "../src/lib/task-format.ts";
 
 test("完了したタスクの件数と全体の件数を出す", () => {
   const tasks = [

@@ -7,23 +7,21 @@ import { createComment, deleteComment, updateComment } from "../src/lib/comments
 import { openDb } from "../src/lib/db/index.ts";
 import { exportTasksCsv, parseTaskFilter } from "../src/lib/export.ts";
 import { addTag } from "../src/lib/tags.ts";
+import { parseDueFilter, todayInJapan } from "../src/lib/task-dates.ts";
 import {
   listTasksByQuery,
   parseIncludeArchived,
   parseTaskListQuery,
 } from "../src/lib/task-query.ts";
+import { listTasks } from "../src/lib/task-read.ts";
+import { createTask, updateTask } from "../src/lib/task-store.ts";
+import { isTaskStatus } from "../src/lib/task-types.ts";
 import {
-  createTask,
-  isTaskStatus,
-  listTasks,
   parseAssignees,
-  parseDueFilter,
   parseKeyword,
   parseSort,
   parseTagFilters,
-  todayInJapan,
-  updateTask,
-} from "../src/lib/tasks.ts";
+} from "../src/lib/task-validation.ts";
 
 type Db = ReturnType<typeof openDb>;
 
@@ -281,8 +279,8 @@ function addReplyComments(db: Db, ids: ReturnType<typeof setup>["ids"]) {
   createComment({ taskId: ids.satoPast, author: "suzuki", body: "先方の返事待ちです" }, db);
   createComment({ taskId: ids.suzukiWeek, author: "sato", body: "まだ返事待ち" }, db);
   createComment({ taskId: ids.tanakaLater, author: "tanaka", body: "返事待ち（再送済み）" }, db);
-  updateTask(ids.satoToday, { title: "satoToday 返事待ち" } as never, db);
-  updateTask(ids.suzukiLater, { memo: "返事待ちのメモ" } as never, db);
+  updateTask(ids.satoToday, { title: "satoToday 返事待ち" }, db);
+  updateTask(ids.suzukiLater, { memo: "返事待ちのメモ" }, db);
 }
 
 /** CSV の書き出しに出るタスクの ID（列の 1 つ目）。期限の「今日」は API・画面のテストと同じ日にそろえる。 */
@@ -313,13 +311,13 @@ describe("GET /api/tasks: キーワードはコメントの本文からも探す
     const { db, ids } = setup();
     for (let i = 0; i < 3; i++)
       createComment({ taskId: ids.tanakaLater, author: "sato", body: `返事待ち ${i}` }, db);
-    updateTask(ids.tanakaLater, { memo: "返事待ち" } as never, db);
+    updateTask(ids.tanakaLater, { memo: "返事待ち" }, db);
     assert.deepEqual(apiIds(db, `q=${enc("返事待ち")}`), [ids.tanakaLater]);
   });
 
   it("タイトル・メモでの検索は、これまでどおり当たる", () => {
     const { db, ids } = setup();
-    updateTask(ids.suzukiLater, { memo: "見積もりを送る" } as never, db);
+    updateTask(ids.suzukiLater, { memo: "見積もりを送る" }, db);
     assert.deepEqual(apiIds(db, "q=satoP"), [ids.satoPast]);
     assert.deepEqual(apiIds(db, `q=${enc("見積もり")}`), [ids.suzukiLater]);
   });

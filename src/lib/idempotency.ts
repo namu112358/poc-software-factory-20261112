@@ -77,6 +77,27 @@ export function idempotencyCutoff(now: Date): string {
   return new Date(now.getTime() - IDEMPOTENCY_TTL_HOURS * 60 * 60 * 1000).toISOString();
 }
 
+/** 成功した応答を、キーと本文の指紋と一緒に記録する（同じキーの次の送信に、同じ応答を返すため）。 */
+function storeResponse<T>(
+  request: IdempotentRequest,
+  key: string,
+  response: IdempotentResponse<T>,
+  db: Db,
+  now: Date,
+): void {
+  db.prepare(
+    "INSERT INTO idempotency_keys (user_id, scope, key, fingerprint, response_status, response_body, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+  ).run(
+    request.userId,
+    request.scope,
+    key,
+    request.fingerprint,
+    response.status,
+    JSON.stringify(response.body),
+    now.toISOString(),
+  );
+}
+
 /**
  * キーつきの作成を 1 回だけ行う。キーが無ければ create をそのまま呼ぶ。
  * キーがあれば、作成とキーの記録を 1 つのトランザクション（BEGIN IMMEDIATE）で行う。
@@ -112,17 +133,7 @@ export function runIdempotent<T>(
     } else {
       const response = create();
       if (response.status >= 200 && response.status < 300) {
-        db.prepare(
-          "INSERT INTO idempotency_keys (user_id, scope, key, fingerprint, response_status, response_body, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        ).run(
-          request.userId,
-          request.scope,
-          request.key,
-          request.fingerprint,
-          response.status,
-          JSON.stringify(response.body),
-          now.toISOString(),
-        );
+        storeResponse(request, request.key, response, db, now);
       }
       result = { kind: "created", ...response };
     }

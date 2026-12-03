@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 
 import { openDb, type Db } from "../src/lib/db/index.ts";
 import { addTag, listTags, renameTag, validateTagRenameInput } from "../src/lib/tags.ts";
-import { getTask } from "../src/lib/tasks.ts";
+import { getTask } from "../src/lib/task-read.ts";
 
 // POST /api/tags/rename（src/app/api/tags/rename/route.ts）は、ここで確かめる検証と付け替えをそのまま呼ぶ。
 // ルートは next/server を読み込むため単体テストから呼べない。200・400・401・404 の応答は起動して確かめた。

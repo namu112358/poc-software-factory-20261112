@@ -5,7 +5,8 @@ import { NextResponse } from "next/server";
 import { idempotentResponse, jsonError, readJson, requireApiUser } from "@/lib/api";
 import { createTaskOnce, IDEMPOTENCY_KEY_HEADER, parseIdempotencyKey } from "@/lib/idempotency";
 import { listTasksByQuery } from "@/lib/task-query";
-import { validateTaskInput, type TaskInput } from "@/lib/tasks";
+import { type TaskInput } from "@/lib/task-types";
+import { validateTaskInput } from "@/lib/task-validation";
 
 export async function GET(request: Request) {
   const user = await requireApiUser();

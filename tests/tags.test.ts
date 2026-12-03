@@ -11,7 +11,8 @@ import {
   removeTag,
   validateTagInput,
 } from "../src/lib/tags.ts";
-import { listTasks, parseTagFilter } from "../src/lib/tasks.ts";
+import { listTasks } from "../src/lib/task-read.ts";
+import { parseTagFilter } from "../src/lib/task-validation.ts";
 
 describe("validateTagInput", () => {
   it("trims the name and accepts 1-20 characters, case-sensitive", () => {

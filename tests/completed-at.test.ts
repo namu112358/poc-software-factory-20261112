@@ -5,15 +5,9 @@ import { describe, it } from "node:test";
 import { updateTasks } from "../src/lib/bulk-update.ts";
 import { migrate, openDb } from "../src/lib/db/index.ts";
 import { MIGRATIONS } from "../src/lib/db/migrations.ts";
-import {
-  completeTasks,
-  createTask,
-  duplicateTask,
-  getTask,
-  listTasks,
-  updateTask,
-  validateTaskInput,
-} from "../src/lib/tasks.ts";
+import { getTask, listTasks } from "../src/lib/task-read.ts";
+import { completeTasks, createTask, duplicateTask, updateTask } from "../src/lib/task-store.ts";
+import { validateTaskInput } from "../src/lib/task-validation.ts";
 
 // 初期データ: id 1 と 7 が done（完了日時は空）、2・3 が in_progress、4・5・6 が todo。
 const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;

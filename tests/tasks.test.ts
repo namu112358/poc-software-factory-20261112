@@ -4,13 +4,11 @@ import { describe, it } from "node:test";
 
 import { migrate, openDb } from "../src/lib/db/index.ts";
 import { MIGRATIONS } from "../src/lib/db/migrations.ts";
+import { isOverdue, todayInJapan } from "../src/lib/task-dates.ts";
 import {
   assigneeName,
-  createTask,
-  isOverdue,
   taskRowDoneAttr,
   priorityFontWeight,
-  todayInJapan,
   formatEstimate,
   formatEstimateTotal,
   sumEstimateMinutes,
@@ -20,16 +18,16 @@ import {
   formatTaskNumber,
   formatTaskCount,
   TASK_LIST_HELP,
-  getTask,
-  isTaskStatus,
-  listAssignees,
-  listTasks,
+} from "../src/lib/task-format.ts";
+import { getTask, listAssignees, listTasks } from "../src/lib/task-read.ts";
+import { createTask, updateTask } from "../src/lib/task-store.ts";
+import { isTaskStatus } from "../src/lib/task-types.ts";
+import {
   parseSort,
   parseAssignee,
   parseTaskId,
-  updateTask,
   validateTaskInput,
-} from "../src/lib/tasks.ts";
+} from "../src/lib/task-validation.ts";
 
 describe("listTasks", () => {
   it("returns all tasks without a filter", () => {
@@ -492,7 +490,8 @@ describe("formatJstDateTime", () => {
 
 describe("duplicateTask", () => {
   it("copies title, assignee, due date, priority, estimate and tags, with status todo and no comments", async () => {
-    const { duplicateTask, getTask } = await import("../src/lib/tasks.ts");
+    const { duplicateTask } = await import("../src/lib/task-store.ts");
+    const { getTask } = await import("../src/lib/task-read.ts");
     const { addTag, listTags } = await import("../src/lib/tags.ts");
     const db = openDb();
     db.prepare(
@@ -521,7 +520,7 @@ describe("duplicateTask", () => {
   });
 
   it("keeps tasks without tags untagged", async () => {
-    const { duplicateTask } = await import("../src/lib/tasks.ts");
+    const { duplicateTask } = await import("../src/lib/task-store.ts");
     const { listTags } = await import("../src/lib/tags.ts");
     const db = openDb();
     db.prepare("DELETE FROM task_tags WHERE task_id = 1").run();
@@ -529,7 +528,7 @@ describe("duplicateTask", () => {
   });
 
   it("removing a tag from the copy leaves the source's tags", async () => {
-    const { duplicateTask } = await import("../src/lib/tasks.ts");
+    const { duplicateTask } = await import("../src/lib/task-store.ts");
     const { addTag, removeTag, listTags } = await import("../src/lib/tags.ts");
     const db = openDb();
     addTag(1, "急ぎ", db);
@@ -541,7 +540,7 @@ describe("duplicateTask", () => {
   });
 
   it("leaves no copy behind when copying the tags fails", async () => {
-    const { duplicateTask } = await import("../src/lib/tasks.ts");
+    const { duplicateTask } = await import("../src/lib/task-store.ts");
     const db = openDb();
     const count = () => (db.prepare("SELECT COUNT(*) AS n FROM tasks").get() as { n: number }).n;
     const before = count();
@@ -551,7 +550,7 @@ describe("duplicateTask", () => {
   });
 
   it("returns undefined for a missing task", async () => {
-    const { duplicateTask } = await import("../src/lib/tasks.ts");
+    const { duplicateTask } = await import("../src/lib/task-store.ts");
     assert.equal(duplicateTask(9999, openDb()), undefined);
   });
 });

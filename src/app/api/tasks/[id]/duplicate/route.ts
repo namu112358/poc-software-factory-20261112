@@ -3,7 +3,8 @@
 import { NextResponse } from "next/server";
 
 import { jsonError, requireApiUser } from "@/lib/api";
-import { duplicateTaskForRequest, parseTaskId, SUSPENDED_ASSIGNEE_ERROR } from "@/lib/tasks";
+import { duplicateTaskForRequest } from "@/lib/task-store";
+import { parseTaskId, SUSPENDED_ASSIGNEE_ERROR } from "@/lib/task-validation";
 
 type Context = { params: Promise<{ id: string }> };
 

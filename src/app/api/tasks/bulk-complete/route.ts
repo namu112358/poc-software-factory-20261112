@@ -3,7 +3,8 @@
 import { NextResponse } from "next/server";
 
 import { jsonError, readJson, requireApiUser } from "@/lib/api";
-import { completeTasks, validateBulkCompleteInput } from "@/lib/tasks";
+import { completeTasks } from "@/lib/task-store";
+import { validateBulkCompleteInput } from "@/lib/task-validation";
 
 export async function POST(request: Request) {
   const user = await requireApiUser();

@@ -17,7 +17,7 @@ import {
   getExtension,
   listPendingExtensions,
 } from "../src/lib/extensions.ts";
-import { getTask } from "../src/lib/tasks.ts";
+import { getTask } from "../src/lib/task-read.ts";
 
 // シードのタスク 3 は sato が担当、期限 2026-11-14。
 

@@ -2,13 +2,9 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { openDb } from "../src/lib/db/index.ts";
-import {
-  BULK_COMPLETE_MAX,
-  completeTasks,
-  getTask,
-  listTasks,
-  validateBulkCompleteInput,
-} from "../src/lib/tasks.ts";
+import { getTask, listTasks } from "../src/lib/task-read.ts";
+import { completeTasks } from "../src/lib/task-store.ts";
+import { BULK_COMPLETE_MAX, validateBulkCompleteInput } from "../src/lib/task-validation.ts";
 
 // 初期データ: id 1 と 7 が done、2・3 が in_progress、4・5・6 が todo。
 

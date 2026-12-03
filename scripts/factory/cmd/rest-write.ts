@@ -4,7 +4,7 @@
 
 import { readFileSync } from "node:fs";
 
-import { planWrite } from "../core/rest-write.ts";
+import { planWrite, type WriteInput, type WriteRequest } from "../core/rest-write.ts";
 import { REPO, arg, send } from "./github.ts";
 
 /** 応答から、役が次に使う値（番号・URL・ラベルなど）だけを取り出す */
@@ -19,41 +19,50 @@ function summarize(data: unknown): unknown {
   return Object.keys(out).length > 0 ? out : data;
 }
 
-export async function runRestWrite() {
+/** コマンドの引数から、rest-write の入力を作る（--body-file は中身を読む） */
+function readInput(): WriteInput {
   const [, op, maybeTarget] = process.argv.slice(2);
   const target = maybeTarget?.startsWith("--") ? undefined : maybeTarget;
   const bodyFile = arg("body-file");
   const body = bodyFile === undefined ? undefined : readFileSync(bodyFile, "utf8");
-  const requests = planWrite(
-    {
-      op,
-      target,
-      add: arg("add"),
-      remove: arg("remove"),
-      title: arg("title"),
-      head: arg("head"),
-      body,
-    },
-    REPO,
-  );
+  return {
+    op,
+    target,
+    add: arg("add"),
+    remove: arg("remove"),
+    title: arg("title"),
+    head: arg("head"),
+    body,
+  };
+}
+
+/** 失敗の応答から、エラーに書く文を取り出す（JSON のオブジェクトなら message、それ以外は応答そのもの） */
+function errorMessage(data: unknown): string {
+  const value =
+    typeof data === "object" && data !== null ? (data as { message?: unknown }).message : data;
+  if (value === undefined || value === null) return "";
+  return typeof value === "string" ? value : JSON.stringify(value);
+}
+
+/** 書き込みが成功したか（外すラベルが付いていなかったときの 404 は成功に数える） */
+function succeeded(r: WriteRequest, status: number): boolean {
+  return (status >= 200 && status < 300) || (r.missingOk === true && status === 404);
+}
+
+export async function runRestWrite() {
+  const input = readInput();
+  const requests = planWrite(input, REPO);
 
   const done: { method: string; path: string; status: number; result: unknown }[] = [];
   for (const r of requests) {
     const res = await send(r.method, r.path, r.body);
-    const ok =
-      (res.status >= 200 && res.status < 300) || (r.missingOk === true && res.status === 404);
-    if (!ok) {
-      const message = String(
-        (typeof res.data === "object" && res.data !== null
-          ? (res.data as { message?: string }).message
-          : res.data) ?? "",
-      );
+    if (!succeeded(r, res.status)) {
       const finished = done.map((d) => `${d.method} ${d.path}`).join("、") || "なし";
       throw new Error(
-        `${r.method} ${r.path} → ${res.status} ${message}（ここまでに済んだ書き込み: ${finished}）`,
+        `${r.method} ${r.path} → ${res.status} ${errorMessage(res.data)}（ここまでに済んだ書き込み: ${finished}）`,
       );
     }
     done.push({ method: r.method, path: r.path, status: res.status, result: summarize(res.data) });
   }
-  return { op, done };
+  return { op: input.op, done };
 }

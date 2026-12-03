@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { STATUS_LABELS, TASK_STATUSES } from "../src/lib/tasks.ts";
+import { STATUS_LABELS, TASK_STATUSES } from "../src/lib/task-types.ts";
 
 // GET /api/statuses（src/app/api/statuses/route.ts）は、ここで確かめる定数をそのまま並べて返す。
 // ルートは next/server を読み込むため単体テストから呼べない。200・401 の応答は手動確認で確かめた。

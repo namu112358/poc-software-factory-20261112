@@ -2,7 +2,8 @@ import type { Db } from "./db/index.ts";
 import { getDb } from "./db/index.ts";
 import { parseDueFilter } from "./task-dates.ts";
 import { parseIncludeArchived } from "./task-query.ts";
-import { isTaskStatus, parseAssignees, parseKeyword, parseSort, parseTagFilters } from "./tasks.ts";
+import { isTaskStatus } from "./task-types.ts";
+import { parseAssignees, parseKeyword, parseSort, parseTagFilters } from "./task-validation.ts";
 
 /** タスク一覧の条件を表すクエリのキー。URL にこのうち 1 つでもあれば「URL に条件が付いている」とみなす。 */
 export const TASK_VIEW_KEYS = [

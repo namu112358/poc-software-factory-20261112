@@ -17,7 +17,8 @@ import {
 } from "../src/lib/bulk-undo.ts";
 import { updateTasks, validateBulkUpdateInput } from "../src/lib/bulk-update.ts";
 import { openDb, type Db } from "../src/lib/db/index.ts";
-import { deleteTask, getTask, updateTask, updateTaskIfUnchanged } from "../src/lib/tasks.ts";
+import { getTask } from "../src/lib/task-read.ts";
+import { deleteTask, updateTask, updateTaskIfUnchanged } from "../src/lib/task-store.ts";
 
 // まとめて変えた担当者・ステータスを元に戻す（#401）。
 // 初期データの担当者: 1 sato、2 suzuki、3 sato、4 tanaka、5 suzuki、6 sato、7 tanaka。

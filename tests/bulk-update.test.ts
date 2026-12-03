@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 
 import { BULK_UPDATE_MAX, updateTasks, validateBulkUpdateInput } from "../src/lib/bulk-update.ts";
 import { openDb } from "../src/lib/db/index.ts";
-import { getTask, listTasks } from "../src/lib/tasks.ts";
+import { getTask, listTasks } from "../src/lib/task-read.ts";
 
 // 初期データ: id 1 と 7 が done、2・3 が in_progress、4・5・6 が todo。
 // 担当者: 1 sato、2 suzuki、3 sato、4 tanaka、5 suzuki、6 sato、7 tanaka。

@@ -2366,7 +2366,7 @@ describe("gate: 各役の起動の判定", () => {
       assert.equal(r.decision, "needs-human");
       assert.deepEqual(r.ops?.addLabels, ["status:needs-human"]);
       assert.match(
-        r.ops!.comment!,
+        r.ops.comment!,
         /^<!-- factory:fix action=round-limit -->\n2 往復直しても指摘が残っているので、人に回す。\nセッション: /,
       );
       // 2 つなら、まだ直す
@@ -2387,7 +2387,9 @@ describe("gate: 各役の起動の判定", () => {
       return {
         calls,
         read: async () => values[calls.reads++] ?? null,
-        wait: async () => void calls.waits++,
+        wait: async () => {
+          calls.waits++;
+        },
       };
     };
     it("null を 3 回読んだら衝突（false）として扱う。間に待つのは 2 回", async () => {

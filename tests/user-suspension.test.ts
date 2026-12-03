@@ -31,15 +31,9 @@ import {
 import { listSuspendedBacklog } from "../src/lib/my-attention.ts";
 import { listOverdueTasks } from "../src/lib/overdue.ts";
 import { buildAssigneeFilterOptions } from "../src/lib/task-filter-form.ts";
-import {
-  createTask,
-  duplicateTaskForRequest,
-  getTask,
-  listTasks,
-  SUSPENDED_ASSIGNEE_ERROR,
-  updateTask,
-  validateTaskInput,
-} from "../src/lib/tasks.ts";
+import { getTask, listTasks } from "../src/lib/task-read.ts";
+import { createTask, duplicateTaskForRequest, updateTask } from "../src/lib/task-store.ts";
+import { SUSPENDED_ASSIGNEE_ERROR, validateTaskInput } from "../src/lib/task-validation.ts";
 import {
   countOpenTasksOf,
   isSuspended,
@@ -419,7 +413,7 @@ describe("停止したメンバーを担当者にするタスクの作成・更�
     const result = updateTasks(ids, { assignee: "sato" }, db, "tanaka", NOW);
     assert.ok(result.ok && result.undo);
     suspend(db, "suzuki");
-    const undone = undoBulkUpdate(result.undo!.id, "tanaka", db, new Date(NOW.getTime() + 1000));
+    const undone = undoBulkUpdate(result.undo.id, "tanaka", db, new Date(NOW.getTime() + 1000));
     assert.deepEqual(undone, {
       ok: true,
       restoredIds: [],
@@ -436,7 +430,7 @@ describe("停止したメンバーを担当者にするタスクの作成・更�
     const result = updateTasks(ids, { status: "done" }, db, "tanaka", NOW);
     assert.ok(result.ok && result.undo);
     suspend(db, "suzuki");
-    const undone = undoBulkUpdate(result.undo!.id, "tanaka", db, new Date(NOW.getTime() + 1000));
+    const undone = undoBulkUpdate(result.undo.id, "tanaka", db, new Date(NOW.getTime() + 1000));
     assert.ok(undone.ok);
     assert.deepEqual(undone.ok && undone.restoredIds.length, ids.length);
   });

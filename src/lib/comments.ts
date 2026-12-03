@@ -1,7 +1,7 @@
 import { checkBodyFields } from "./body-fields.ts";
 import { getDb, transaction, type Db } from "./db/index.ts";
 import { restoreCutoff, restoreDeadline } from "./task-store.ts";
-import type { ValidationResult } from "./tasks.ts";
+import type { ValidationResult } from "./task-types.ts";
 
 export type Comment = {
   id: number;
@@ -71,6 +71,13 @@ export function getComment(id: number, db: Db = getDb()): Comment | undefined {
   return row && toComment(row);
 }
 
+/** あるはずのコメントを返す（投稿・編集・元に戻した直後に読むとき）。無ければ例外を投げる。 */
+function getExistingComment(id: number, db: Db): Comment {
+  const comment = getComment(id, db);
+  if (!comment) throw new Error(`コメント（ID: ${id}）が見つかりません`);
+  return comment;
+}
+
 export function createComment(
   input: { taskId: number; author: string; body: string },
   db: Db = getDb(),
@@ -79,7 +86,7 @@ export function createComment(
   const { lastInsertRowid } = db
     .prepare("INSERT INTO comments (task_id, author, body, created_at) VALUES (?, ?, ?, ?)")
     .run(input.taskId, input.author, input.body, now.toISOString());
-  return getComment(Number(lastInsertRowid), db)!;
+  return getExistingComment(Number(lastInsertRowid), db);
 }
 
 export type DeleteResult = "deleted" | "not_found" | "forbidden";
@@ -167,7 +174,8 @@ export function restoreComment(
       "UPDATE comments SET deleted_at = NULL WHERE id = ? AND task_id = ? AND author = ? AND deleted_at IS NOT NULL AND deleted_at > ?",
     )
     .run(commentId, taskId, userId, cutoff);
-  if (Number(changes) > 0) return { status: "restored", comment: getComment(commentId, db)! };
+  if (Number(changes) > 0)
+    return { status: "restored", comment: getExistingComment(commentId, db) };
   const restorable = db
     .prepare(
       "SELECT 1 FROM comments WHERE id = ? AND task_id = ? AND deleted_at IS NOT NULL AND deleted_at > ?",
@@ -215,7 +223,7 @@ export function updateComment(
     if (!comment || comment.taskId !== taskId) return { status: "not_found" };
     return { status: "forbidden" };
   }
-  return { status: "updated", comment: getComment(commentId, db)! };
+  return { status: "updated", comment: getExistingComment(commentId, db) };
 }
 
 export type CommentRevision = {

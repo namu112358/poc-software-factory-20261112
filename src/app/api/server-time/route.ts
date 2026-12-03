@@ -2,7 +2,7 @@
 import { NextResponse } from "next/server";
 
 import { requireApiUser } from "@/lib/api";
-import { todayInJapan } from "@/lib/tasks";
+import { todayInJapan } from "@/lib/task-dates";
 
 export async function GET() {
   const user = await requireApiUser();

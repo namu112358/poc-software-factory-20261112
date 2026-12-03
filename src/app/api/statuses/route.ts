@@ -2,7 +2,7 @@
 import { NextResponse } from "next/server";
 
 import { requireApiUser } from "@/lib/api";
-import { STATUS_LABELS, TASK_STATUSES } from "@/lib/tasks";
+import { STATUS_LABELS, TASK_STATUSES } from "@/lib/task-types";
 
 export async function GET() {
   const user = await requireApiUser();

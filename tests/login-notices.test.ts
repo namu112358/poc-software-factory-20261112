@@ -461,9 +461,7 @@ describe("GET /api/me の知らせ（API で使う人向け）", () => {
       failedLogins: 0,
       token: "secret",
     };
-    const text = JSON.stringify(
-      toMeResponse({ id: "sato", name: "佐藤", role: "member" }, leaky as unknown as LoginNotice),
-    );
+    const text = JSON.stringify(toMeResponse({ id: "sato", name: "佐藤", role: "member" }, leaky));
     assert.ok(!text.includes("secret"));
   });
 });

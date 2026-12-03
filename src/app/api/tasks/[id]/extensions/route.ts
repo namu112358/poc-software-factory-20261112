@@ -3,7 +3,8 @@ import { NextResponse } from "next/server";
 
 import { jsonError, readJson, requireApiUser } from "@/lib/api";
 import { createExtension, listExtensions, validateExtensionInput } from "@/lib/extensions";
-import { getTask, parseTaskId } from "@/lib/tasks";
+import { getTask } from "@/lib/task-read";
+import { parseTaskId } from "@/lib/task-validation";
 
 type Context = { params: Promise<{ id: string }> };
 

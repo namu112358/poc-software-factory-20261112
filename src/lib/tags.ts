@@ -1,7 +1,8 @@
 import { checkBodyFields } from "./body-fields.ts";
 import { getDb, transaction, type Db } from "./db/index.ts";
 import { TAG_MAX_LENGTH } from "./tag-limits.ts";
-import type { ValidationResult } from "./tasks.ts";
+import type { ValidationResult } from "./task-types.ts";
+import { countCodePoints } from "./text-length.ts";
 
 export { TAG_MAX_LENGTH };
 
@@ -19,7 +20,7 @@ function checkTagName(name: unknown): ValidationResult<{ name: string }> {
     return { ok: false, errors: ["タグの名前を文字列で入力してください"] };
   const trimmed = name.trim();
   // 絵文字なども 1 文字と数えるため、UTF-16 の長さではなくコードポイントの数で数える。
-  const length = [...trimmed].length;
+  const length = countCodePoints(trimmed);
   if (length < 1 || length > TAG_MAX_LENGTH) {
     return { ok: false, errors: [`タグの名前は 1〜${TAG_MAX_LENGTH} 文字で入力してください`] };
   }
@@ -136,6 +137,11 @@ export function listTagSuggestions(taskId: number, db: Db = getDb()): string[] {
 
 export type TagRenameInput = { from: string; to: string };
 
+/** 検証の誤りの文言の頭に、項目の名前を付ける。誤りが無ければ空の配列。 */
+function keyedErrors(key: string, result: ValidationResult<unknown>): string[] {
+  return result.ok ? [] : result.errors.map((e) => `${key}: ${e}`);
+}
+
 /**
  * タグの付け替え（POST /api/tags/rename）の本文を検証する。`from`・`to` はどちらも、タグを付けるときと同じ規則
  * （`checkTagName`）で確かめ、前後の空白を除いた値を使う。除いた後で `from` と `to` が同じなら誤り。
@@ -149,17 +155,14 @@ export function validateTagRenameInput(body: unknown): ValidationResult<TagRenam
     body as Record<string, unknown>,
     ["from", "to"],
     (b): ValidationResult<TagRenameInput> => {
-      const errors: string[] = [];
-      const names: Partial<TagRenameInput> = {};
-      for (const key of ["from", "to"] as const) {
-        const r = checkTagName(b[key]);
-        if (r.ok) names[key] = r.value.name;
-        else errors.push(...r.errors.map((e) => `${key}: ${e}`));
+      const from = checkTagName(b.from);
+      const to = checkTagName(b.to);
+      if (!from.ok || !to.ok) {
+        return { ok: false, errors: [...keyedErrors("from", from), ...keyedErrors("to", to)] };
       }
-      if (errors.length > 0) return { ok: false, errors };
-      if (names.from === names.to)
+      if (from.value.name === to.value.name)
         return { ok: false, errors: ["from と to に同じタグの名前は指定できません"] };
-      return { ok: true, value: { from: names.from!, to: names.to! } };
+      return { ok: true, value: { from: from.value.name, to: to.value.name } };
     },
   );
 }

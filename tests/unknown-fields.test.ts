@@ -20,18 +20,15 @@ import { validateTagInput, validateTagRenameInput } from "../src/lib/tags.ts";
 import { buildTaskEditBody, taskToEditValues } from "../src/lib/task-edit.ts";
 import { submitExtensionRequest } from "../src/lib/task-extension-panel.ts";
 import { buildTaskBody } from "../src/lib/task-form.ts";
+import { getTask } from "../src/lib/task-read.ts";
+import { completeTasks, createTask, updateTask } from "../src/lib/task-store.ts";
+import { type TaskInput, type ValidationResult } from "../src/lib/task-types.ts";
 import {
-  completeTasks,
-  createTask,
-  getTask,
   parseExpectedUpdatedAt,
   TASK_INPUT_FIELDS,
-  updateTask,
   validateBulkCompleteInput,
   validateTaskInput,
-  type TaskInput,
-  type ValidationResult,
-} from "../src/lib/tasks.ts";
+} from "../src/lib/task-validation.ts";
 
 // 書き込みの API に、受け付ける項目のほかの項目（タイプミスを含む）を送ったら、黙って無視せずに 400 で知らせる（#527）。
 // ルートは next/server を読み込むため単体テストから呼べない。ルートと同じ順（検証 → 誤りなら 400 で何もしない → 書き込む）で、

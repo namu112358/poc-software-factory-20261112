@@ -13,7 +13,8 @@ import {
 } from "../src/lib/bulk-select.ts";
 import { BULK_UPDATE_MAX, updateTasks, validateBulkUpdateInput } from "../src/lib/bulk-update.ts";
 import { openDb } from "../src/lib/db/index.ts";
-import { deleteTask, getTask, listTasks } from "../src/lib/tasks.ts";
+import { getTask, listTasks } from "../src/lib/task-read.ts";
+import { deleteTask } from "../src/lib/task-store.ts";
 import { listUserOptions } from "../src/lib/users.ts";
 
 // 初期データ: 担当者 1 sato、2 suzuki、3 sato、4 tanaka、5 suzuki、6 sato、7 tanaka。

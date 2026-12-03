@@ -35,10 +35,10 @@ type Db = ReturnType<typeof openDb>;
 const NOW = new Date("2026-11-13T06:17:00.000Z"); // 日本時間 11月13日 15時17分
 const LATER = new Date("2026-11-13T07:00:00.000Z");
 
-function reissue(db: Db, target = "sato", actor = "tanaka", body: unknown = undefined, now = NOW) {
+function reissue(db: Db, target = "sato", actor = "tanaka", body?: unknown, now = NOW) {
   const r = reissueTemporaryPassword(actor, target, body, db, now);
   assert.equal(r.ok, true, JSON.stringify(r));
-  return r as Extract<typeof r, { ok: true }>;
+  return r;
 }
 
 function passwordHash(db: Db, id: string): string {
@@ -324,7 +324,7 @@ describe("出し直しの記録と、本人への知らせ", () => {
       issuedAt: NOW.toISOString(),
     });
     assert.equal(
-      reissueNoticeFor(latest!.issuedBy.name, latest!.issuedAt),
+      reissueNoticeFor(latest.issuedBy.name, latest.issuedAt),
       "取りまとめる人 田中 さんが 11月13日 15時17分 に仮のパスワードを出し直しました",
     );
   });

@@ -4,7 +4,8 @@ import { describe, it } from "node:test";
 import { listAssigneeChanges } from "../src/lib/assignee-history.ts";
 import { updateTasks } from "../src/lib/bulk-update.ts";
 import { openDb, type Db } from "../src/lib/db/index.ts";
-import { completeTasks, getTask, updateTask, updateTaskIfUnchanged } from "../src/lib/tasks.ts";
+import { getTask } from "../src/lib/task-read.ts";
+import { completeTasks, updateTask, updateTaskIfUnchanged } from "../src/lib/task-store.ts";
 
 // まとめての更新でも、更新日時が前回より必ず後になること（#362）。
 // 時刻を引数で渡し、1 件ずつの更新と同じミリ秒（または時計が戻った）の更新を確実に作る。

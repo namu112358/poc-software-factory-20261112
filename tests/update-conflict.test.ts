@@ -1,14 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { openDb, type Db } from "../src/lib/db/index.ts";
-import {
-  getTask,
-  nextUpdatedAt,
-  parseExpectedUpdatedAt,
-  updateTask,
-  updateTaskIfUnchanged,
-} from "../src/lib/tasks.ts";
+import { openDb } from "../src/lib/db/index.ts";
+import { getTask } from "../src/lib/task-read.ts";
+import { nextUpdatedAt, updateTask, updateTaskIfUnchanged } from "../src/lib/task-store.ts";
+import { parseExpectedUpdatedAt } from "../src/lib/task-validation.ts";
 
 // PATCH /api/tasks/:id の expectedUpdatedAt（同時編集の上書きを防ぐ確認）の判定。
 
@@ -79,7 +75,7 @@ describe("updateTaskIfUnchanged（expectedUpdatedAt つきの更新）", () => {
           return target.prepare(sql);
         };
       },
-    }) as Db;
+    });
     const result = updateTaskIfUnchanged(1, { memo: "割り込まれた" }, start, racy);
     assert.ok(interleaved);
     assert.ok(!result.ok && result.reason === "conflict");

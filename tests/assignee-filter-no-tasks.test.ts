@@ -12,19 +12,14 @@ import {
   filterConditionsFromForm,
 } from "../src/lib/task-filter-form.ts";
 import { listTasksByQuery } from "../src/lib/task-query.ts";
+import { listAssignees, listTasks } from "../src/lib/task-read.ts";
+import { deleteTask, updateTask } from "../src/lib/task-store.ts";
+import { parseAssignee, parseAssignees } from "../src/lib/task-validation.ts";
 import {
   loadTaskViewPrefs,
   resolveTaskViewQuery,
   saveTaskViewPrefs,
 } from "../src/lib/task-view-prefs.ts";
-import {
-  deleteTask,
-  listAssignees,
-  listTasks,
-  parseAssignee,
-  parseAssignees,
-  updateTask,
-} from "../src/lib/tasks.ts";
 
 type Db = ReturnType<typeof openDb>;
 
@@ -44,6 +39,14 @@ const csvRows = (csv: string) => csv.split("\r\n").filter((l) => l !== "").lengt
 /** 一覧の画面と同じ組み立て（parseAssignees を通して listTasks に渡す）。 */
 const pageTasks = (db: Db, assignee: string | string[]) =>
   listTasks({ assignees: parseAssignees(assignee, db), qInComments: true }, db);
+
+// 既定の sort と同じ並び（文字列にしたときの UTF-16 の順）にする。
+function byText(a: number, b: number): number {
+  const x = String(a);
+  const y = String(b);
+  if (x < y) return -1;
+  return x > y ? 1 : 0;
+}
 
 describe("担当のタスクが無い利用者で絞り込む", () => {
   it("担当をすべて替えたあとの鈴木で絞り込むと、一覧の画面・CSV・API のどれも 0 件（全件を返さない）", () => {
@@ -78,8 +81,8 @@ describe("担当のタスクが無い利用者で絞り込む", () => {
     assert.deepEqual(
       listTasksByQuery(qs("assignee=suzuki&archived=include"), db)
         .map((t) => t.id)
-        .sort(),
-      [...ids].sort(),
+        .sort(byText),
+      [...ids].sort(byText),
     );
   });
 
@@ -88,17 +91,17 @@ describe("担当のタスクが無い利用者で絞り込む", () => {
     const sato = listTasks({ assignees: ["sato"] }, db);
     assert.ok(sato.length > 0);
     assert.ok(sato.length < listTasks({}, db).length);
-    const satoIds = sato.map((t) => t.id).sort();
+    const satoIds = sato.map((t) => t.id).sort(byText);
     assert.deepEqual(
       pageTasks(db, ["suzuki", "sato"])
         .map((t) => t.id)
-        .sort(),
+        .sort(byText),
       satoIds,
     );
     assert.deepEqual(
       listTasksByQuery(qs("assignee=suzuki&assignee=sato"), db)
         .map((t) => t.id)
-        .sort(),
+        .sort(byText),
       satoIds,
     );
     assert.equal(

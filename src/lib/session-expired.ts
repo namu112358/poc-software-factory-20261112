@@ -19,15 +19,29 @@ export function isSessionExpired(httpStatus: number): boolean {
   return httpStatus === 401;
 }
 
+/** バックスラッシュ（U+005C）か制御文字（U+0000〜U+001F・U+007F）を含むか。UTF-16 の符号単位ごとに確かめる。 */
+function hasBackslashOrControlChar(value: string): boolean {
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (code === 0x5c || code <= 0x1f || code === 0x7f) return true;
+  }
+  return false;
+}
+
+/** このアプリの中のパスらしい文字列か（長さ・先頭の `/`・使えない文字を確かめる。URL としての確かめは safeNextPath）。 */
+function looksLikeAppPath(value: unknown): value is string {
+  if (typeof value !== "string" || value === "" || value.length > MAX_NEXT_LENGTH) return false;
+  if (!value.startsWith("/") || value.startsWith("//")) return false;
+  // ブラウザは `\` を `/` と読むことがあり（`/\evil.example` → `//evil.example`）、制御文字は取り除くことがあるため、含むものは受け付けない。
+  return !hasBackslashOrControlChar(value);
+}
+
 /**
  * ログインした後の戻り先を検証する。このアプリの中のパス（`/` で始まる）だけを受け付け、
  * それ以外（外のサイト・`//` や `/\` で始まる値・バックスラッシュや制御文字を含む値・ログイン画面自身・配列）は「指定なし」（undefined）。
  */
 export function safeNextPath(value: unknown): string | undefined {
-  if (typeof value !== "string" || value === "" || value.length > MAX_NEXT_LENGTH) return undefined;
-  if (!value.startsWith("/") || value.startsWith("//")) return undefined;
-  // ブラウザは `\` を `/` と読むことがあり（`/\evil.example` → `//evil.example`）、制御文字は取り除くことがあるため、含むものは受け付けない。
-  if (/[\\\u0000-\u001f\u007f]/.test(value)) return undefined;
+  if (!looksLikeAppPath(value)) return undefined;
   const base = "http://app.invalid";
   let url: URL;
   try {

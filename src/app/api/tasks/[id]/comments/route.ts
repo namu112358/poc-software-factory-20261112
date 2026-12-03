@@ -5,7 +5,8 @@ import { NextResponse } from "next/server";
 import { idempotentResponse, jsonError, readJson, requireApiUser } from "@/lib/api";
 import { listComments, validateCommentInput } from "@/lib/comments";
 import { createCommentOnce, IDEMPOTENCY_KEY_HEADER, parseIdempotencyKey } from "@/lib/idempotency";
-import { getTask, parseTaskId } from "@/lib/tasks";
+import { getTask } from "@/lib/task-read";
+import { parseTaskId } from "@/lib/task-validation";
 
 type Context = { params: Promise<{ id: string }> };
 

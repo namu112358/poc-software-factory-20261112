@@ -5,15 +5,10 @@
 import { NextResponse } from "next/server";
 
 import { jsonError, readJson, requireApiUser } from "@/lib/api";
-import {
-  deleteTask,
-  getTask,
-  parseExpectedUpdatedAt,
-  parseTaskId,
-  updateTask,
-  updateTaskIfUnchanged,
-  validateTaskInput,
-} from "@/lib/tasks";
+import { getTask } from "@/lib/task-read";
+import { deleteTask, updateTask, updateTaskIfUnchanged } from "@/lib/task-store";
+import type { TaskInput, ValidationResult } from "@/lib/task-types";
+import { parseExpectedUpdatedAt, parseTaskId, validateTaskInput } from "@/lib/task-validation";
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -25,23 +20,28 @@ export async function GET(_request: Request, { params }: Context) {
   return task ? NextResponse.json({ task }) : jsonError(404, "タスクが見つかりません");
 }
 
-export async function PATCH(request: Request, { params }: Context) {
-  const user = await requireApiUser();
-  if (user instanceof NextResponse) return user;
-  const id = parseTaskId((await params).id);
-  const current = id === undefined ? undefined : getTask(id);
-  if (id === undefined || !current) return jsonError(404, "タスクが見つかりません");
-  const body = await readJson(request);
+type PatchInput = { changes: Partial<TaskInput>; expectedUpdatedAt: string | undefined };
+
+/** PATCH の本文から、変える項目と expectedUpdatedAt を取り出す。誤りは両方の分をまとめて返す */
+function validatePatchBody(body: unknown, currentAssignee: string): ValidationResult<PatchInput> {
   // 今の担当者をそのまま送ったときは、その人がログインを停止していても通す（担当を変えずにほかの項目を直せるように。#522）
-  const result = validateTaskInput(body, { partial: true, currentAssignee: current.assignee });
+  const result = validateTaskInput(body, { partial: true, currentAssignee });
   const expected = parseExpectedUpdatedAt(body);
-  if (!result.ok || !expected.ok) {
-    const errors = [...(result.ok ? [] : result.errors), ...(expected.ok ? [] : expected.errors)];
-    return jsonError(400, "入力内容に誤りがあります", errors);
+  if (result.ok && expected.ok) {
+    return { ok: true, value: { changes: result.value, expectedUpdatedAt: expected.value } };
   }
-  if (expected.value === undefined)
-    return NextResponse.json({ task: updateTask(id, result.value, undefined, user.id) });
-  const updated = updateTaskIfUnchanged(id, result.value, expected.value, undefined, user.id);
+  const errors = [...(result.ok ? [] : result.errors), ...(expected.ok ? [] : expected.errors)];
+  return { ok: false, errors };
+}
+
+/** ほかの人が先に更新していないときだけ更新し、結果を応答にする（先に更新されていたら 409） */
+function updateUnlessChanged(
+  id: number,
+  changes: Partial<TaskInput>,
+  expectedUpdatedAt: string,
+  userId: string,
+) {
+  const updated = updateTaskIfUnchanged(id, changes, expectedUpdatedAt, undefined, userId);
   if (updated.ok) return NextResponse.json({ task: updated.task });
   if (updated.reason === "not_found") return jsonError(404, "タスクが見つかりません");
   return NextResponse.json(
@@ -52,6 +52,20 @@ export async function PATCH(request: Request, { params }: Context) {
     },
     { status: 409 },
   );
+}
+
+export async function PATCH(request: Request, { params }: Context) {
+  const user = await requireApiUser();
+  if (user instanceof NextResponse) return user;
+  const id = parseTaskId((await params).id);
+  const current = id === undefined ? undefined : getTask(id);
+  if (id === undefined || !current) return jsonError(404, "タスクが見つかりません");
+  const input = validatePatchBody(await readJson(request), current.assignee);
+  if (!input.ok) return jsonError(400, "入力内容に誤りがあります", input.errors);
+  const { changes, expectedUpdatedAt } = input.value;
+  if (expectedUpdatedAt === undefined)
+    return NextResponse.json({ task: updateTask(id, changes, undefined, user.id) });
+  return updateUnlessChanged(id, changes, expectedUpdatedAt, user.id);
 }
 
 export async function DELETE(_request: Request, { params }: Context) {

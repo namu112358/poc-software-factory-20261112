@@ -9,7 +9,9 @@ import {
 
 import { formatPageTitle } from "@/lib/page-title";
 import { requireUser } from "@/lib/session";
-import { RESTORE_DAYS, formatJstDateTime, listDeletedTasks } from "@/lib/tasks";
+import { RESTORE_DAYS } from "@/lib/task-dates";
+import { formatJstDateTime } from "@/lib/task-format";
+import { listDeletedTasks } from "@/lib/task-store";
 
 import { RestoreTaskButton } from "./restore";
 

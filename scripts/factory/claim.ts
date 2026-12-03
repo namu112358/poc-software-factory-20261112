@@ -48,43 +48,32 @@ if (
   process.exit(r.status ?? 1);
 }
 
+/** サブコマンドの名前 → 実行する関数（num は、サブコマンドのすぐ後ろの引数） */
+const COMMANDS = new Map<string, (num: string) => unknown>([
+  ["precheck", (num) => runPrecheck(Number(num))],
+  ["pick", () => runPick()],
+  ["budget", () => loadBudget()],
+  ["merge-check", (num) => runMergeCheck(Number(num))],
+  ["ci-wait", () => runCiWait()],
+  ["gate", () => runGate(arg("role"), Number(arg("number")))],
+  ["review-status", (num) => runReviewStatus(Number(num))],
+  ["stalled", () => runStalled(arg("role"))],
+  ["relabel", () => runRelabel()],
+  ["handled", () => runHandled()],
+  ["wait", (num) => runWait(num)],
+  ["rest-get", (num) => runRestGet(num)],
+  ["rest-write", () => runRestWrite()],
+  ["session-id", () => runSessionId()],
+]);
+
 async function main(): Promise<unknown> {
   const [cmd, num] = process.argv.slice(2);
-  const n = Number(num);
-  switch (cmd) {
-    case "precheck":
-      return runPrecheck(n);
-    case "pick":
-      return runPick();
-    case "budget":
-      return loadBudget();
-    case "merge-check":
-      return runMergeCheck(n);
-    case "ci-wait":
-      return runCiWait();
-    case "gate":
-      return runGate(arg("role"), Number(arg("number")));
-    case "review-status":
-      return runReviewStatus(n);
-    case "stalled":
-      return runStalled(arg("role"));
-    case "relabel":
-      return runRelabel();
-    case "handled":
-      return runHandled();
-    case "wait":
-      return runWait(num);
-    case "rest-get":
-      return runRestGet(num);
-    case "rest-write":
-      return runRestWrite();
-    case "session-id":
-      return runSessionId();
-    default:
-      throw new Error(
-        "pick / precheck / relabel / stalled / gate / ci-wait / handled / budget / merge-check / review-status / wait / session-id / rest-get / rest-write のどれかを指定する",
-      );
-  }
+  const run = COMMANDS.get(cmd);
+  if (run === undefined)
+    throw new Error(
+      "pick / precheck / relabel / stalled / gate / ci-wait / handled / budget / merge-check / review-status / wait / session-id / rest-get / rest-write のどれかを指定する",
+    );
+  return run(num);
 }
 
 main().then(

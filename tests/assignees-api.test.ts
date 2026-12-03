@@ -5,7 +5,8 @@ import { setAbsence } from "../src/lib/absence.ts";
 import { updateTasks } from "../src/lib/bulk-update.ts";
 import { openDb } from "../src/lib/db/index.ts";
 import { listAssigneeOptions } from "../src/lib/members.ts";
-import { deleteTask, listAssignees, listTasks } from "../src/lib/tasks.ts";
+import { listAssignees, listTasks } from "../src/lib/task-read.ts";
+import { deleteTask } from "../src/lib/task-store.ts";
 import { listUserOptions } from "../src/lib/users.ts";
 
 type Db = ReturnType<typeof openDb>;

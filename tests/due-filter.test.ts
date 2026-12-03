@@ -3,8 +3,10 @@ import { describe, it } from "node:test";
 
 import { openDb } from "../src/lib/db/index.ts";
 import { exportHref, parseTaskFilter } from "../src/lib/export.ts";
+import { addDays, parseDueFilter, todayInJapan } from "../src/lib/task-dates.ts";
 import { listTasksByQuery } from "../src/lib/task-query.ts";
-import { addDays, createTask, listTasks, parseDueFilter, todayInJapan } from "../src/lib/tasks.ts";
+import { listTasks } from "../src/lib/task-read.ts";
+import { createTask } from "../src/lib/task-store.ts";
 
 const TODAY = "2026-11-12";
 

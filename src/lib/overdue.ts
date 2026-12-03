@@ -1,6 +1,6 @@
 import { getDb, type Db } from "./db/index.ts";
 import { withSuspendedMark } from "./members.ts";
-import { todayInJapan } from "./tasks.ts";
+import { todayInJapan } from "./task-dates.ts";
 
 export type OverdueRow = {
   id: number;

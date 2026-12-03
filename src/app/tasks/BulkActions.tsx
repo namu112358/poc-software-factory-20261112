@@ -19,11 +19,9 @@ import {
   toggleSelection,
   type BulkChoice,
 } from "@/lib/bulk-select";
-import { STATUS_LABELS, TASK_STATUSES } from "@/lib/task-types";
 
 import { SessionExpiredNotice } from "../session-expired";
-
-type User = { id: string; name: string; label?: string };
+import { StatusOptions, UserOptions, type UserOption } from "./task-fields";
 
 type State = {
   selected: number[];
@@ -72,16 +70,12 @@ export function BulkCheckbox({ id, title }: { id: number; title: string }) {
   );
 }
 
-/**
- * 1 件以上選んだときに一覧の上に出る、まとめて変える操作。結果の文言は選択が外れても残す。
- * 変えた直後は「元に戻す」ボタンを出す（変えてから BULK_UNDO_MINUTES 分で消す。期間と本人かどうかは API が判定する）。
- */
-export function BulkBar({ users }: { users: User[] }) {
-  const router = useRouter();
-  const { selected, clear } = useSelection();
-  const [choice, setChoice] = useState<BulkChoice>({ assignee: "", status: "" });
-  const [pending, setPending] = useState(false);
-  const [result, setResult] = useState<{ kind: "done" | "error" | "expired"; message: string }>();
+type BulkResult = { kind: "done" | "error" | "expired"; message: string };
+
+const NO_CHOICE: BulkChoice = { assignee: "", status: "" };
+
+/** 「元に戻す」を出す変更の番号を持つ。変えてから BULK_UNDO_MINUTES 分で消す。 */
+function useUndoOffer() {
   const [undoId, setUndoId] = useState<number>();
 
   useEffect(() => {
@@ -90,7 +84,19 @@ export function BulkBar({ users }: { users: User[] }) {
     return () => clearTimeout(timer);
   }, [undoId]);
 
-  async function onUndo() {
+  return [undoId, setUndoId] as const;
+}
+
+/** まとめて変える・元に戻すを送り、結果の文言と「元に戻す」の出し方を決める。 */
+function useBulkUpdate(users: UserOption[]) {
+  const router = useRouter();
+  const { selected, clear } = useSelection();
+  const [choice, setChoice] = useState<BulkChoice>(NO_CHOICE);
+  const [pending, setPending] = useState(false);
+  const [result, setResult] = useState<BulkResult>();
+  const [undoId, setUndoId] = useUndoOffer();
+
+  async function undo() {
     if (undoId === undefined) return;
     setPending(true);
     const r = await requestBulkUndo(undoId, { fetch: (url, init) => fetch(url, init) });
@@ -105,7 +111,7 @@ export function BulkBar({ users }: { users: User[] }) {
     router.refresh();
   }
 
-  async function onSubmit() {
+  async function submit() {
     setResult(undefined);
     setUndoId(undefined);
     setPending(true);
@@ -121,92 +127,126 @@ export function BulkBar({ users }: { users: User[] }) {
     }
     if (r.status === "updated") {
       clear();
-      setChoice({ assignee: "", status: "" });
-      setResult({ kind: "done", message: r.message });
+      setChoice(NO_CHOICE);
       setUndoId(r.undo?.id);
-    } else {
-      setResult({ kind: "error", message: r.message });
     }
+    setResult({ kind: r.status === "updated" ? "done" : "error", message: r.message });
     router.refresh();
   }
 
+  return { selected, choice, setChoice, pending, result, undoId, undo, submit };
+}
+
+/**
+ * 1 件以上選んだときに一覧の上に出る、まとめて変える操作。結果の文言は選択が外れても残す。
+ * 変えた直後は「元に戻す」ボタンを出す（変えてから BULK_UNDO_MINUTES 分で消す。期間と本人かどうかは API が判定する）。
+ */
+export function BulkBar({ users }: { users: UserOption[] }) {
+  const bulk = useBulkUpdate(users);
   return (
     <>
-      {selected.length > 0 && (
-        <div
-          role="group"
-          aria-label="まとめて変更"
-          data-testid="bulk-bar"
-          className="my-2 flex flex-wrap items-center gap-2 rounded-md border border-border bg-surface-soft px-3.5 py-2.5"
-        >
-          <span data-testid="bulk-count">選んだ {selected.length} 件を</span>
-          <label>
-            担当者を{" "}
-            <InlineSelect
-              value={choice.assignee}
-              onChange={(e) => setChoice({ ...choice, assignee: e.target.value })}
-              data-testid="bulk-assignee"
-            >
-              <option value="">変えない</option>
-              {users.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.label ?? u.name}
-                </option>
-              ))}
-            </InlineSelect>{" "}
-            に
-          </label>
-          <label>
-            ステータスを{" "}
-            <InlineSelect
-              value={choice.status}
-              onChange={(e) => setChoice({ ...choice, status: e.target.value })}
-              data-testid="bulk-status"
-            >
-              <option value="">変えない</option>
-              {TASK_STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  {STATUS_LABELS[s]}
-                </option>
-              ))}
-            </InlineSelect>{" "}
-            に
-          </label>
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={onSubmit}
-            disabled={pending || !canSubmitBulk(selected, choice)}
-            data-testid="bulk-submit"
-          >
-            まとめて変更
-          </Button>
-        </div>
+      {bulk.selected.length > 0 && (
+        <BulkControls
+          users={users}
+          selected={bulk.selected}
+          choice={bulk.choice}
+          onChoose={bulk.setChoice}
+          pending={bulk.pending}
+          onSubmit={bulk.submit}
+        />
       )}
-      {result && (
-        // 完了は role="status"、誤り・ログイン切れは role="alert"（Alert の variant で決まる）。
-        <Alert
-          variant={result.kind === "done" ? "ok" : "err"}
-          data-testid="bulk-result"
-          className="my-2"
-        >
-          {result.kind === "expired" ? (
-            <>
-              {result.message} <SessionExpiredNotice />
-            </>
-          ) : (
-            result.message
-          )}
-          {undoId !== undefined && (
-            <>
-              {" "}
-              <Button size="sm" onClick={onUndo} disabled={pending} data-testid="bulk-undo">
-                元に戻す
-              </Button>
-            </>
-          )}
-        </Alert>
+      {bulk.result && (
+        <BulkResultAlert
+          result={bulk.result}
+          canUndo={bulk.undoId !== undefined}
+          pending={bulk.pending}
+          onUndo={bulk.undo}
+        />
       )}
     </>
+  );
+}
+
+type ControlsProps = {
+  users: UserOption[];
+  selected: number[];
+  choice: BulkChoice;
+  onChoose: (choice: BulkChoice) => void;
+  pending: boolean;
+  onSubmit: () => void;
+};
+
+/** 選んだ件数と、変える先の担当者・ステータスを選ぶ欄と、「まとめて変更」ボタン。 */
+function BulkControls({ users, selected, choice, onChoose, pending, onSubmit }: ControlsProps) {
+  return (
+    <fieldset
+      aria-label="まとめて変更"
+      data-testid="bulk-bar"
+      className="mx-0 my-2 flex min-w-0 flex-wrap items-center gap-2 rounded-md border border-border bg-surface-soft px-3.5 py-2.5"
+    >
+      <span data-testid="bulk-count">選んだ {selected.length} 件を</span>
+      <label>
+        担当者を{" "}
+        <InlineSelect
+          value={choice.assignee}
+          onChange={(e) => onChoose({ ...choice, assignee: e.target.value })}
+          data-testid="bulk-assignee"
+        >
+          <option value="">変えない</option>
+          <UserOptions users={users} />
+        </InlineSelect>{" "}
+        に
+      </label>
+      <label>
+        ステータスを{" "}
+        <InlineSelect
+          value={choice.status}
+          onChange={(e) => onChoose({ ...choice, status: e.target.value })}
+          data-testid="bulk-status"
+        >
+          <option value="">変えない</option>
+          <StatusOptions />
+        </InlineSelect>{" "}
+        に
+      </label>
+      <Button
+        variant="primary"
+        size="sm"
+        onClick={onSubmit}
+        disabled={pending || !canSubmitBulk(selected, choice)}
+        data-testid="bulk-submit"
+      >
+        まとめて変更
+      </Button>
+    </fieldset>
+  );
+}
+
+type ResultProps = { result: BulkResult; canUndo: boolean; pending: boolean; onUndo: () => void };
+
+/** 結果の知らせ。完了は role="status"、誤り・ログイン切れは role="alert"（Alert の variant で決まる）。 */
+function BulkResultAlert({ result, canUndo, pending, onUndo }: ResultProps) {
+  return (
+    <Alert
+      variant={result.kind === "done" ? "ok" : "err"}
+      data-testid="bulk-result"
+      className="my-2"
+    >
+      {result.kind === "expired" ? (
+        <>
+          {result.message} <SessionExpiredNotice />
+        </>
+      ) : (
+        result.message
+      )}
+      {canUndo && (
+        <>
+          {" "}
+          <Button size="sm" onClick={onUndo} disabled={pending} data-testid="bulk-undo">
+            元に戻す
+          </Button>
+        </>
+      )}
+    </Alert>
   );
 }

@@ -11,6 +11,32 @@ import {
   memberTasksHref,
 } from "@/lib/member-suspension";
 
+/** 停止できたことと、その人に残っている未完了のタスクの知らせ */
+function SuspendedNotice({
+  memberId,
+  name,
+  openTaskCount,
+}: {
+  memberId: string;
+  name: string;
+  openTaskCount: number;
+}) {
+  return (
+    <output data-testid="member-suspended-notice">
+      {" "}
+      {suspendedNotice(name, openTaskCount)}
+      {openTaskCount > 0 && (
+        <>
+          {" "}
+          <a href={memberTasksHref(memberId)} data-testid="member-suspended-tasks-link">
+            {name} さんのタスクを見る
+          </a>
+        </>
+      )}
+    </output>
+  );
+}
+
 export function SuspensionButton({
   memberId,
   name,
@@ -53,18 +79,7 @@ export function SuspensionButton({
         </span>
       )}
       {openTaskCount !== undefined && (
-        <span role="status" data-testid="member-suspended-notice">
-          {" "}
-          {suspendedNotice(name, openTaskCount)}
-          {openTaskCount > 0 && (
-            <>
-              {" "}
-              <a href={memberTasksHref(memberId)} data-testid="member-suspended-tasks-link">
-                {name} さんのタスクを見る
-              </a>
-            </>
-          )}
-        </span>
+        <SuspendedNotice memberId={memberId} name={name} openTaskCount={openTaskCount} />
       )}
     </>
   );

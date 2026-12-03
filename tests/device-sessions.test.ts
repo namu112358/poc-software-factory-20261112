@@ -130,7 +130,7 @@ describe("ログイン中の端末の一覧", () => {
       [deviceIdOf(db, current), deviceIdOf(db, legacy)],
     );
     assert.equal(list?.[1].loggedInAt, null);
-    assert.equal(formatLoggedInAt(list![1].loggedInAt), "不明");
+    assert.equal(formatLoggedInAt(list[1].loggedInAt), "不明");
     assert.equal(list?.[1].device, "不明な端末");
   });
 });

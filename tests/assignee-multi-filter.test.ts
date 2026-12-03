@@ -4,8 +4,10 @@ import { describe, it } from "node:test";
 import { bulkSelectionKey } from "../src/lib/bulk-select.ts";
 import { openDb } from "../src/lib/db/index.ts";
 import { exportHref, parseTaskFilter } from "../src/lib/export.ts";
+import { listTasks } from "../src/lib/task-read.ts";
+import { createTask } from "../src/lib/task-store.ts";
+import { parseAssignees } from "../src/lib/task-validation.ts";
 import { loadTaskViewPrefs, saveTaskViewPrefs } from "../src/lib/task-view-prefs.ts";
-import { createTask, listTasks, parseAssignees } from "../src/lib/tasks.ts";
 
 function setup() {
   const db = openDb();

@@ -1,17 +1,11 @@
-import { unknownFieldErrors } from "./body-fields.ts";
+import { isPlainObject, unknownFieldErrors } from "./body-fields.ts";
 // タスクのステータス・担当者をまとめて変える処理（POST /api/tasks/bulk-update）。
 import { BULK_SELECT_MAX } from "./bulk-select.ts";
 import { getDb, transaction, type Db } from "./db/index.ts";
+import { getExistingTask, getTask } from "./task-read.ts";
+import { COMPLETED_AT_SQL, nextUpdatedAt } from "./task-store.ts";
+import { isTaskStatus, type Task, type TaskStatus, type ValidationResult } from "./task-types.ts";
 import { SUSPENDED_ASSIGNEE_ERROR } from "./task-validation.ts";
-import {
-  COMPLETED_AT_SQL,
-  getTask,
-  isTaskStatus,
-  nextUpdatedAt,
-  type Task,
-  type TaskStatus,
-  type ValidationResult,
-} from "./tasks.ts";
 import { isAssignableUser } from "./users.ts";
 
 /** まとめて変えられるタスクの最大件数（一括完了と同じ）。 */
@@ -24,8 +18,61 @@ export type BulkUpdateChanges = { status?: TaskStatus; assignee?: string };
 
 export type BulkUpdateInput = { ids: number[]; changes: BulkUpdateChanges };
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+/** `ids` の誤りの文言。正しければ undefined。 */
+function idsError(ids: unknown): string | undefined {
+  if (ids === undefined) return "ids を指定してください";
+  if (!Array.isArray(ids)) return "ids はタスクの ID の配列で指定してください";
+  if (ids.length === 0) return "ids に 1 件以上の ID を指定してください";
+  if (!ids.every((id) => typeof id === "number" && Number.isSafeInteger(id) && id > 0)) {
+    return "ids には正の整数だけを指定してください";
+  }
+  if (new Set(ids).size !== ids.length) return "ids に同じ ID が重複しています";
+  if (ids.length > BULK_UPDATE_MAX) return `ids は ${BULK_UPDATE_MAX} 件以内で指定してください`;
+  return undefined;
+}
+
+/** `changes` の項目の名前を確かめる。知らない項目がある・1 つも無いときに、誤りの文言を足す。 */
+function checkChangeKeys(changes: Record<string, unknown>, errors: string[]): void {
+  const keys = Object.keys(changes);
+  const unknown = keys.filter((k) => !(BULK_UPDATE_FIELDS as readonly string[]).includes(k));
+  if (unknown.length > 0) {
+    errors.push(
+      `changes に指定できるのは status と assignee だけです（指定できない項目: ${unknown.join("、")}）`,
+    );
+  } else if (keys.length === 0) {
+    errors.push("changes に status か assignee を指定してください");
+  }
+}
+
+/** 担当者の変更を確かめる。いる利用者で、ログインを停止していなければ value に入れる。 */
+function readAssigneeChange(
+  assignee: unknown,
+  value: BulkUpdateChanges,
+  errors: string[],
+  db: Db,
+): void {
+  const exists =
+    typeof assignee === "string" &&
+    db.prepare("SELECT 1 FROM users WHERE id = ?").get(assignee) !== undefined;
+  if (!exists) errors.push("担当者が存在しません");
+  else if (!isAssignableUser(assignee, db)) errors.push(SUSPENDED_ASSIGNEE_ERROR);
+  else value.assignee = assignee;
+}
+
+/** `changes` を確かめ、通った値を返す。誤りの文言は errors に足す。 */
+function readChanges(changes: unknown, errors: string[], db: Db): BulkUpdateChanges {
+  const value: BulkUpdateChanges = {};
+  if (changes === undefined) errors.push("changes を指定してください");
+  else if (!isPlainObject(changes)) errors.push("changes はオブジェクトで指定してください");
+  else {
+    checkChangeKeys(changes, errors);
+    if ("status" in changes) {
+      if (!isTaskStatus(changes.status)) errors.push("ステータスが正しくありません");
+      else value.status = changes.status;
+    }
+    if ("assignee" in changes) readAssigneeChange(changes.assignee, value, errors, db);
+  }
+  return value;
 }
 
 /**
@@ -39,48 +86,13 @@ export function validateBulkUpdateInput(
 ): ValidationResult<BulkUpdateInput> {
   if (!isPlainObject(body)) return { ok: false, errors: ["リクエストの形式が正しくありません"] };
   const errors: string[] = unknownFieldErrors(body, ["ids", "changes"]);
-
   const ids = body.ids;
-  if (ids === undefined) errors.push("ids を指定してください");
-  else if (!Array.isArray(ids)) errors.push("ids はタスクの ID の配列で指定してください");
-  else if (ids.length === 0) errors.push("ids に 1 件以上の ID を指定してください");
-  else if (!ids.every((id) => typeof id === "number" && Number.isSafeInteger(id) && id > 0)) {
-    errors.push("ids には正の整数だけを指定してください");
-  } else if (new Set(ids).size !== ids.length) errors.push("ids に同じ ID が重複しています");
-  else if (ids.length > BULK_UPDATE_MAX)
-    errors.push(`ids は ${BULK_UPDATE_MAX} 件以内で指定してください`);
-
-  const changes = body.changes;
-  const value: BulkUpdateChanges = {};
-  if (changes === undefined) errors.push("changes を指定してください");
-  else if (!isPlainObject(changes)) errors.push("changes はオブジェクトで指定してください");
-  else {
-    const keys = Object.keys(changes);
-    const unknown = keys.filter((k) => !(BULK_UPDATE_FIELDS as readonly string[]).includes(k));
-    if (unknown.length > 0) {
-      errors.push(
-        `changes に指定できるのは status と assignee だけです（指定できない項目: ${unknown.join("、")}）`,
-      );
-    } else if (keys.length === 0) {
-      errors.push("changes に status か assignee を指定してください");
-    }
-    if ("status" in changes) {
-      if (!isTaskStatus(changes.status)) errors.push("ステータスが正しくありません");
-      else value.status = changes.status;
-    }
-    if ("assignee" in changes) {
-      const exists =
-        typeof changes.assignee === "string" &&
-        db.prepare("SELECT 1 FROM users WHERE id = ?").get(changes.assignee) !== undefined;
-      if (!exists) errors.push("担当者が存在しません");
-      else if (!isAssignableUser(changes.assignee, db)) errors.push(SUSPENDED_ASSIGNEE_ERROR);
-      else value.assignee = changes.assignee as string;
-    }
-  }
-
+  const error = idsError(ids);
+  if (error !== undefined) errors.push(error);
+  const changes = readChanges(body.changes, errors, db);
   return errors.length > 0
     ? { ok: false, errors }
-    : { ok: true, value: { ids: ids as number[], changes: value } };
+    : { ok: true, value: { ids: ids as number[], changes } };
 }
 
 /**
@@ -144,6 +156,6 @@ export function updateTasks(
       }
       undo = { id, count: changed.length };
     }
-    return { ok: true, tasks: ids.map((id) => getTask(id, db)!), undo };
+    return { ok: true, tasks: ids.map((id) => getExistingTask(id, db)), undo };
   });
 }

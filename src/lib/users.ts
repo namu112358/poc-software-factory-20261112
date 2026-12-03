@@ -1,10 +1,20 @@
 import { randomInt } from "node:crypto";
 
-import { unknownFieldErrors } from "./body-fields.ts";
 import { getDb, transaction, type Db } from "./db/index.ts";
 import { hashPassword } from "./password.ts";
-import type { ValidationResult } from "./task-types.ts";
-import { isUserRole, type UserRole } from "./user-role.ts";
+import { validateNewMemberInput, validateReissueInput, validateRoleInput } from "./user-input.ts";
+import type { UserRole } from "./user-role.ts";
+
+// 本文の検証は user-input.ts に置き、今までどおりこのファイルからも読めるようにする。
+export {
+  USER_ID_MAX_LENGTH,
+  USER_ID_MIN_LENGTH,
+  USER_NAME_MAX_LENGTH,
+  validateNewMemberInput,
+  validateReissueInput,
+  validateRoleInput,
+  type NewMemberInput,
+} from "./user-input.ts";
 
 export { USER_ROLE_LABELS, USER_ROLES, isUserRole, type UserRole } from "./user-role.ts";
 
@@ -118,8 +128,9 @@ export const SUSPENSION_REFUSAL_MESSAGES: Record<SuspensionRefusal, string> = {
 
 /** 停止・再開の応答の形（id・name・suspended）。役割は含めない（#524 で GET /api/users にだけ足した）。 */
 function summary(userId: string, db: Db): UserSummary {
-  const { id, name, suspended } = listUserSummaries(db).find((u) => u.id === userId)!;
-  return { id, name, suspended };
+  const found = listUserSummaries(db).find((u) => u.id === userId);
+  if (!found) throw new Error(`利用者（ID: ${userId}）が見つかりません`);
+  return { id: found.id, name: found.name, suspended: found.suspended };
 }
 
 /** 操作する人が、停止していない取りまとめる人か。 */
@@ -190,26 +201,6 @@ export const ROLE_CHANGE_REFUSAL_MESSAGES: Record<RoleChangeRefusal, string> = {
     "取りまとめる人が 1 人もいなくなるため、メンバーに戻せません。先にほかのメンバーを取りまとめる人にしてください",
 };
 
-/** 役割の変更の本文（`{ role }`）を検証する。 */
-export function validateRoleInput(body: unknown): ValidationResult<{ role: UserRole }> {
-  if (typeof body !== "object" || body === null || Array.isArray(body)) {
-    return {
-      ok: false,
-      errors: [
-        'リクエストの形式が正しくありません。{ "role": "coordinator" } か { "role": "member" } の JSON で送ってください',
-      ],
-    };
-  }
-  const { role } = body as Record<string, unknown>;
-  const errors: string[] = unknownFieldErrors(body as Record<string, unknown>, ["role"]);
-  if (!isUserRole(role))
-    errors.push(
-      '役割（role）は "coordinator"（取りまとめる人）か "member"（メンバー）にしてください',
-    );
-  if (errors.length > 0) return { ok: false, errors };
-  return { ok: true, value: { role: role as UserRole } };
-}
-
 export type RoleChangeResult =
   | { ok: true; user: { id: string; name: string; role: UserRole } }
   | { ok: false; reason: Exclude<RoleChangeRefusal, "invalid"> }
@@ -254,53 +245,6 @@ export function changeUserRole(
 }
 
 // ---- メンバーのアカウントの作成と、仮のパスワード（#523） ----
-
-/** ID の決まり: 英小文字・数字・`-`・`_` だけで、3〜32 文字、先頭は英小文字。大文字は小文字にそろえず断る。 */
-export const USER_ID_MIN_LENGTH = 3;
-export const USER_ID_MAX_LENGTH = 32;
-const USER_ID_PATTERN = /^[a-z][a-z0-9_-]*$/;
-/** 名前の決まり: 前後の空白を除いて 1〜50 文字（見た目の文字（コードポイント）で数える）。改行・制御文字は使えない。 */
-export const USER_NAME_MAX_LENGTH = 50;
-const CONTROL_CHARS = /[\p{Cc}\u2028\u2029]/u;
-
-export type NewMemberInput = { userId: string; name: string };
-
-/** アカウントの作成の本文（`{ userId, name }`）を検証する。名前は前後の空白を除いた値にする。誤りは、何が悪いかとどう直すかの文言。 */
-export function validateNewMemberInput(body: unknown): ValidationResult<NewMemberInput> {
-  if (typeof body !== "object" || body === null || Array.isArray(body)) {
-    return {
-      ok: false,
-      errors: [
-        'リクエストの形式が正しくありません。{ "userId": ..., "name": ... } の JSON で送ってください',
-      ],
-    };
-  }
-  const { userId, name } = body as Record<string, unknown>;
-  const errors: string[] = unknownFieldErrors(body as Record<string, unknown>, ["userId", "name"]);
-  if (typeof userId !== "string" || userId === "") {
-    errors.push("ID を入力してください");
-  } else if (userId.length < USER_ID_MIN_LENGTH || userId.length > USER_ID_MAX_LENGTH) {
-    errors.push(
-      `ID は ${USER_ID_MIN_LENGTH}〜${USER_ID_MAX_LENGTH} 文字にしてください（今は ${[...userId].length} 文字）`,
-    );
-  } else if (!USER_ID_PATTERN.test(userId)) {
-    errors.push(
-      "ID に使えない文字があります。英小文字・数字・「-」・「_」だけを使い、先頭は英小文字にしてください（大文字は小文字に直してください）",
-    );
-  }
-  const trimmed = typeof name === "string" ? name.trim() : undefined;
-  if (trimmed === undefined || trimmed === "") {
-    errors.push("名前を入力してください");
-  } else if (CONTROL_CHARS.test(trimmed)) {
-    errors.push("名前に改行や制御文字は使えません。1 行の文字だけにしてください");
-  } else if ([...trimmed].length > USER_NAME_MAX_LENGTH) {
-    errors.push(
-      `名前は ${USER_NAME_MAX_LENGTH} 文字以内にしてください（今は ${[...trimmed].length} 文字）`,
-    );
-  }
-  if (errors.length > 0) return { ok: false, errors };
-  return { ok: true, value: { userId: userId as string, name: trimmed as string } };
-}
 
 /** 仮のパスワードの文字数。推測しにくい長さ（16 文字以上）にする。 */
 export const TEMPORARY_PASSWORD_LENGTH = 20;
@@ -380,19 +324,6 @@ export const REISSUE_REFUSAL_MESSAGES: Record<ReissueRefusal, string> = {
   suspended:
     "ログインを停止しているメンバーには、仮のパスワードを出し直せません。先にログインを再開してください",
 };
-
-/** 出し直しの本文を検証する。本文は受け付けない（無い・`{}` だけを通し、項目があれば 400。#527 の決まり）。 */
-export function validateReissueInput(body: unknown): ValidationResult<null> {
-  if (body === undefined) return { ok: true, value: null };
-  if (typeof body !== "object" || body === null || Array.isArray(body)) {
-    return { ok: false, errors: ["本文は送らないでください（送るなら空の {} にしてください）"] };
-  }
-  const errors = Object.keys(body).map(
-    (key) => `${key} は受け付けない項目です（この操作は本文の項目を受け付けません）`,
-  );
-  if (errors.length > 0) return { ok: false, errors };
-  return { ok: true, value: null };
-}
 
 export type ReissueResult =
   | { ok: true; user: User; temporaryPassword: string }

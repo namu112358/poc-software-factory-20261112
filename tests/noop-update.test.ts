@@ -3,14 +3,10 @@ import { describe, it } from "node:test";
 
 import { openDb, type Db } from "../src/lib/db/index.ts";
 import { buildTaskEditBody, saveTaskEdit, taskToEditValues } from "../src/lib/task-edit.ts";
-import {
-  getTask,
-  parseExpectedUpdatedAt,
-  updateTask,
-  updateTaskIfUnchanged,
-  validateTaskInput,
-  type Task,
-} from "../src/lib/tasks.ts";
+import { getTask } from "../src/lib/task-read.ts";
+import { updateTask, updateTaskIfUnchanged } from "../src/lib/task-store.ts";
+import { type Task } from "../src/lib/task-types.ts";
+import { parseExpectedUpdatedAt, validateTaskInput } from "../src/lib/task-validation.ts";
 
 // 何も変えないタスクの更新では、更新日時を進めない（#514）。
 // PATCH /api/tasks/:id と同じ順（本文の検証 → expectedUpdatedAt の有無で確認つきかを選ぶ）で、ライブラリの関数を呼ぶ。

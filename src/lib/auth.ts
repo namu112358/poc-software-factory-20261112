@@ -6,8 +6,22 @@ import { getDb, transaction, type Db } from "./db/index.ts";
 import { demoSessionSecret, newSessionToken, verifyDemoToken } from "./demo-session.ts";
 import { clearFailures, getLockState, recordFailure } from "./login-throttle.ts";
 import { hashPassword, verifyPassword } from "./password.ts";
-import type { ValidationResult } from "./tasks.ts";
+import type { ValidationResult } from "./task-types.ts";
+import { countCodePoints } from "./text-length.ts";
 import type { User } from "./users.ts";
+
+// セッションに写した記録を読む処理は login-session-info.ts に置き、今までどおりこのファイルからも読めるようにする。
+export {
+  formatFailedLoginNotice,
+  formatJstDateTime,
+  formatLockNotice,
+  formatPreviousLogin,
+  getFailedLoginsBefore,
+  getLockNotice,
+  getLoginWindow,
+  getPreviousLogin,
+  type LockNotice,
+} from "./login-session-info.ts";
 
 export const SESSION_COOKIE = "poc_session";
 export const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -59,70 +73,77 @@ export function login(
   userAgent: string | null = null,
   source: string | null = null,
 ): LoginResult {
-  const lock =
-    typeof userId === "string" ? getLockState(userId, db, now, source) : { locked: false as const };
+  // ID が文字列でなければ、照合もせず、失敗も数えない（数える相手がいない）。
+  if (typeof userId !== "string") return { ok: false, reason: "invalid" };
+  const lock = getLockState(userId, db, now, source);
   if (lock.locked) {
-    countFailedLogin(userId as string, db);
+    countFailedLogin(userId, db);
     return { ok: false, reason: "locked", retryAfterMinutes: lock.retryAfterMinutes };
   }
-  const user =
-    typeof userId === "string" && typeof password === "string"
-      ? authenticate(userId, password, db)
-      : undefined;
-  if (!user) {
-    if (typeof userId === "string") {
-      const locked = transaction(db, () => {
-        const state = recordFailure(userId, db, now, source);
-        countFailedLogin(userId, db);
-        return state;
-      });
-      if (locked.locked)
-        return { ok: false, reason: "lock-started", retryAfterMinutes: locked.retryAfterMinutes };
-    }
-    return { ok: false, reason: "invalid" };
-  }
-  const token = transaction(db, () => {
-    clearFailures(user.id, db, source);
-    const row = db
-      .prepare(
-        "SELECT last_login_at, failed_logins_since_login, locks_since_login, last_locked_at FROM users WHERE id = ?",
-      )
-      .get(user.id) as
-      | {
-          last_login_at: string | null;
-          failed_logins_since_login: number;
-          locks_since_login: number;
-          last_locked_at: string | null;
-        }
-      | undefined;
-    db.prepare(
-      "UPDATE users SET last_login_at = ?, failed_logins_since_login = 0, locks_since_login = 0, last_locked_at = NULL WHERE id = ?",
-    ).run(now.toISOString(), user.id);
-    // ログインの記録は、セッションを作る前に残す（作ったセッションが自分のログインを「確かめた」扱いにするため）。
-    db.prepare(
-      "INSERT INTO login_events (user_id, logged_in_at, user_agent, failed_logins_before) VALUES (?, ?, ?, ?)",
-    ).run(
-      user.id,
-      now.toISOString(),
-      normalizeUserAgent(userAgent),
-      row?.failed_logins_since_login ?? 0,
-    );
-    const sessionToken = createSession(
-      user.id,
-      db,
-      now,
-      row?.last_login_at ?? null,
-      userAgent,
-      row?.failed_logins_since_login ?? 0,
-    );
-    if (row && row.locks_since_login > 0) {
-      db.prepare(
-        "UPDATE sessions SET locks_before = ?, last_locked_at_before = ? WHERE token = ?",
-      ).run(row.locks_since_login, row.last_locked_at, sessionToken);
-    }
-    return sessionToken;
-  });
+  const user = typeof password === "string" ? authenticate(userId, password, db) : undefined;
+  if (!user) return recordFailedLogin(userId, db, now, source);
+  const token = transaction(db, () => startLoginSession(user, db, now, userAgent, source));
   return { ok: true, user, token };
+}
+
+/** ID・パスワードの誤りを数える。この誤りでロックしたら "lock-started"、そうでなければ "invalid" を返す。 */
+function recordFailedLogin(userId: string, db: Db, now: Date, source: string | null): LoginResult {
+  const locked = transaction(db, () => {
+    const state = recordFailure(userId, db, now, source);
+    countFailedLogin(userId, db);
+    return state;
+  });
+  if (locked.locked)
+    return { ok: false, reason: "lock-started", retryAfterMinutes: locked.retryAfterMinutes };
+  return { ok: false, reason: "invalid" };
+}
+
+/**
+ * ログインに成功した利用者のセッションを作り、トークンを返す（トランザクションの中で呼ぶ）。
+ * 失敗の回数を消し、最終ログイン日時を now にし、ログインの記録を残し、それまでの記録（前回のログイン・失敗とロックの回数）をセッションに写す。
+ */
+function startLoginSession(
+  user: User,
+  db: Db,
+  now: Date,
+  userAgent: string | null,
+  source: string | null,
+): string {
+  clearFailures(user.id, db, source);
+  const row = db
+    .prepare(
+      "SELECT last_login_at, failed_logins_since_login, locks_since_login, last_locked_at FROM users WHERE id = ?",
+    )
+    .get(user.id) as
+    | {
+        last_login_at: string | null;
+        failed_logins_since_login: number;
+        locks_since_login: number;
+        last_locked_at: string | null;
+      }
+    | undefined;
+  db.prepare(
+    "UPDATE users SET last_login_at = ?, failed_logins_since_login = 0, locks_since_login = 0, last_locked_at = NULL WHERE id = ?",
+  ).run(now.toISOString(), user.id);
+  const failedLoginsBefore = row?.failed_logins_since_login ?? 0;
+  // ログインの記録は、セッションを作る前に残す（作ったセッションが自分のログインを「確かめた」扱いにするため）。
+  db.prepare(
+    "INSERT INTO login_events (user_id, logged_in_at, user_agent, failed_logins_before) VALUES (?, ?, ?, ?)",
+  ).run(user.id, now.toISOString(), normalizeUserAgent(userAgent), failedLoginsBefore);
+  const sessionToken = createSession(
+    user.id,
+    db,
+    now,
+    row?.last_login_at ?? null,
+    userAgent,
+    failedLoginsBefore,
+  );
+  if (row && row.locks_since_login > 0) {
+    db.prepare(
+      "UPDATE sessions SET locks_before = ?, last_locked_at_before = ? WHERE token = ?",
+    ).run(row.locks_since_login, row.last_locked_at, sessionToken);
+  }
+  return sessionToken;
 }
 
 export function createSession(
@@ -199,64 +220,6 @@ function countFailedLogin(userId: string, db: Db): void {
   ).run(userId);
 }
 
-/**
- * 有効なセッションの「ログインした時点で、前回のログインのあとにパスワードを誤ったログインの回数」を返す。
- * ログインした時点で決まり、そのあとの失敗では変わらない。期限切れ・不明なトークンは undefined。本人のセッションからだけ読む。
- */
-export function getFailedLoginsBefore(
-  token: string | undefined,
-  db: Db = getDb(),
-  now: Date = new Date(),
-): number | undefined {
-  if (!token) return undefined;
-  const row = db
-    .prepare("SELECT failed_logins_before FROM sessions WHERE token = ? AND expires_at > ?")
-    .get(token, now.toISOString()) as { failed_logins_before: number } | undefined;
-  return row?.failed_logins_before;
-}
-
-/** ログイン後の失敗の知らせの文言。回数が 0 以下（または不明）なら出さない（undefined）。 */
-export function formatFailedLoginNotice(count: number | undefined): string | undefined {
-  if (!count || count < 1) return undefined;
-  return `前回のログインのあと、パスワードを誤ったログインが ${count} 回ありました`;
-}
-
-export type LockNotice = {
-  /** 前回のログインのあと、このログインまでにロックされた回数（1 以上）。 */
-  count: number;
-  /** 最後にロックされた日時（ISO 8601・UTC）。 */
-  lastLockedAt: string;
-};
-
-/**
- * 有効なセッションの「ログインした時点で、前回のログインのあとにロックされた回数と最後の日時」を返す。
- * ログインした時点で決まり、そのあとのロックでは変わらない。ロックされていなければ null、期限切れ・不明なトークンは undefined。
- * 本人のセッションからだけ読む。
- */
-export function getLockNotice(
-  token: string | undefined,
-  db: Db = getDb(),
-  now: Date = new Date(),
-): LockNotice | null | undefined {
-  if (!token) return undefined;
-  const row = db
-    .prepare(
-      "SELECT locks_before, last_locked_at_before FROM sessions WHERE token = ? AND expires_at > ?",
-    )
-    .get(token, now.toISOString()) as
-    | { locks_before: number; last_locked_at_before: string | null }
-    | undefined;
-  if (!row) return undefined;
-  if (row.locks_before < 1 || !row.last_locked_at_before) return null;
-  return { count: row.locks_before, lastLockedAt: row.last_locked_at_before };
-}
-
-/** ログイン後のロックの知らせの文言。ロックされていない（null・不明）なら出さない（undefined）。 */
-export function formatLockNotice(notice: LockNotice | null | undefined): string | undefined {
-  if (!notice) return undefined;
-  return `前回のログインのあと、ログインが ${notice.count} 回ロックされました（最後は ${formatJstDateTime(notice.lastLockedAt)}）`;
-}
-
 /** User-Agent の保存できる長さの上限（文字数）。これより長いものは切って保存する。 */
 export const USER_AGENT_MAX_LENGTH = 512;
 
@@ -269,46 +232,6 @@ export function normalizeUserAgent(userAgent: string | null | undefined): string
 
 function newDeviceId(): string {
   return randomBytes(16).toString("hex");
-}
-
-/**
- * 有効なセッションの「前回のログイン」（このセッションでログインする 1 つ前のログイン日時。ISO 8601・UTC）を返す。
- * 前回が無ければ null。期限切れ・不明なトークンは undefined。本人のセッションからだけ読む。
- */
-export function getPreviousLogin(
-  token: string | undefined,
-  db: Db = getDb(),
-  now: Date = new Date(),
-): string | null | undefined {
-  if (!token) return undefined;
-  const row = db
-    .prepare("SELECT previous_login_at FROM sessions WHERE token = ? AND expires_at > ?")
-    .get(token, now.toISOString()) as { previous_login_at: string | null } | undefined;
-  return row ? row.previous_login_at : undefined;
-}
-
-/** 前回のログインのヘッダーの表示。日時は日本時間の「YYYY/MM/DD HH:mm」、前回が無ければ「なし」。 */
-export function formatPreviousLogin(previousLoginAt: string | null): string {
-  if (!previousLoginAt) return "前回のログイン: なし";
-  return `前回のログイン: ${formatJstDateTime(previousLoginAt)}`;
-}
-
-/** ISO 8601 の日時を、日本時間の「YYYY/MM/DD HH:mm」にする。 */
-export function formatJstDateTime(iso: string): string {
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat("en-US", {
-      timeZone: "Asia/Tokyo",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-    })
-      .formatToParts(new Date(iso))
-      .map((p) => [p.type, p.value]),
-  );
-  return `${parts.year}/${parts.month}/${parts.day} ${parts.hour}:${parts.minute}`;
 }
 
 /**
@@ -400,7 +323,7 @@ export function validatePasswordChangeInput(body: unknown): ValidationResult<Pas
   ]);
   if (typeof currentPassword !== "string" || currentPassword === "")
     errors.push("今のパスワードを入力してください");
-  if (typeof newPassword !== "string" || [...newPassword].length < MIN_PASSWORD_LENGTH) {
+  if (typeof newPassword !== "string" || countCodePoints(newPassword) < MIN_PASSWORD_LENGTH) {
     errors.push(`新しいパスワードは ${MIN_PASSWORD_LENGTH} 文字以上で入力してください`);
   } else if (newPassword === currentPassword) {
     errors.push("新しいパスワードは今のパスワードと別のものにしてください");
@@ -448,25 +371,4 @@ export function changePassword(
     clearFailures(userId, db);
   });
   return { ok: true };
-}
-
-/**
- * 有効なセッションの、ログインした時点の「前回のログイン」と「今回のログイン」の日時（ISO 8601・UTC）。
- * 期限切れ・不明なトークン・ログインの日時が記録されていない古いセッションは undefined。
- */
-export function getLoginWindow(
-  token: string | undefined,
-  db: Db = getDb(),
-  now: Date = new Date(),
-): { previousLoginAt: string | null; loginAt: string } | undefined {
-  if (!token) return undefined;
-  const row = db
-    .prepare(
-      "SELECT previous_login_at, created_at FROM sessions WHERE token = ? AND expires_at > ?",
-    )
-    .get(token, now.toISOString()) as
-    | { previous_login_at: string | null; created_at: string | null }
-    | undefined;
-  if (!row || !row.created_at) return undefined;
-  return { previousLoginAt: row.previous_login_at, loginAt: row.created_at };
 }

@@ -19,21 +19,19 @@ import { listMyDueTasks } from "../src/lib/my-attention.ts";
 import { listOverdueTasks } from "../src/lib/overdue.ts";
 import { addTag, listTagCounts, listTags } from "../src/lib/tags.ts";
 import { countTasksByStatus } from "../src/lib/task-count.ts";
+import { RESTORE_DAYS } from "../src/lib/task-dates.ts";
 import { requestRestoreTask } from "../src/lib/task-delete.ts";
+import { getTask, listAssignees, listTasks } from "../src/lib/task-read.ts";
 import {
-  RESTORE_DAYS,
   completeTasks,
   createTask,
   deleteTask,
   duplicateTask,
-  getTask,
-  listAssignees,
   listDeletedTasks,
-  listTasks,
   restoreTask,
   updateTask,
   updateTaskIfUnchanged,
-} from "../src/lib/tasks.ts";
+} from "../src/lib/task-store.ts";
 
 // シードのタスク 3 は sato が担当（進行中・期限 2026-11-14）、タスク 4 は tanaka が担当（未着手）。
 const DAY = 24 * 60 * 60 * 1000;

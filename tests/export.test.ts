@@ -13,7 +13,7 @@ import {
   parseTaskFilter,
 } from "../src/lib/export.ts";
 import { addTag } from "../src/lib/tags.ts";
-import { createTask } from "../src/lib/tasks.ts";
+import { createTask } from "../src/lib/task-store.ts";
 
 /** RFC 4180 の CSV を読む（テスト用の最小の実装）。 */
 function parseCsv(text: string): string[][] {

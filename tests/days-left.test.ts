@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { formatDaysLeft, todayInJapan } from "../src/lib/tasks.ts";
+import { formatDaysLeft, todayInJapan } from "../src/lib/task-dates.ts";
 
 const today = "2026-11-12";
 

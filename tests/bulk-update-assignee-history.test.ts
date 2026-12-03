@@ -4,7 +4,8 @@ import { describe, it } from "node:test";
 import { formatAssigneeChange, listAssigneeChanges } from "../src/lib/assignee-history.ts";
 import { updateTasks, validateBulkUpdateInput } from "../src/lib/bulk-update.ts";
 import { openDb, type Db } from "../src/lib/db/index.ts";
-import { getTask, updateTask } from "../src/lib/tasks.ts";
+import { getTask } from "../src/lib/task-read.ts";
+import { updateTask } from "../src/lib/task-store.ts";
 
 // まとめて替えたときの担当者の変更の履歴（#340）。
 // 初期データの担当者: 1 sato、2 suzuki、3 sato、4 tanaka、5 suzuki、6 sato、7 tanaka。
