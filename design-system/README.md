@@ -28,6 +28,7 @@ npm run storybook   # http://localhost:6006 で部品を見る
 - `src/styles/globals.css` — Storybook 用の入り口（Tailwind の初期化・トークン・テーマ・body の見た目）。
 - `src/components/<名前>/` — 部品。`<名前>.tsx`・`<名前>.stories.tsx`・`<名前>.mdx`（Docs）の 3 つをそろえる。手本は `button/`。
 - `src/foundations/` — トークンの見本のページ。
+- `src/poc-ui-sdk/` — UI SDK（`@ui-sdk/react`）で部品を作る試し。本採用は決まっておらず、`npm run lint` の対象にも入っていない。結果はリポジトリの `docs/results/ui-sdk-poc.md` にある。
 - `docs/tokens.md` — 試作のモックの変数との対応表。
 
 ## 作り方の決まり
