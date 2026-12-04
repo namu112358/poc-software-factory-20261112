@@ -7,10 +7,10 @@
     "storybook": "storybook dev -p 6007",
     "build": "storybook build -o storybook-static",
     "typecheck": "tsc --noEmit",
-    "lint": "oxlint -c .oxlintrc.json src",
-    "lint:generated": "oxlint -c .oxlintrc.json shadcn",
+    "lint": "oxlint -c oxlint.poc.json src",
+    "lint:generated": "oxlint -c oxlint.poc.json shadcn",
     "test": "vitest run",
-    "size": "vite build --config vite.size.config.ts"
+    "size": "node scripts/size.mjs"
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",

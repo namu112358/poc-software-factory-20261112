@@ -17,5 +17,5 @@
       "@uisdk/*": ["./shadcn/uisdk/*"]
     }
   },
-  "include": ["src", "shadcn", "size", ".storybook", "vitest.config.ts", "vite.size.config.ts"]
+  "include": ["src", "shadcn", ".storybook", "vitest.config.ts"]
 }
