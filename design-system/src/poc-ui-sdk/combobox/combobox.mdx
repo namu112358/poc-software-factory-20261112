@@ -1,0 +1,43 @@
+import { Meta, Canvas, Controls, Stories } from "@storybook/addon-docs/blocks";
+import * as ComboboxStories from "./combobox.stories";
+
+<Meta of={ComboboxStories} />
+
+# Combobox
+
+名前を打って絞り込みながら、候補から 1 つを選ぶ欄。UI SDK（`@ui-sdk/react/combobox`）で作った試しの部品（本採用は未定）。名前（Label）とあわせて描く。
+
+<Canvas of={ComboboxStories.Default} />
+<Controls of={ComboboxStories.Default} />
+
+## 使う場面
+
+- 担当・分類など、候補が多く、名前の一部を打って探して 1 つを選んでもらうとき。
+- 選ぶ値が、候補の中のどれかに決まっているとき（打った文字そのものは値にならない）。
+
+## 使わない場面
+
+- 候補が少なく、打って探すまでもないときには使わない（Select を使う）。
+- 候補に無い文字を自由に入れてもらうときには使わない（Input を使う）。
+- 複数を選ぶときには使わない。
+- 名前を付けない欄には使わない。名前（`label`）は必ず渡す。
+
+## 書き方の決まり
+
+- 候補は `items` に `{ value, label }` の並びで渡す。`label` が画面に出て、絞り込みの対象になる。
+- 値は、選んだ項目の `value`（未選択は `null`）。`value` を渡すと外で持ち、省くと部品が持つ（はじめの値は `defaultValue`）。
+- 欄の文字をすべて消すと、未選択（`null`）になる。何も選ばずに候補を閉じると、欄は選んである項目の名前に戻る。
+- 当てはまる候補が無いときの文言は `emptyText` で変えられる。
+
+## キーボード
+
+| キー         | 動き                                         |
+| ------------ | -------------------------------------------- |
+| 文字を打つ   | 候補を開き、打った文字を含む項目だけに絞る   |
+| ↓・↑         | 候補を開き、指す項目を移す（フォーカスは欄） |
+| Enter        | 指している項目を選ぶ                         |
+| Esc          | 候補を閉じる（フォーカスは欄に残る）         |
+
+## すべての状態
+
+<Stories />

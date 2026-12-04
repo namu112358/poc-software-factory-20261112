@@ -123,12 +123,12 @@ export const WithDisabled: Story = {
     const first = canvas.getByRole("tab", { name: "最初" });
     const disabled = canvas.getByRole("tab", { name: "準備中" });
     const last = canvas.getByRole("tab", { name: "最後" });
-    // Base UI の押せないタブは disabled 属性ではなく aria-disabled で、読み上げに「押せない」と伝える。
+    // 押せないタブは、いまの部品（Base UI）と同じく、disabled 属性ではなく aria-disabled で、読み上げに「押せない」と伝える。
     await expect(disabled).toHaveAttribute("aria-disabled", "true");
 
     await userEvent.tab();
     await expect(first).toHaveFocus();
-    // Base UI では、押せないタブにも矢印キーで止まる（読み上げでタブがあることを伝えるため）。選ばれはしない。
+    // UI SDK でも、押せないタブにも矢印キーで止まる（読み上げでタブがあることを伝えるため）。選ばれはしない。
     await userEvent.keyboard("{ArrowRight}");
     await expect(disabled).toHaveFocus();
     await userEvent.keyboard("{Enter}");

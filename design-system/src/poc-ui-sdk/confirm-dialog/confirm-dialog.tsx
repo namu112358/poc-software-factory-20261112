@@ -25,6 +25,11 @@ type ConfirmQuestion = {
   confirmLabel: React.ReactNode;
   /** やめるボタンの文言。 */
   cancelLabel?: React.ReactNode;
+  /**
+   * エージェントが同意するボタンを押す前に、人に尋ねる文（UI SDK の `data-agent-confirm`）。
+   * 渡すと、エージェントは人の許しなしに同意できない。人の操作には影響しない。
+   */
+  agentConfirm?: string;
 };
 
 // 暗くする幕の色のトークンが無いので、PoC では文字の色を薄くして代わりにしている（結果の文書に書いた）。
@@ -41,6 +46,7 @@ function ConfirmBody({
   description,
   confirmLabel,
   cancelLabel = "やめる",
+  agentConfirm,
 }: ConfirmQuestion) {
   return (
     <>
@@ -54,7 +60,11 @@ function ConfirmBody({
         <AlertDialogClose className={buttonVariants({ variant: "secondary" })}>
           {cancelLabel}
         </AlertDialogClose>
-        <AlertDialogClose value="confirm" className={buttonVariants({ variant: "primary" })}>
+        <AlertDialogClose
+          value="confirm"
+          data-agent-confirm={agentConfirm}
+          className={buttonVariants({ variant: "primary" })}
+        >
           {confirmLabel}
         </AlertDialogClose>
       </div>
