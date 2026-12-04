@@ -1,0 +1,13 @@
+{
+  "$schema": "../../node_modules/oxlint/configuration_schema.json",
+  "extends": [
+    "../../node_modules/textlint-rule-preset-development-rule/typescript/oxlint/base.json",
+    "../../node_modules/textlint-rule-preset-development-rule/typescript/oxlint/react.json"
+  ],
+  "options": {
+    "typeAware": true,
+    "reportUnusedDisableDirectives": "error",
+    "respectEslintDisableDirectives": false,
+    "denyWarnings": true
+  }
+}
