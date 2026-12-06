@@ -6,5 +6,5 @@ import { countTasksByAssignee } from "@/lib/assignee-count";
 export async function GET() {
   const user = await requireApiUser();
   if (user instanceof NextResponse) return user;
-  return NextResponse.json({ counts: countTasksByAssignee() });
+  return NextResponse.json({counts:countTasksByAssignee()})
 }
