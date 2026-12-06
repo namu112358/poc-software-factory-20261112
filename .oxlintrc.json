@@ -1,9 +1,9 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "extends": [
-    "./node_modules/textlint-rule-preset-development-rule/typescript/oxlint/base.json",
-    "./node_modules/textlint-rule-preset-development-rule/typescript/oxlint/react.json",
-    "./node_modules/textlint-rule-preset-development-rule/typescript/oxlint/next.json"
+    "./node_modules/textlint-rule-preset-check-presets/typescript/oxlint/base.json",
+    "./node_modules/textlint-rule-preset-check-presets/typescript/oxlint/react.json",
+    "./node_modules/textlint-rule-preset-check-presets/typescript/oxlint/next.json"
   ],
   "options": {
     "typeAware": true,

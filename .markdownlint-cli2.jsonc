@@ -1,7 +1,7 @@
-// Markdown の形の検査（npm run lint:md）。ルールは development-rule の文書向けの設定をそのまま使う。
+// Markdown の形の検査（npm run lint:md）。ルールは check-presets の文書向けの設定をそのまま使う。
 {
   "config": {
-    "extends": "./node_modules/textlint-rule-preset-development-rule/document/markdownlint.json",
+    "extends": "./node_modules/textlint-rule-preset-check-presets/document/markdownlint.json",
   },
   // 外から写した Skills は、手で直さない（scripts/sync-skills.sh で更新する）
   "ignores": ["**/node_modules/**", ".claude/skills/**"],

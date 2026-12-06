@@ -1,1 +1,1 @@
-{ "rules": { "preset-development-rule": true } }
+{ "rules": { "preset-check-presets": true } }

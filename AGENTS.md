@@ -19,23 +19,31 @@ GitHub のイベントで起動する Claude Code の Routines（scheduled tasks
 
 ### コマンド
 
-- `npm run typecheck` — 型チェック
-- `npm run format` — 整形（Oxfmt）。commit の前に流す。CI は `npm run format:check` で、整形されているかを確かめる
-- `npm run lint` — コードと文書の検査。次の 3 つをまとめて流す
-  - `npm run lint:code` — コード（Oxlint。設定は `.oxlintrc.json`）
-  - `npm run lint:docs` — 文書の書き方（textlint）
-  - `npm run lint:md` — Markdown の形（markdownlint）
+- `npm run typecheck`: 型チェック
+- `npm run format`: 整形（Oxfmt）。commit の前に流す。CI は `npm run format:check` で、整形されているかを確かめる
+- `npm run lint`: コードと文書の検査。次の 3 つをまとめて流す
+  - `npm run lint:code`: コード（Oxlint。設定は `.oxlintrc.json`）
+  - `npm run lint:docs`: 文書の書き方（textlint）
+  - `npm run lint:md`: Markdown の形（markdownlint）
 
-検査のルールは、[namu112358/development-rule](https://github.com/namu112358/development-rule) のものをそのまま使う（理由はその README の表にある）。整形は Oxfmt の既定の形で、設定（`.oxfmtrc.json`）は development-rule の README のとおりに書き、整形しないファイルだけを足している。このリポジトリでは、ルールを切ったり緩めたりしない。
+検査のルールは、[namu112358/check-presets](https://github.com/namu112358/check-presets) のものをそのまま使う（理由はその README の表にある）。整形は Oxfmt の既定の形で、設定（`.oxfmtrc.json`）は check-presets の `typescript/oxfmt.json` と同じ中身に、整形しないファイルだけを足している。このリポジトリでは、ルールを切ったり緩めたりしない。
 
-- 例外は 1 つだけ。タスク一覧の表（`src/app/tasks/task-table.tsx`・`task-row-cells.tsx`）では、`jsx-a11y/prefer-tag-over-role` を切っている（`.oxlintrc.json` の `overrides`）。
-  - 理由: 狭い画面で CSS が表の並べ方を変えるので、表として読み上げられるように `role` を重ねて付けているため。
+- check-presets は、tag ではなく commit の SHA で指す（`package.json`）。いまは v1.2.0 の commit。check-presets の README は tag で入れる形を案内しているが、それに従わない。
+  - 理由: tag は持ち主が別の commit に付け替えられ、次に `npm install` や lock の作り直しをしたときに、付け替えた先のコードが入るため。
+
+- 例外は 2 つだけ。
+  - タスク一覧の表（`src/app/tasks/task-table.tsx`・`task-row-cells.tsx`）では、`jsx-a11y/prefer-tag-over-role` を切っている（`.oxlintrc.json` の `overrides`）。
+    - 理由: 狭い画面で CSS が表の並べ方を変えるので、表として読み上げられるように `role` を重ねて付けているため。
+  - コード中のコメントを禁じるルール（`check-presets/no-comments`）の違反のうち、check-presets に移る前からあったものは据え置いている。その一覧が `oxlint-suppressions.json`。新しい違反は止まる。
+    - 理由: 今あるコードのせいで、すべての PR がマージできなくなるのを避けるため。check-presets が今あるリポジトリに勧める形。
+    - 一覧は減らす一方にする。コメントを消して違反が減ると、一覧に残った分で Oxlint が落ちる。`npx oxlint --prune-suppressions` で一覧から消す。
+    - `oxlint --suppress-all` は流さない。Oxlint の誤りの文はこれを勧めるが、流すと新しい違反まで一覧に載る。新しい違反は、コメントを消して直す。
 
 - 違反が 1 つでもあると、`npm run lint` が止まる。出た場所を直す。無効化のコメント（`oxlint-disable`・`textlint-disable` など）は足さない。
 - 文書の書き方の検査には、止めるもの（error）と、知らせるだけのもの（warning）がある。warning は止まらないが、触った文書では増やさず、できる範囲で減らす。
 
-- `npm test` — 単体テスト（Node 標準のテストランナー `node:test`）
-- `npm run build` — 本番ビルド
+- `npm test`: 単体テスト（Node 標準のテストランナー `node:test`）
+- `npm run build`: 本番ビルド
 
 ### ログインと API の決め事
 
@@ -50,7 +58,7 @@ GitHub のイベントで起動する Claude Code の Routines（scheduled tasks
 4. 新しい外部ライブラリは追加しない。
    - デザインシステムの部品を動かすための依存（`@base-ui/react`・`class-variance-authority`・`clsx`・`tailwind-merge`・`tailwindcss`・`@tailwindcss/postcss`。版は `design-system/package.json` と同じ）は例外。
    - アプリの側の記録（OpenTelemetry のトレース）を Checkly へ送るための依存（`@vercel/otel`・`@opentelemetry/api`・`@opentelemetry/sdk-trace-base`）も例外（試している段階。`src/instrumentation.ts`）。
-   - コードと文書の検査・整形の道具（`oxlint`・`oxlint-tsgolint`・`oxfmt`・`textlint`・`markdownlint-cli2`・`textlint-rule-preset-development-rule`）も例外（試している段階。開発のときだけ使い、アプリには入らない）。
+   - コードと文書の検査・整形の道具（`oxlint`・`oxlint-tsgolint`・`oxfmt`・`textlint`・`markdownlint-cli2`・`textlint-rule-preset-check-presets`）も例外（試している段階。開発のときだけ使い、アプリには入らない）。
 5. ロジックを追加・変更したら `tests/` に単体テストを追加する。
 6. 変更は依頼された範囲にとどめる。
 7. スキーマを変えるときは `src/lib/db/migrations.ts` の末尾に新しい番号のマイグレーションを追加する。既存のマイグレーションは書き換えない。番号 1〜20 は `src/lib/db/migrations-001-020.ts` にある（ファイルの行数の上限のために分けた）。
@@ -69,11 +77,11 @@ Storybook で部品を作るデザインシステムの見本（本採用は未�
 
 ### コマンド（`design-system/` で実行する）
 
-- `npm run typecheck` — 型チェック
-- `npm run lint` — 部品にトークン以外の色・任意の値（`p-[13px]` など）・`style` 属性が無いかを確かめる
-- `npm test` — Stories をテストとして Chromium で動かす（play の確かめと axe の検査）。Storybook の Vitest 連携
-- `npm run build` — Storybook を書き出す
-- `npm run storybook` — 手元で Storybook を開く（http://localhost:6006）
+- `npm run typecheck`: 型チェック
+- `npm run lint`: 部品にトークン以外の色・任意の値（`p-[13px]` など）・`style` 属性が無いかを確かめる
+- `npm test`: Stories をテストとして Chromium で動かす（play の確かめと axe の検査）。Storybook の Vitest 連携
+- `npm run build`: Storybook を書き出す
+- `npm run storybook`: 手元で Storybook を開く（http://localhost:6006）
 
 ### 規約
 
@@ -101,9 +109,9 @@ Storybook で部品を作るデザインシステムの見本（本採用は未�
 
 ### コマンド（リポジトリの直下で実行する）
 
-- `npm --prefix e2e ci` — 依存を入れる
-- `npm --prefix e2e run typecheck` — 型チェック
-- `npm --prefix e2e test` — すべてのシナリオを、起動したアプリに当てる（先に `npm run build`）
+- `npm --prefix e2e ci`: 依存を入れる
+- `npm --prefix e2e run typecheck`: 型チェック
+- `npm --prefix e2e test`: すべてのシナリオを、起動したアプリに当てる（先に `npm run build`）
 
 ### 規約
 
