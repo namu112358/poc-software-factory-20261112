@@ -26,7 +26,7 @@ GitHub のイベントで起動する Claude Code の Routines（scheduled tasks
   - `npm run lint:docs` — 文書の書き方（textlint）
   - `npm run lint:md` — Markdown の形（markdownlint）
 
-検査のルールは、[namu112358/development-rule](https://github.com/namu112358/development-rule) のものをそのまま使う（理由はその README の表にある）。整形は Oxfmt の既定の形で、設定（`.oxfmtrc.json`）は development-rule の README のとおりに書き、整形しないファイルだけを足している。このリポジトリでは、ルールを切ったり緩めたりしない。
+検査のルールは、[namu112358/check-presets](https://github.com/namu112358/check-presets) のものをそのまま使う（理由はその README の表にある）。整形は Oxfmt の既定の形で、設定（`.oxfmtrc.json`）は check-presets の `typescript/oxfmt.json` と同じ中身に、整形しないファイルだけを足している。このリポジトリでは、ルールを切ったり緩めたりしない。
 
 - 例外は 1 つだけ。タスク一覧の表（`src/app/tasks/task-table.tsx`・`task-row-cells.tsx`）では、`jsx-a11y/prefer-tag-over-role` を切っている（`.oxlintrc.json` の `overrides`）。
   - 理由: 狭い画面で CSS が表の並べ方を変えるので、表として読み上げられるように `role` を重ねて付けているため。
@@ -50,7 +50,7 @@ GitHub のイベントで起動する Claude Code の Routines（scheduled tasks
 4. 新しい外部ライブラリは追加しない。
    - デザインシステムの部品を動かすための依存（`@base-ui/react`・`class-variance-authority`・`clsx`・`tailwind-merge`・`tailwindcss`・`@tailwindcss/postcss`。版は `design-system/package.json` と同じ）は例外。
    - アプリの側の記録（OpenTelemetry のトレース）を Checkly へ送るための依存（`@vercel/otel`・`@opentelemetry/api`・`@opentelemetry/sdk-trace-base`）も例外（試している段階。`src/instrumentation.ts`）。
-   - コードと文書の検査・整形の道具（`oxlint`・`oxlint-tsgolint`・`oxfmt`・`textlint`・`markdownlint-cli2`・`textlint-rule-preset-development-rule`）も例外（試している段階。開発のときだけ使い、アプリには入らない）。
+   - コードと文書の検査・整形の道具（`oxlint`・`oxlint-tsgolint`・`oxfmt`・`textlint`・`markdownlint-cli2`・`textlint-rule-preset-check-presets`）も例外（試している段階。開発のときだけ使い、アプリには入らない）。
 5. ロジックを追加・変更したら `tests/` に単体テストを追加する。
 6. 変更は依頼された範囲にとどめる。
 7. スキーマを変えるときは `src/lib/db/migrations.ts` の末尾に新しい番号のマイグレーションを追加する。既存のマイグレーションは書き換えない。番号 1〜20 は `src/lib/db/migrations-001-020.ts` にある（ファイルの行数の上限のために分けた）。
