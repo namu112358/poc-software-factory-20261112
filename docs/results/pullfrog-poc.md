@@ -77,7 +77,7 @@ Actions の画面から、依頼文を渡して 2 回起動した。
   - 個人の契約の規約は、ログイン情報を他人に渡すこと、アカウントを他人に使わせること、API キー以外での自動の利用を禁じている（[Consumer Terms](https://www.anthropic.com/legal/consumer-terms)）。
 - **依存パッケージを入れられなかった。** `npm ci` が、`namu112358/development-rule` を git で取るところで `Permission denied (publickey)` になり、Pullfrog は依存なしで動いた。
   - CI の `app-check` も、2026-12-04 から同じ誤りで落ちていた（Pullfrog を入れる前から）。development-rule は check-presets に置き換わり、指していた commit が無くなっていた。
-  - 依存を check-presets に替えて `npm ci` は通るようにした。ただし check-presets で増えたルールの違反が残り、lint はまだ落ちる。
+  - 依存を check-presets に替えて、`npm ci` と lint が通るようにした。check-presets で増えたルールの違反は、コードのものを一覧に載せて据え置き、文書のものは直した。
 - **レビューの結果が、Mergify の条件にならない。** レビューを通った PR も、自動ではキューに入らず、`merge:requested` を付けても条件（`factory-reviewed`）を満たさない。Pullfrog は結論をチェックとして出せる（`review.approval-check`）ので、条件をそれに置き換える道はある（試していない）。
 - **Pullfrog の PR は、Routine の起動の条件に当たらない。** ブランチが `claude/` で始まらないので、Routine を動かしていても、Pullfrog の PR はレビューも修正もされない。
 

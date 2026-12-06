@@ -1,0 +1,1247 @@
+{
+  ".claude/hooks/bash-guard.mjs": {
+    "check-presets/no-comments": {
+      "count": 18
+    }
+  },
+  "postcss.config.mjs": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "scripts/factory/claim-core.ts": {
+    "check-presets/no-comments": {
+      "count": 4
+    }
+  },
+  "scripts/factory/claim.ts": {
+    "check-presets/no-comments": {
+      "count": 22
+    }
+  },
+  "scripts/factory/cmd/budget.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "scripts/factory/cmd/ci-wait.ts": {
+    "check-presets/no-comments": {
+      "count": 3
+    }
+  },
+  "scripts/factory/cmd/commits-after.ts": {
+    "check-presets/no-comments": {
+      "count": 3
+    }
+  },
+  "scripts/factory/cmd/gate.ts": {
+    "check-presets/no-comments": {
+      "count": 10
+    }
+  },
+  "scripts/factory/cmd/github.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "scripts/factory/cmd/handled.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "scripts/factory/cmd/issues.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "scripts/factory/cmd/main-broken.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "scripts/factory/cmd/merge-check.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "scripts/factory/cmd/open-prs.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "scripts/factory/cmd/open-state.ts": {
+    "check-presets/no-comments": {
+      "count": 3
+    }
+  },
+  "scripts/factory/cmd/pick.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "scripts/factory/cmd/precheck.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "scripts/factory/cmd/relabel.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "scripts/factory/cmd/rest-get.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "scripts/factory/cmd/rest-write.ts": {
+    "check-presets/no-comments": {
+      "count": 7
+    }
+  },
+  "scripts/factory/cmd/review-check.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "scripts/factory/cmd/review-marks.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "scripts/factory/cmd/review-status.ts": {
+    "check-presets/no-comments": {
+      "count": 4
+    }
+  },
+  "scripts/factory/cmd/session-id.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "scripts/factory/cmd/stalled.ts": {
+    "check-presets/no-comments": {
+      "count": 16
+    }
+  },
+  "scripts/factory/cmd/wait.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "scripts/factory/core/budget.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "scripts/factory/core/checks.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "scripts/factory/core/ci-wait.ts": {
+    "check-presets/no-comments": {
+      "count": 6
+    }
+  },
+  "scripts/factory/core/commits.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "scripts/factory/core/gate.ts": {
+    "check-presets/no-comments": {
+      "count": 25
+    }
+  },
+  "scripts/factory/core/handled.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "scripts/factory/core/labels.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "scripts/factory/core/marks.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "scripts/factory/core/merge-check.ts": {
+    "check-presets/no-comments": {
+      "count": 3
+    }
+  },
+  "scripts/factory/core/pick.ts": {
+    "check-presets/no-comments": {
+      "count": 11
+    }
+  },
+  "scripts/factory/core/precheck.ts": {
+    "check-presets/no-comments": {
+      "count": 10
+    }
+  },
+  "scripts/factory/core/queue.ts": {
+    "check-presets/no-comments": {
+      "count": 8
+    }
+  },
+  "scripts/factory/core/relabel.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "scripts/factory/core/repo.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "scripts/factory/core/rest-get.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "scripts/factory/core/rest-write.ts": {
+    "check-presets/no-comments": {
+      "count": 14
+    }
+  },
+  "scripts/factory/core/review-status.ts": {
+    "check-presets/no-comments": {
+      "count": 4
+    }
+  },
+  "scripts/factory/core/session.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "scripts/factory/core/stalled-pr.ts": {
+    "check-presets/no-comments": {
+      "count": 23
+    }
+  },
+  "scripts/factory/core/stalled.ts": {
+    "check-presets/no-comments": {
+      "count": 14
+    }
+  },
+  "scripts/factory/core/wait.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/api/absence/route.ts": {
+    "check-presets/no-comments": {
+      "count": 3
+    }
+  },
+  "src/app/api/app-name/route.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/api/assignees/route.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/api/health/route.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/api/login-notices/route.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "src/app/api/login/route.ts": {
+    "check-presets/no-comments": {
+      "count": 3
+    }
+  },
+  "src/app/api/logout-all/route.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "src/app/api/logout/route.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/api/me/route.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "src/app/api/now/route.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "src/app/api/password/route.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "src/app/api/ping/route.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/api/priorities/route.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/api/request-id/route.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "src/app/api/runtime/route.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/api/server-time/route.ts": {
+    "check-presets/no-comments": {
+      "count": 3
+    }
+  },
+  "src/app/api/sessions/[id]/route.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "src/app/api/sessions/route.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "src/app/api/statuses/route.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/api/tags/rename/route.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "src/app/api/tags/route.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/api/task-count/route.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/api/tasks/[id]/comments/[commentId]/restore/route.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/api/tasks/[id]/comments/[commentId]/route.ts": {
+    "check-presets/no-comments": {
+      "count": 3
+    }
+  },
+  "src/app/api/tasks/[id]/comments/route.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/api/tasks/[id]/duplicate/route.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/api/tasks/[id]/extensions/[extensionId]/approve/route.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "src/app/api/tasks/[id]/extensions/[extensionId]/reject/route.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/api/tasks/[id]/extensions/[extensionId]/route.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/api/tasks/[id]/extensions/route.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/api/tasks/[id]/restore/route.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/api/tasks/[id]/route.ts": {
+    "check-presets/no-comments": {
+      "count": 6
+    }
+  },
+  "src/app/api/tasks/[id]/tags/[name]/route.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/api/tasks/[id]/tags/route.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/api/tasks/bulk-complete/route.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "src/app/api/tasks/bulk-update/route.ts": {
+    "check-presets/no-comments": {
+      "count": 4
+    }
+  },
+  "src/app/api/tasks/bulk-update/undo/route.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "src/app/api/tasks/export/route.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "src/app/api/tasks/route.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/api/time-zone/route.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "src/app/api/uptime/route.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "src/app/api/users/[id]/role/route.ts": {
+    "check-presets/no-comments": {
+      "count": 4
+    }
+  },
+  "src/app/api/users/[id]/suspension/route.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "src/app/api/users/[id]/temporary-password/route.ts": {
+    "check-presets/no-comments": {
+      "count": 3
+    }
+  },
+  "src/app/api/users/route.ts": {
+    "check-presets/no-comments": {
+      "count": 3
+    }
+  },
+  "src/app/api/version/route.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/board/page.tsx": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/extensions/extension-actions.tsx": {
+    "check-presets/no-comments": {
+      "count": 8
+    }
+  },
+  "src/app/extensions/page.tsx": {
+    "check-presets/no-comments": {
+      "count": 4
+    }
+  },
+  "src/app/layout.tsx": {
+    "check-presets/no-comments": {
+      "count": 6
+    }
+  },
+  "src/app/login-notice.tsx": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "src/app/login/page.tsx": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/login/password-field.tsx": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/members/add-member-form.tsx": {
+    "check-presets/no-comments": {
+      "count": 3
+    }
+  },
+  "src/app/members/member-row.tsx": {
+    "check-presets/no-comments": {
+      "count": 4
+    }
+  },
+  "src/app/members/suspension-button.tsx": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/members/temporary-password-button.tsx": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/session-expired.tsx": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/settings/absence/form.tsx": {
+    "check-presets/no-comments": {
+      "count": 8
+    }
+  },
+  "src/app/settings/password/form.tsx": {
+    "check-presets/no-comments": {
+      "count": 4
+    }
+  },
+  "src/app/settings/sessions/revoke.tsx": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/tasks/BulkActions.tsx": {
+    "check-presets/no-comments": {
+      "count": 7
+    }
+  },
+  "src/app/tasks/[id]/archive.tsx": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/tasks/[id]/comment-list.tsx": {
+    "check-presets/no-comments": {
+      "count": 4
+    }
+  },
+  "src/app/tasks/[id]/comments.tsx": {
+    "check-presets/no-comments": {
+      "count": 3
+    }
+  },
+  "src/app/tasks/[id]/delete.tsx": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/tasks/[id]/duplicate.tsx": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "src/app/tasks/[id]/edit-conflict-diff.tsx": {
+    "check-presets/no-comments": {
+      "count": 3
+    }
+  },
+  "src/app/tasks/[id]/edit-form.tsx": {
+    "check-presets/no-comments": {
+      "count": 12
+    }
+  },
+  "src/app/tasks/[id]/extension-form.tsx": {
+    "check-presets/no-comments": {
+      "count": 5
+    }
+  },
+  "src/app/tasks/[id]/tags.tsx": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/tasks/[id]/task-sections.tsx": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/tasks/[id]/task-summary.tsx": {
+    "check-presets/no-comments": {
+      "count": 3
+    }
+  },
+  "src/app/tasks/[id]/use-form-submit.ts": {
+    "check-presets/no-comments": {
+      "count": 4
+    }
+  },
+  "src/app/tasks/deleted/restore.tsx": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/tasks/my-attention.tsx": {
+    "check-presets/no-comments": {
+      "count": 4
+    }
+  },
+  "src/app/tasks/new/form.tsx": {
+    "check-presets/no-comments": {
+      "count": 6
+    }
+  },
+  "src/app/tasks/page.tsx": {
+    "check-presets/no-comments": {
+      "count": 3
+    }
+  },
+  "src/app/tasks/task-fields.tsx": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "src/app/tasks/task-filter-form.tsx": {
+    "check-presets/no-comments": {
+      "count": 6
+    }
+  },
+  "src/app/tasks/task-form-errors.tsx": {
+    "check-presets/no-comments": {
+      "count": 6
+    }
+  },
+  "src/app/tasks/task-list-filters.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/app/tasks/task-row-cells.tsx": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "src/app/tasks/task-table.tsx": {
+    "check-presets/no-comments": {
+      "count": 7
+    }
+  },
+  "src/instrumentation.ts": {
+    "check-presets/no-comments": {
+      "count": 7
+    }
+  },
+  "src/lib/absence.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "src/lib/api.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/lib/archive-toggle.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "src/lib/assignee-history.ts": {
+    "check-presets/no-comments": {
+      "count": 4
+    }
+  },
+  "src/lib/auth.ts": {
+    "check-presets/no-comments": {
+      "count": 11
+    }
+  },
+  "src/lib/body-fields.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/lib/bulk-select.ts": {
+    "check-presets/no-comments": {
+      "count": 3
+    }
+  },
+  "src/lib/bulk-undo.ts": {
+    "check-presets/no-comments": {
+      "count": 6
+    }
+  },
+  "src/lib/bulk-update.ts": {
+    "check-presets/no-comments": {
+      "count": 5
+    }
+  },
+  "src/lib/comment-delete.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/lib/comments.ts": {
+    "check-presets/no-comments": {
+      "count": 14
+    }
+  },
+  "src/lib/db/index.ts": {
+    "check-presets/no-comments": {
+      "count": 5
+    }
+  },
+  "src/lib/db/migrations-001-020.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "src/lib/db/migrations.ts": {
+    "check-presets/no-comments": {
+      "count": 3
+    }
+  },
+  "src/lib/db/seed.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/lib/demo-session.ts": {
+    "check-presets/no-comments": {
+      "count": 6
+    }
+  },
+  "src/lib/device-revoke.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/lib/device-sessions.ts": {
+    "check-presets/no-comments": {
+      "count": 7
+    }
+  },
+  "src/lib/export.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/lib/extension-actions.ts": {
+    "check-presets/no-comments": {
+      "count": 10
+    }
+  },
+  "src/lib/extension-lists.ts": {
+    "check-presets/no-comments": {
+      "count": 11
+    }
+  },
+  "src/lib/extensions.ts": {
+    "check-presets/no-comments": {
+      "count": 15
+    }
+  },
+  "src/lib/form-errors.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "src/lib/idempotency.ts": {
+    "check-presets/no-comments": {
+      "count": 8
+    }
+  },
+  "src/lib/login-error.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/lib/login-notices.ts": {
+    "check-presets/no-comments": {
+      "count": 6
+    }
+  },
+  "src/lib/login-request.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "src/lib/login-session-info.ts": {
+    "check-presets/no-comments": {
+      "count": 4
+    }
+  },
+  "src/lib/login-source.ts": {
+    "check-presets/no-comments": {
+      "count": 5
+    }
+  },
+  "src/lib/login-throttle.ts": {
+    "check-presets/no-comments": {
+      "count": 7
+    }
+  },
+  "src/lib/member-create.ts": {
+    "check-presets/no-comments": {
+      "count": 3
+    }
+  },
+  "src/lib/member-role.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/lib/member-suspension.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/lib/member-temporary-password.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/lib/my-attention.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/lib/overdue.ts": {
+    "check-presets/no-comments": {
+      "count": 3
+    }
+  },
+  "src/lib/password-form.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/lib/password-strength.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "src/lib/password.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/lib/session-expired.ts": {
+    "check-presets/no-comments": {
+      "count": 6
+    }
+  },
+  "src/lib/session.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/lib/tag-limits.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "src/lib/tags.ts": {
+    "check-presets/no-comments": {
+      "count": 4
+    }
+  },
+  "src/lib/task-count.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/lib/task-delete.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "src/lib/task-edit.ts": {
+    "check-presets/no-comments": {
+      "count": 4
+    }
+  },
+  "src/lib/task-extension-panel.ts": {
+    "check-presets/no-comments": {
+      "count": 4
+    }
+  },
+  "src/lib/task-form.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/lib/task-read.ts": {
+    "check-presets/no-comments": {
+      "count": 5
+    }
+  },
+  "src/lib/task-store.ts": {
+    "check-presets/no-comments": {
+      "count": 10
+    }
+  },
+  "src/lib/task-types.ts": {
+    "check-presets/no-comments": {
+      "count": 14
+    }
+  },
+  "src/lib/task-validation.ts": {
+    "check-presets/no-comments": {
+      "count": 8
+    }
+  },
+  "src/lib/telemetry.ts": {
+    "check-presets/no-comments": {
+      "count": 12
+    }
+  },
+  "src/lib/text-length.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "src/lib/user-input.ts": {
+    "check-presets/no-comments": {
+      "count": 3
+    }
+  },
+  "src/lib/users.ts": {
+    "check-presets/no-comments": {
+      "count": 3
+    }
+  },
+  "tests/absence.test.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "tests/api-task-filters.test.ts": {
+    "check-presets/no-comments": {
+      "count": 8
+    }
+  },
+  "tests/assignee-filter-no-tasks.test.ts": {
+    "check-presets/no-comments": {
+      "count": 5
+    }
+  },
+  "tests/assignee-history.test.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "tests/assignees-api.test.ts": {
+    "check-presets/no-comments": {
+      "count": 5
+    }
+  },
+  "tests/bash-guard.test.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "tests/bulk-complete.test.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "tests/bulk-select.test.ts": {
+    "check-presets/no-comments": {
+      "count": 3
+    }
+  },
+  "tests/bulk-undo.test.ts": {
+    "check-presets/no-comments": {
+      "count": 10
+    }
+  },
+  "tests/bulk-update-assignee-history.test.ts": {
+    "check-presets/no-comments": {
+      "count": 6
+    }
+  },
+  "tests/bulk-update.test.ts": {
+    "check-presets/no-comments": {
+      "count": 5
+    }
+  },
+  "tests/bulk-updated-at.test.ts": {
+    "check-presets/no-comments": {
+      "count": 7
+    }
+  },
+  "tests/comment-restore.test.ts": {
+    "check-presets/no-comments": {
+      "count": 4
+    }
+  },
+  "tests/comment-revisions.test.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "tests/completed-at.test.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "tests/demo-session.test.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "tests/device-sessions.test.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "tests/due-soon.test.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "tests/edit-conflict-diff.test.ts": {
+    "check-presets/no-comments": {
+      "count": 5
+    }
+  },
+  "tests/export.test.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "tests/extension-actions.test.ts": {
+    "check-presets/no-comments": {
+      "count": 6
+    }
+  },
+  "tests/extensions.test.ts": {
+    "check-presets/no-comments": {
+      "count": 6
+    }
+  },
+  "tests/factory-claim.test.ts": {
+    "check-presets/no-comments": {
+      "count": 24
+    }
+  },
+  "tests/failed-login-notice.test.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "tests/health.test.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "tests/idempotency.test.ts": {
+    "check-presets/no-comments": {
+      "count": 5
+    }
+  },
+  "tests/lock-notice.test.ts": {
+    "check-presets/no-comments": {
+      "count": 7
+    }
+  },
+  "tests/login-notices.test.ts": {
+    "check-presets/no-comments": {
+      "count": 4
+    }
+  },
+  "tests/login-request.test.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "tests/login-source-lock.test.ts": {
+    "check-presets/no-comments": {
+      "count": 7
+    }
+  },
+  "tests/member-create.test.ts": {
+    "check-presets/no-comments": {
+      "count": 7
+    }
+  },
+  "tests/member-role.test.ts": {
+    "check-presets/no-comments": {
+      "count": 3
+    }
+  },
+  "tests/members.test.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "tests/my-extensions.test.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "tests/noop-update.test.ts": {
+    "check-presets/no-comments": {
+      "count": 6
+    }
+  },
+  "tests/now.test.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "tests/overdue-detail.test.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "tests/password-strength.test.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "tests/ping.test.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "tests/priorities-api.test.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "tests/runtime-api.test.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "tests/server-time.test.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "tests/session-expired.test.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "tests/session-last-used.test.ts": {
+    "check-presets/no-comments": {
+      "count": 4
+    }
+  },
+  "tests/statuses-api.test.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "tests/tag-multi-filter.test.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "tests/tag-normalize.test.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "tests/tag-rename.test.ts": {
+    "check-presets/no-comments": {
+      "count": 5
+    }
+  },
+  "tests/tags.test.ts": {
+    "check-presets/no-comments": {
+      "count": 1
+    }
+  },
+  "tests/task-count.test.ts": {
+    "check-presets/no-comments": {
+      "count": 3
+    }
+  },
+  "tests/task-delete.test.ts": {
+    "check-presets/no-comments": {
+      "count": 3
+    }
+  },
+  "tests/task-edit.test.ts": {
+    "check-presets/no-comments": {
+      "count": 4
+    }
+  },
+  "tests/task-restore.test.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "tests/telemetry.test.ts": {
+    "check-presets/no-comments": {
+      "count": 4
+    }
+  },
+  "tests/temporary-password-reissue.test.ts": {
+    "check-presets/no-comments": {
+      "count": 5
+    }
+  },
+  "tests/time-zone.test.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "tests/touch-css.test.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "tests/unknown-fields.test.ts": {
+    "check-presets/no-comments": {
+      "count": 6
+    }
+  },
+  "tests/update-conflict.test.ts": {
+    "check-presets/no-comments": {
+      "count": 3
+    }
+  },
+  "tests/uptime.test.ts": {
+    "check-presets/no-comments": {
+      "count": 2
+    }
+  },
+  "tests/user-suspension.test.ts": {
+    "check-presets/no-comments": {
+      "count": 5
+    }
+  }
+}
