@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
+import { createSession, getSessionUser } from "../src/lib/auth.ts";
 import { openDb, type Db } from "../src/lib/db/index.ts";
 import { countOverdueTasks, listOverdueTasks } from "../src/lib/overdue.ts";
 import { createTask, deleteTask, restoreTask, updateTask } from "../src/lib/task-store.ts";
@@ -77,5 +78,21 @@ describe("期限切れのタスクの数（GET /api/overdue-count）", () => {
   it("シードの DB で、期限切れの一覧（/overdue）の件数と一致する", () => {
     const db = openDb();
     assert.equal(countOverdueTasks(db, TODAY), listOverdueTasks(db, TODAY).length);
+  });
+});
+
+describe("GET /api/overdue-count で 200 / 401 を分ける判定", () => {
+  const now = new Date("2026-12-06T00:00:00Z");
+
+  it("有効なセッションならログイン済み（200 側）", () => {
+    const db = openDb();
+    const token = createSession("sato", db, now);
+    assert.equal(getSessionUser(token, db, now)?.id, "sato");
+  });
+
+  it("Cookie が無い・不明なトークンなら未ログイン（401 側）", () => {
+    const db = openDb();
+    assert.equal(getSessionUser(undefined, db, now), undefined);
+    assert.equal(getSessionUser("unknown", db, now), undefined);
   });
 });
