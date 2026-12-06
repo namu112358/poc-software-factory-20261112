@@ -10,8 +10,9 @@ import {
   pick,
   precheck,
   mergeCheck,
-  reviewStatus,
-  reviewedStatus,
+  pullfrogVerdicts,
+  type ApprovalRun,
+  type Verdict,
   ciCheck,
   combineChecks,
   precheckActions,
@@ -24,7 +25,6 @@ import {
   makeIsStalled,
   stalledActions,
   gateDecision,
-  settleMergeable,
   ciWaitStep,
   type CiWaitState,
   type CiWaitRead,
@@ -1084,59 +1084,104 @@ describe("役がそのまま行う操作（precheckActions・relabelTargets）",
   });
 });
 
+const okV = (commit: string): Verdict => ({ verdict: "ok", commit });
+const ngV = (commit: string): Verdict => ({ verdict: "changes", commit });
+
+describe("Pullfrog の判定の読み方（pullfrogVerdicts）", () => {
+  let id = 0;
+  const run = (
+    sha: string,
+    conclusion: string | null,
+    at: string,
+    over: Partial<ApprovalRun> = {},
+  ) =>
+    ({
+      id: ++id,
+      head_sha: sha,
+      name: "pullfrog-approval",
+      status: "completed",
+      conclusion,
+      completed_at: at,
+      app: { slug: "pullfrog" },
+      ...over,
+    }) satisfies ApprovalRun;
+  it("success は ok、failure などそれ以外の結論は changes。完了した順に並べる", () => {
+    assert.deepEqual(
+      pullfrogVerdicts([
+        run("bbb", "success", "2026-12-06T02:00:00Z"),
+        run("aaa", "failure", "2026-12-06T01:00:00Z"),
+        run("ccc", "neutral", "2026-12-06T03:00:00Z"),
+      ]),
+      [ngV("aaa"), okV("bbb"), ngV("ccc")],
+    );
+  });
+  it("同じコミットに success 以外が 1 つでもあれば、後から success が付いても changes のまま（中身を変えずにやり直して承認を取れない）", () => {
+    assert.deepEqual(
+      pullfrogVerdicts([
+        run("aaa", "success", "2026-12-06T02:00:00Z"),
+        run("aaa", "failure", "2026-12-06T01:00:00Z"),
+      ]),
+      [ngV("aaa")],
+    );
+    assert.deepEqual(
+      pullfrogVerdicts([
+        run("aaa", "success", "2026-12-06T01:00:00Z"),
+        run("aaa", "failure", "2026-12-06T02:00:00Z"),
+      ]),
+      [ngV("aaa")],
+    );
+  });
+  it("1 つのコミットに判定は 1 つ。並びの位置は、そのコミットで最後に完了したもの", () => {
+    assert.deepEqual(
+      pullfrogVerdicts([
+        run("aaa", "success", "2026-12-06T01:00:00Z"),
+        run("bbb", "success", "2026-12-06T02:00:00Z"),
+        run("aaa", "success", "2026-12-06T03:00:00Z"),
+      ]),
+      [okV("bbb"), okV("aaa")],
+    );
+  });
+  it("Pullfrog のアプリ以外が付けた同じ名前のチェックと、終わっていないチェックは数えない", () => {
+    assert.deepEqual(
+      pullfrogVerdicts([
+        run("aaa", "success", "2026-12-06T01:00:00Z", { app: { slug: "github-actions" } }),
+        run("bbb", "success", "2026-12-06T01:00:00Z", { app: null }),
+        run("ccc", null, "2026-12-06T01:00:00Z", { status: "in_progress", completed_at: null }),
+        run("ddd", "success", "2026-12-06T01:00:00Z", { name: "pullfrog" }),
+      ]),
+      [],
+    );
+  });
+});
+
 describe("merge:requested を付けてよいか（mergeCheck。#293）", () => {
-  const ok = (c: string, association = "OWNER") => ({
-    body: `<!-- factory:review verdict=ok round=1 commit=${c} -->\n本文`,
-    association,
-  });
-  const ng = (c: string) => ({
-    body: `<!-- factory:review verdict=changes round=1 commit=${c} -->\n本文`,
-    association: "OWNER",
-  });
-  it("レビューが無い・最新が changes なら付けない", () => {
-    assert.equal(mergeCheck({ reviews: [], headSha: "aaa", after: [] }).ok, false);
+  it("Pullfrog の判定が無い・最新が changes なら付けない", () => {
+    assert.equal(mergeCheck({ verdicts: [], headSha: "aaa", after: [] }).ok, false);
     assert.equal(
-      mergeCheck({ reviews: [ok("aaa"), ng("bbb")], headSha: "bbb", after: [] }).ok,
+      mergeCheck({ verdicts: [okV("aaa"), ngV("bbb")], headSha: "bbb", after: [] }).ok,
       false,
     );
   });
   it("最新のコミットが ok を受けていれば付けてよい", () => {
     assert.equal(
-      mergeCheck({ reviews: [ng("aaa"), ok("bbbbbbb")], headSha: "bbbbbbb1234", after: [] }).ok,
+      mergeCheck({ verdicts: [ngV("aaa"), okV("bbbbbbb")], headSha: "bbbbbbb1234", after: [] }).ok,
       true,
     );
   });
-  it("同じ版に changes と ok の両方があれば付けない（後の ok が先の指摘を打ち消さない）", () => {
-    assert.equal(
-      mergeCheck({ reviews: [ng("aaa"), ok("aaa")], headSha: "aaa", after: [] }).ok,
-      false,
-    );
-  });
-  it("レビューのコミットが PR の履歴に無ければ付けない", () => {
-    assert.equal(mergeCheck({ reviews: [ok("aaa")], headSha: "bbb", after: null }).ok, false);
-  });
-  it("書き込み権限の無い人のレビューの印は信じない", () => {
-    assert.equal(
-      mergeCheck({ reviews: [ng("aaa"), ok("aaa", "NONE")], headSha: "aaa", after: [] }).ok,
-      false,
-    );
-    assert.equal(
-      mergeCheck({ reviews: [ok("aaa", "CONTRIBUTOR")], headSha: "aaa", after: [] }).ok,
-      false,
-    );
-    assert.equal(
-      mergeCheck({ reviews: [ok("aaa", "COLLABORATOR")], headSha: "aaa", after: [] }).ok,
-      true,
-    );
+  it("判定のコミットが PR の履歴に無ければ付けない", () => {
+    assert.equal(mergeCheck({ verdicts: [okV("aaa")], headSha: "bbb", after: null }).ok, false);
   });
   it("ok の後が取り込みだけなら付けてよく、中身の変わるコミットがあれば付けない", () => {
     assert.equal(
-      mergeCheck({ reviews: [ok("aaa")], headSha: "ccc", after: [{ sha: "ccc", mergeOnly: true }] })
-        .ok,
+      mergeCheck({
+        verdicts: [okV("aaa")],
+        headSha: "ccc",
+        after: [{ sha: "ccc", mergeOnly: true }],
+      }).ok,
       true,
     );
     const r = mergeCheck({
-      reviews: [ok("aaa")],
+      verdicts: [okV("aaa")],
       headSha: "ddd",
       after: [
         { sha: "ccc", mergeOnly: true },
@@ -1394,112 +1439,6 @@ describe("main の CI を壊している不具合の直しを先に着手させ�
   });
 });
 
-describe("レビューを通ったことを表す status（reviewStatus・自動でキューに入れる）", () => {
-  const ok = (commit: string) => ({
-    body: `<!-- factory:review verdict=ok round=1 commit=${commit} -->`,
-    association: "COLLABORATOR",
-  });
-  const changes = (commit: string) => ({
-    body: `<!-- factory:review verdict=changes round=1 commit=${commit} -->`,
-    association: "COLLABORATOR",
-  });
-  it("最新のコミットが ok のレビューを受けていれば success", () => {
-    const mc = mergeCheck({ reviews: [ok("aaaa111")], headSha: "aaaa1112222", after: [] });
-    assert.equal(reviewStatus(mc, "aaaa1112222", []).state, "success");
-  });
-  it("ok の後が取り込みだけのコミットなら success を引き継ぐ（キューが main を取り込んだ後も入れるように）", () => {
-    const mc = mergeCheck({
-      reviews: [ok("aaaa111")],
-      headSha: "bbbb222",
-      after: [{ sha: "bbbb222", mergeOnly: true }],
-    });
-    assert.equal(reviewStatus(mc, "bbbb222", []).state, "success");
-  });
-  it("ok の後に中身の変わるコミットがあれば付けない（レビューし直すまで入らない）", () => {
-    const mc = mergeCheck({
-      reviews: [ok("aaaa111")],
-      headSha: "bbbb222",
-      after: [{ sha: "bbbb222", mergeOnly: false }],
-    });
-    assert.equal(reviewStatus(mc, "bbbb222", []).state, null);
-  });
-  it("最新のコミットへのレビューが changes なら failure", () => {
-    const mc = mergeCheck({
-      reviews: [ok("aaaa111"), changes("bbbb222")],
-      headSha: "bbbb222",
-      after: [],
-    });
-    assert.equal(reviewStatus(mc, "bbbb222", []).state, "failure");
-  });
-  it("書き込み権限の無い人の ok の印では success にしない（なりすまし）", () => {
-    const mc = mergeCheck({
-      reviews: [{ ...ok("aaaa111"), association: "NONE" }],
-      headSha: "aaaa111",
-      after: [],
-    });
-    assert.equal(reviewStatus(mc, "aaaa111", []).state, null);
-  });
-  it("品質のゲート（CI・Mergify・手順書・判定のスクリプト・規約・Ruleset・package.json などの CI の動きを決めるファイル）を変える PR には、ok でも success を付けない", () => {
-    const mc = mergeCheck({ reviews: [ok("aaaa111")], headSha: "aaaa111", after: [] });
-    for (const f of [
-      ".mergify.yml",
-      ".github/workflows/ci.yml",
-      ".claude/routines/review.md",
-      "scripts/factory/claim.ts",
-      "scripts/check-skills.py",
-      "AGENTS.md",
-      "CLAUDE.md",
-      "docs/rulesets/main.json",
-      "package.json",
-      "package-lock.json",
-      "tsconfig.json",
-      "tests/factory-claim.test.ts",
-    ]) {
-      assert.equal(reviewStatus(mc, "aaaa111", [], ["src/app/page.tsx", f]).state, null, f);
-    }
-    assert.equal(
-      reviewStatus(mc, "aaaa111", [], ["src/app/page.tsx", "docs/product.md", "tests/a.test.ts"])
-        .state,
-      "success",
-    );
-  });
-  it("factory-reviewed は、risk:high・品質のゲートでも、最新のコミットが ok なら success（人が merge:requested で入れる PR にも要る。#499）", () => {
-    const mc = mergeCheck({ reviews: [ok("aaaa111")], headSha: "aaaa111", after: [] });
-    assert.equal(reviewedStatus(mc, "aaaa111").state, "success");
-    const carried = mergeCheck({
-      reviews: [ok("aaaa111")],
-      headSha: "bbbb222",
-      after: [{ sha: "bbbb222", mergeOnly: true }],
-    });
-    assert.equal(reviewedStatus(carried, "bbbb222").state, "success");
-  });
-  it("factory-reviewed は、ok の後に中身の変わるコミットがあれば付けず（#499 の再現）、最新のコミットへの changes なら failure", () => {
-    // #499: レビュー（ok）の後に push があり、未レビューの版のままマージされた
-    const pushed = mergeCheck({
-      reviews: [ok("aaaa111")],
-      headSha: "bbbb222",
-      after: [{ sha: "bbbb222", mergeOnly: false }],
-    });
-    assert.equal(reviewedStatus(pushed, "bbbb222").state, null);
-    const ch = mergeCheck({
-      reviews: [ok("aaaa111"), changes("bbbb222")],
-      headSha: "bbbb222",
-      after: [],
-    });
-    assert.equal(reviewedStatus(ch, "bbbb222").state, "failure");
-    const spoof = mergeCheck({
-      reviews: [{ ...ok("aaaa111"), association: "NONE" }],
-      headSha: "aaaa111",
-      after: [],
-    });
-    assert.equal(reviewedStatus(spoof, "aaaa111").state, null);
-  });
-  it("risk:high の PR には、ok でも success を付けない（人が merge:requested を付ける）", () => {
-    const mc = mergeCheck({ reviews: [ok("aaaa111")], headSha: "aaaa111", after: [] });
-    assert.equal(reviewStatus(mc, "aaaa111", ["risk:high"]).state, null);
-  });
-});
-
 describe("stalled: 止まった実装・PR の片付け", () => {
   const NOW = "2026-11-13T12:00:00.000Z";
   const ago = (min: number) => new Date(new Date(NOW).getTime() - min * 60000).toISOString();
@@ -1538,11 +1477,12 @@ describe("stalled: 止まった実装・PR の片付け", () => {
     return r.actions[0];
   };
 
-  it("1: Ready で衝突している PR は draft に戻す（claude/issue- 以外でも）", () => {
+  it("1: Ready で衝突している PR は、draft に戻さずに人に回す（claude/issue- 以外でも）", () => {
     const a = only(run([pr({ draft: false, mergeable: false, readyAt: ago(1) })]));
     assert.equal(a.action, "conflict");
     assert.equal(a.target, "pr");
-    assert.equal(a.draft, "to-draft");
+    assert.equal(a.draft, null);
+    assert.deepEqual(a.addLabels, ["status:needs-human"]);
     assert.match(
       a.comment!,
       /^<!-- factory:dispatch action=conflict commit=aaaaaaa -->\n.*\nセッション: https:\/\/claude\.ai\/code\/session_X$/s,
@@ -1554,17 +1494,18 @@ describe("stalled: 止まった実装・PR の片付け", () => {
     );
   });
 
-  it("2: 衝突した draft は 30 分たつまで待ち、たったら修正の役を起こし直す", () => {
+  it("2: 衝突した draft は 30 分たつまで待ち、たったら人に回す", () => {
     assert.equal(
       run([pr({ mergeable: false, updatedAt: ago(29) })], [iss({ updatedAt: ago(29) })]).actions
         .length,
       0,
     );
-    assert.equal(
-      only(run([pr({ mergeable: false, updatedAt: ago(31) })], [iss({ updatedAt: ago(31) })]))
-        .draft,
-      "ready-then-draft",
+    const stuck = only(
+      run([pr({ mergeable: false, updatedAt: ago(31) })], [iss({ updatedAt: ago(31) })]),
     );
+    assert.equal(stuck.action, "conflict-stuck");
+    assert.equal(stuck.draft, null);
+    assert.deepEqual(stuck.addLabels, ["status:needs-human"]);
     // 最後の動きは、PR と Issue の新しいほう
     assert.equal(
       run([pr({ mergeable: false, updatedAt: ago(31) })], [iss({ updatedAt: ago(5) })]).actions
@@ -1653,6 +1594,15 @@ describe("stalled: 止まった実装・PR の片付け", () => {
     );
     assert.equal(a.action, "changes-stuck");
     assert.deepEqual(a.addLabels, ["status:needs-human"]);
+    assert.equal(
+      only(
+        run(
+          [pr({ ...rv, draft: false, readyAt: ago(31), updatedAt: ago(31) })],
+          [iss({ updatedAt: ago(31), labels: [] })],
+        ),
+      ).action,
+      "changes-stuck",
+    );
     assert.equal(
       run([pr({ ...rv, updatedAt: ago(20) })], [iss({ updatedAt: ago(20), labels: [] })]).actions
         .length,
@@ -1848,7 +1798,7 @@ describe("stalled: 止まった実装・PR の片付け", () => {
     );
     assert.deepEqual(
       r.actions.map((a) => a.action),
-      ["conflict-kick"],
+      ["conflict-stuck"],
     );
   });
 
@@ -1946,7 +1896,7 @@ describe("stalled: 止まった実装・PR の片付け", () => {
     });
     assert.equal(
       r.actions[0].comment,
-      "<!-- factory:patrol action=conflict commit=aaaaaaa -->\n`main` と衝突しているので draft に戻した。衝突を直して Ready に戻す。",
+      "<!-- factory:patrol action=conflict commit=aaaaaaa -->\n`main` と衝突しているので、人に回す。人が直すか、PR のコメントで `@pullfrog` に衝突の解消を頼む。",
     );
   });
 
@@ -1971,7 +1921,7 @@ describe("stalled: 止まった実装・PR の片付け", () => {
     it("初回の印には commit が付く", () => {
       assert.match(
         only(run([pr(kick)], kickIssue)).comment!,
-        /^<!-- factory:dispatch action=conflict-kick commit=aaaaaaa -->/,
+        /^<!-- factory:dispatch action=conflict-stuck commit=aaaaaaa -->/,
       );
       assert.match(
         only(run([pr({ draft: false, mergeable: false })], [])).comment!,
@@ -1985,20 +1935,6 @@ describe("stalled: 止まった実装・PR の片付け", () => {
     });
     it("同じコミットへの 2 回目は、draft を切り替えずに人に回す", () => {
       for (const [action, p, is] of [
-        [
-          "conflict-kick",
-          pr({ ...kick, priorMarks: [{ action: "conflict-kick", commit: "aaaaaaa" }] }),
-          kickIssue,
-        ],
-        [
-          "conflict",
-          pr({
-            draft: false,
-            mergeable: false,
-            priorMarks: [{ action: "conflict", commit: "aaaaaaa" }],
-          }),
-          [],
-        ],
         [
           "ready-stalled",
           pr({
@@ -2023,29 +1959,22 @@ describe("stalled: 止まった実装・PR の片付け", () => {
       }
     });
     it("別のコミット・別の処置の記録は数えない", () => {
-      assert.equal(
-        only(
-          run(
-            [pr({ ...kick, priorMarks: [{ action: "conflict-kick", commit: "ccccccc" }] })],
-            kickIssue,
-          ),
-        ).draft,
-        "ready-then-draft",
-      );
-      assert.equal(
-        only(
-          run(
-            [pr({ ...kick, priorMarks: [{ action: "conflict", commit: "aaaaaaa" }] })],
-            kickIssue,
-          ),
-        ).draft,
-        "ready-then-draft",
-      );
+      const stalled = { appCheck: "success" as const, updatedAt: ago(20) };
+      const stalledIssue = [iss({ updatedAt: ago(20) })];
+      for (const mark of [
+        { action: "ready-stalled", commit: "ccccccc" },
+        { action: "rereview", commit: "aaaaaaa" },
+      ]) {
+        assert.equal(
+          only(run([pr({ ...stalled, priorMarks: [mark] })], stalledIssue)).draft,
+          "to-ready",
+        );
+      }
     });
   });
 });
 
-describe("gate: 各役の起動の判定", () => {
+describe("gate: 実装の起動の判定", () => {
   const REPO = "namu112358/poc-software-factory-20261112";
   const T0 = "2026-11-13T10:00:00Z";
   const T1 = "2026-11-13T10:05:00Z";
@@ -2163,252 +2092,6 @@ describe("gate: 各役の起動の判定", () => {
         assert.equal(r.decision, "lock", String(headRepo));
         assert.equal(r.pr, null);
       }
-    });
-  });
-
-  const HEAD = "aaaaaaa1111111";
-  type Rev = Extract<GateInput, { role: "review" }>;
-  type Fix = Extract<GateInput, { role: "fix" }>;
-  const pr = (o = {}) => ({
-    open: true,
-    draft: false,
-    headRef: "claude/issue-7",
-    headSha: HEAD,
-    labels: [] as string[],
-    headRepo: REPO as string | null,
-    ...o,
-  });
-  const review = (o: Partial<Rev> = {}): GateInput => ({
-    role: "review",
-    number: 20,
-    sessionUrl: null,
-    repo: REPO,
-    pr: pr(),
-    reviews: [],
-    afterOk: null,
-    files: [],
-    ...o,
-  });
-
-  describe("review", () => {
-    it("1: 閉じている・draft・claude/ 以外・needs-human は stop", () => {
-      for (const p of [
-        pr({ open: false }),
-        pr({ draft: true }),
-        pr({ headRef: "feature/x" }),
-        pr({ labels: ["status:needs-human"] }),
-      ])
-        assert.equal(gateDecision(review({ pr: p })).decision, "stop", JSON.stringify(p));
-      assert.equal(
-        gateDecision(review({ pr: pr({ headRef: "claude/hand-made" }) })).decision,
-        "go",
-      ); // claude/issue- でなくてもレビューする
-    });
-    it("フォークの PR（head のリポジトリが違う・null）は stop", () => {
-      for (const headRepo of ["someone/poc-software-factory-20261112", null])
-        assert.equal(
-          gateDecision(review({ pr: pr({ headRepo }) })).decision,
-          "stop",
-          String(headRepo),
-        );
-    });
-    it("2: 最新のコミットへのレビューがもうあれば stop（ok でも changes でも）", () => {
-      for (const verdict of ["ok", "changes"])
-        assert.equal(
-          gateDecision(review({ reviews: [{ verdict, commit: "aaaaaaa" }] })).decision,
-          "stop",
-        );
-      assert.equal(
-        gateDecision(review({ reviews: [{ verdict: "ok", commit: "bbbbbbb" }] })).decision,
-        "go",
-      );
-    });
-    const rv = [{ verdict: "ok", commit: "bbbbbbb" }];
-    it("3: ok の後が取り込みだけなら stop", () => {
-      assert.equal(
-        gateDecision(
-          review({
-            reviews: rv,
-            afterOk: [
-              { sha: "c1", mergeOnly: true, merge: true },
-              { sha: "c2", mergeOnly: true, merge: true },
-            ],
-          }),
-        ).decision,
-        "stop",
-      );
-    });
-    it("4: ok の後がマージのコミットだけ（衝突の解消を含む）なら go で light", () => {
-      const r = gateDecision(
-        review({
-          reviews: rv,
-          afterOk: [
-            { sha: "c1", mergeOnly: true, merge: true },
-            { sha: "c2", mergeOnly: false, merge: true },
-          ],
-        }),
-      );
-      assert.equal(r.decision, "go");
-      assert.equal(r.light, true);
-    });
-    it("main 以外のブランチを取り込んだマージ（merge: false）が入ったら、軽い再レビューにしない", () => {
-      const r = gateDecision(
-        review({ reviews: rv, afterOk: [{ sha: "c1", mergeOnly: false, merge: false }] }),
-      );
-      assert.equal(r.decision, "go");
-      assert.equal(r.light, false);
-    });
-    it("5: それ以外は go で light ではない（機能の変更を含む・ok が無い・履歴に無い）", () => {
-      for (const o of [
-        {
-          reviews: rv,
-          afterOk: [
-            { sha: "c1", mergeOnly: false, merge: true },
-            { sha: "c2", mergeOnly: false, merge: false },
-          ],
-        },
-        { reviews: [] },
-        { reviews: rv, afterOk: null },
-        { reviews: [{ verdict: "changes", commit: "bbbbbbb" }] },
-      ]) {
-        const r = gateDecision(review(o));
-        assert.equal(r.decision, "go", JSON.stringify(o));
-        assert.equal(r.light, false);
-      }
-    });
-    it("go のときだけ、高リスクのファイルに当たった変更ファイルを riskFiles に出す", () => {
-      const files = [
-        "src/app/page.tsx",
-        "src/lib/auth.ts",
-        "src/lib/db/migrations.ts",
-        "tests/auth.test.ts",
-      ];
-      assert.deepEqual(gateDecision(review({ files })).riskFiles, [
-        "src/lib/auth.ts",
-        "src/lib/db/migrations.ts",
-      ]);
-      assert.deepEqual(gateDecision(review({ files: ["src/app/page.tsx"] })).riskFiles, []);
-      assert.equal(gateDecision(review({ files, pr: pr({ draft: true }) })).riskFiles, undefined);
-    });
-    it("最初に当たった 1 つだけ: draft なら、最新のレビューがあっても理由は draft", () => {
-      assert.match(
-        gateDecision(
-          review({ pr: pr({ draft: true }), reviews: [{ verdict: "ok", commit: "aaaaaaa" }] }),
-        ).reason,
-        /draft/,
-      );
-    });
-  });
-
-  const fix = (o: Partial<Fix> = {}): GateInput => ({
-    role: "fix",
-    number: 20,
-    sessionUrl: "https://claude.ai/code/session_X",
-    repo: REPO,
-    pr: pr({ draft: true }),
-    reviews: [{ verdict: "changes", commit: "aaaaaaa" }],
-    mergeable: true,
-    ...o,
-  });
-  describe("fix", () => {
-    it("1: 閉じている・draft でない・claude/issue- 以外・needs-human は stop", () => {
-      for (const p of [
-        pr({ draft: true, open: false }),
-        pr({ draft: false }),
-        pr({ draft: true, headRef: "claude/hand-made" }),
-        pr({ draft: true, labels: ["status:needs-human"] }),
-      ]) {
-        const r = gateDecision(fix({ pr: p, mergeable: false }));
-        assert.equal(r.decision, "stop", JSON.stringify(p));
-        assert.equal(r.fix, null);
-      }
-    });
-    it("フォークの PR（head のリポジトリが違う・null）は、指摘や衝突があっても stop", () => {
-      for (const headRepo of ["someone/poc-software-factory-20261112", null])
-        assert.equal(
-          gateDecision(fix({ pr: pr({ draft: true, headRepo }), mergeable: false })).decision,
-          "stop",
-          String(headRepo),
-        );
-    });
-    it("2: 直すものが無ければ stop（指摘が古い版へのもの・指摘が無い）。衝突が無くても、指摘があれば go", () => {
-      assert.equal(
-        gateDecision(fix({ reviews: [{ verdict: "changes", commit: "ccccccc" }] })).decision,
-        "stop",
-      );
-      assert.equal(
-        gateDecision(fix({ reviews: [{ verdict: "ok", commit: "aaaaaaa" }] })).decision,
-        "stop",
-      );
-      assert.equal(gateDecision(fix({ reviews: [] })).decision, "stop");
-      const r = gateDecision(fix());
-      assert.equal(r.decision, "go");
-      assert.deepEqual(r.fix, { changes: true, conflict: false, removeMergeRequested: false });
-    });
-    it("衝突だけでも go（conflict: true）。merge:requested があれば外す印を出す", () => {
-      const r = gateDecision(
-        fix({
-          reviews: [],
-          mergeable: false,
-          pr: pr({ draft: true, labels: ["merge:requested"] }),
-        }),
-      );
-      assert.equal(r.decision, "go");
-      assert.deepEqual(r.fix, { changes: false, conflict: true, removeMergeRequested: true });
-    });
-    it("3: verdict=changes のレビューが 3 つ以上なら needs-human（PR に status:needs-human とコメント）", () => {
-      const three = [
-        { verdict: "changes", commit: "1111111" },
-        { verdict: "changes", commit: "2222222" },
-        { verdict: "changes", commit: "aaaaaaa" },
-      ];
-      const r = gateDecision(fix({ reviews: three }));
-      assert.equal(r.decision, "needs-human");
-      assert.deepEqual(r.ops?.addLabels, ["status:needs-human"]);
-      assert.match(
-        r.ops.comment!,
-        /^<!-- factory:fix action=round-limit -->\n2 往復直しても指摘が残っているので、人に回す。\nセッション: /,
-      );
-      // 2 つなら、まだ直す
-      assert.equal(gateDecision(fix({ reviews: three.slice(1) })).decision, "go");
-      // 直すものが無ければ（2）、3 つ以上でも stop が先
-      assert.equal(
-        gateDecision(
-          fix({ reviews: [...three.slice(0, 2), { verdict: "changes", commit: "3333333" }] }),
-        ).decision,
-        "stop",
-      );
-    });
-  });
-
-  describe("mergeable が null（計算中）のとき（settleMergeable）", () => {
-    const reader = (values: (boolean | null)[]) => {
-      const calls = { reads: 0, waits: 0 };
-      return {
-        calls,
-        read: async () => values[calls.reads++] ?? null,
-        wait: async () => {
-          calls.waits++;
-        },
-      };
-    };
-    it("null を 3 回読んだら衝突（false）として扱う。間に待つのは 2 回", async () => {
-      const r = reader([null, null, null]);
-      assert.equal(await settleMergeable(r.read, r.wait), false);
-      assert.deepEqual(r.calls, { reads: 3, waits: 2 });
-    });
-    it("途中で値が出たらそこで止める", async () => {
-      const r = reader([null, true]);
-      assert.equal(await settleMergeable(r.read, r.wait), true);
-      assert.deepEqual(r.calls, { reads: 2, waits: 1 });
-      const f = reader([false]);
-      assert.equal(await settleMergeable(f.read, f.wait), false);
-      assert.deepEqual(f.calls, { reads: 1, waits: 0 });
-    });
-    it("衝突として扱った PR は、指摘が無くても修正の対象（go）", async () => {
-      const r = reader([null, null, null]);
-      const mergeable = await settleMergeable(r.read, r.wait);
-      assert.equal(gateDecision(fix({ reviews: [], mergeable })).decision, "go");
     });
   });
 });

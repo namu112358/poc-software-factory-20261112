@@ -1,4 +1,4 @@
-// `claim.ts ci-wait --pr <N> [--minutes 15] [--role implement|fix]`: PR の CI（app-check）が終わるまで待つ（result のとおりに動く。1 回に 16 分ほどかかるのでバックグラウンドで実行する）。
+// `claim.ts ci-wait --pr <N> [--minutes 15] [--role implement]`: PR の CI（app-check）が終わるまで待つ（result のとおりに動く。1 回に 16 分ほどかかるのでバックグラウンドで実行する）。
 
 import { ciWaitStep, type CiWaitState } from "../core/ci-wait.ts";
 import { stalledComment } from "../core/marks.ts";

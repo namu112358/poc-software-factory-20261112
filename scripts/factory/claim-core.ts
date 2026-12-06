@@ -61,7 +61,13 @@ export {
   ciCheck,
 } from "./core/checks.ts";
 export { mergeCheck } from "./core/merge-check.ts";
-export { GATE_PATHS, touchesGate, reviewStatus, reviewedStatus } from "./core/review-status.ts";
+export {
+  APPROVAL_CHECK,
+  APPROVAL_APP,
+  type Verdict,
+  type ApprovalRun,
+  pullfrogVerdicts,
+} from "./core/verdicts.ts";
 export {
   type StalledPr,
   type StalledIssue,
@@ -69,14 +75,7 @@ export {
   stalledLoadPlan,
   stalledActions,
 } from "./core/stalled.ts";
-export {
-  RISK_FILES,
-  type GateReview,
-  type GateInput,
-  type GateResult,
-  settleMergeable,
-  gateDecision,
-} from "./core/gate.ts";
+export { type GateInput, type GateResult, gateDecision } from "./core/gate.ts";
 export {
   type CiWaitResult,
   type CiWaitState,

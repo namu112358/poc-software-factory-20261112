@@ -1,4 +1,4 @@
-// レビューより後のコミットを git から読む（merge-check・review-status・stalled・gate が使う）。
+// レビューより後のコミットを git から読む（merge-check・stalled が使う）。
 
 import { spawnSync } from "node:child_process";
 
