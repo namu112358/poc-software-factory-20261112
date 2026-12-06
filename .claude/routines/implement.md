@@ -49,4 +49,4 @@ Issue に `<!-- factory:implement action=start -->` で始まるコメントを�
 
 ## 5. 終える
 
-Issue に、PR の番号と「レビューの Routine が動く」ことを 1 行でコメントする（先頭に `<!-- factory:implement -->`）。止まるときは、`status:ready` と `status:in-progress` が外れていることを確かめる。ほかの Issue に `status:in-progress` は付けない。
+Issue に、PR の番号と「Pullfrog がレビューする」ことを 1 行でコメントする（先頭に `<!-- factory:implement -->`）。止まるときは、`status:ready` と `status:in-progress` が外れていることを確かめる。ほかの Issue に `status:in-progress` は付けない。

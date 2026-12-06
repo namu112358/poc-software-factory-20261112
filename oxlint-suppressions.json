@@ -16,7 +16,7 @@
   },
   "scripts/factory/claim.ts": {
     "check-presets/no-comments": {
-      "count": 22
+      "count": 21
     }
   },
   "scripts/factory/cmd/budget.ts": {
@@ -36,7 +36,7 @@
   },
   "scripts/factory/cmd/gate.ts": {
     "check-presets/no-comments": {
-      "count": 10
+      "count": 7
     }
   },
   "scripts/factory/cmd/github.ts": {
@@ -104,16 +104,6 @@
       "count": 1
     }
   },
-  "scripts/factory/cmd/review-marks.ts": {
-    "check-presets/no-comments": {
-      "count": 1
-    }
-  },
-  "scripts/factory/cmd/review-status.ts": {
-    "check-presets/no-comments": {
-      "count": 4
-    }
-  },
   "scripts/factory/cmd/session-id.ts": {
     "check-presets/no-comments": {
       "count": 1
@@ -151,7 +141,7 @@
   },
   "scripts/factory/core/gate.ts": {
     "check-presets/no-comments": {
-      "count": 25
+      "count": 14
     }
   },
   "scripts/factory/core/handled.ts": {
@@ -171,7 +161,7 @@
   },
   "scripts/factory/core/merge-check.ts": {
     "check-presets/no-comments": {
-      "count": 3
+      "count": 1
     }
   },
   "scripts/factory/core/pick.ts": {
@@ -207,11 +197,6 @@
   "scripts/factory/core/rest-write.ts": {
     "check-presets/no-comments": {
       "count": 14
-    }
-  },
-  "scripts/factory/core/review-status.ts": {
-    "check-presets/no-comments": {
-      "count": 4
     }
   },
   "scripts/factory/core/session.ts": {
@@ -1051,7 +1036,7 @@
   },
   "tests/factory-claim.test.ts": {
     "check-presets/no-comments": {
-      "count": 24
+      "count": 21
     }
   },
   "tests/failed-login-notice.test.ts": {

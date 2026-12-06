@@ -16,7 +16,7 @@ export type StalledPr = {
   updatedAt: string; // PR の updated_at
   readyAt: string | null; // 最後に Ready になった時刻（timeline の ready_for_review。無ければ PR を作った時刻）
   appCheck: CheckState; // 最新のコミットの CI（CI_CHECKS: app-check・design-system-check）の最新の実行を combineChecks でまとめたもの
-  reviews: { verdict: string; commit: string }[]; // 書き込み権限のある人の factory:review（古い順）
+  reviews: { verdict: string; commit: string }[]; // Pullfrog の判定（pullfrog-approval。古い順）
   /** レビューのコミット → それより後のコミット（first-parent）。PR の履歴に無ければ null。head と同じなら [] */
   after: Record<string, StalledCommit[] | null>;
   priorMarks: { action: string; commit: string }[]; // 割り当て・巡回の `action=<処置> commit=<sha>` のコメント（書き込み権限のある人のもの）。同じ処置のくり返しを数える

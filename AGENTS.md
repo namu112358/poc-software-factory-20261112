@@ -6,11 +6,14 @@
 
 GitHub のイベントで起動する Claude Code の Routines（scheduled tasks）で、Issue → 実装 → PR → レビュー → 修正を自動で回せるかを確かめる PoC 用のリポジトリです。題材は、タスク管理アプリ（Next.js（App Router）+ TypeScript + SQLite（Node 標準の `node:sqlite`））です。計画と結果は [namu112358/skills-poc-20261109](https://github.com/namu112358/skills-poc-20261109) にあります。
 
+PR のレビューと Issue の見立ては Pullfrog（GitHub App）が、マージは Mergify が受け持ちます。
+
 | 作業 | 読むもの |
 |---|---|
 | Issue・PR を作る | [docs/github-writing.md](docs/github-writing.md) |
 | 何を Issue にするかを決める | [docs/product.md](docs/product.md)（だれが何のために使うか、次の 1 か月で良くしたいこと） |
-| Routine として動く（実装・レビュー・修正・巡回） | [.claude/routines/README.md](.claude/routines/README.md) と、各役の手順書 |
+| Routine として動く（割り当て・実装・巡回・振り返り） | [.claude/routines/README.md](.claude/routines/README.md) と、各役の手順書 |
+| Pullfrog として PR をレビューする・Issue に答える | 下の「Pullfrog のレビュー」の節 |
 | アプリの構成（DB・ログイン・初期ユーザー）を知る | [docs/architecture.md](docs/architecture.md) |
 | デザインシステム（`design-system/`）の部品を作る・直す | 下の「design-system/」の節と [design-system/README.md](design-system/README.md) |
 | 受入条件のシナリオ（`e2e/`）を書く・動かす | 下の「e2e/」の節と [e2e/README.md](e2e/README.md) |
@@ -154,6 +157,23 @@ Storybook で部品を作るデザインシステムの見本（本採用は未�
 - 警告やテストの失敗は、変更前の状態でも起きるかを再現して確かめてから、もとからあった問題として扱う。
   - 理由: 確かめずに既存の問題として扱うと、自分の変更が起こした不具合を見逃すため。
 <!-- 共通規約ここまで -->
+
+## Pullfrog のレビュー
+
+Pullfrog が PR をレビューするとき・Issue に答えるときの決まりです。Mergify は、Pullfrog の判定（チェック `pullfrog-approval`）を見て PR をキューへ入れます（`.mergify.yml`）。
+
+- レビュー・返信は日本語で書く。
+- 次に当たるものは P0・P1（マージを止める指摘）にする。好みや書き方の違いは P2 にする。
+  - `Closes` の Issue の受入条件を満たしていない。`Closes` の Issue が無い PR は、PR 本文の「変更内容」と食い違っている。
+  - このファイルの決まりに反している。「コーディング規約」「ログインと API の決め事」「design-system/」「e2e/」「規約」「このプロジェクトの罠」のどれも含む。
+  - テストを外す・`skip` や隔離を足す・アサーションを緩める（「規約」のテストの決まり）。
+  - 受入条件に書かれていなくても、既存の振る舞いを壊す・データを失う・他人のデータを見せる・変える。
+  - ログインの確認・入力の検証・エラーの形が、同じ画面・API の既存の振る舞いとそろっていない。
+  - `main` と衝突している。
+- 依存（`package.json`・`package-lock.json`）を変える PR は、変えた後の依存では確かめられない（Pullfrog は `main` の依存で動く）。確かめられなかったことを、レビューに書く。人が確かめてからマージする。
+- 既存の API の応答の項目・受け付ける値が変わる PR では、変わった点を一覧にし、その API を使う画面と `docs/` の説明が合っているかを確かめる。
+- Approve・マージ・`merge:requested` のラベルを付けることはしない（人がする）。
+- Issue の見立て（Enrich）では、直し方の案・回避策・重複の候補を返信する。Issue を閉じない・ラベルを付けない・実装しない。
 
 ## このプロジェクトの罠
 

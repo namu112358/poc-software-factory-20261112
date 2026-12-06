@@ -49,7 +49,7 @@ function headChanged(state: CiWaitState, read: CiWaitRead): boolean {
 }
 
 /**
- * CI の待ち（implement.md の 4.・fix.md の 5.）の 1 回分の判定。終わりなら result を、続けるなら次の state を返す。
+ * CI の待ち（implement.md の 4.）の 1 回分の判定。終わりなら result を、続けるなら次の state を返す。
  * 順: 読み取りの失敗 5 回 → error / head が変わった → head-changed / app-check が終わった → success・failure / mergeable が false → conflict
  * （null は計算中なので待つ）/ 時間切れ → timeout。時間切れの回の読み取りが「最後の読み直し」なので、終わっていれば上の結果が先に出る。
  */
