@@ -1,0 +1,65 @@
+# Claude で開発した PR を、GitHub App（bot）の名義で作る（Routine も、人が対話するセッションも）。
+# - push 済みのブランチ・題名・本文を受け取り、main へ向けた draft の PR を作る。
+#   PR の作成者が bot になり、squash でマージした main のコミットの作成者も bot になる（Routine は人の GitHub アカウントで動くので、自分で作ると作成者が人になる）。
+# - 起動するのは `node scripts/factory/claim.ts rest-write create-pr`（起動して、PR ができるまで待つ）。起動できるのは書き込み権限のある人と、入れたアプリだけ（workflow_dispatch）。
+# - 作った PR の担当者（Assignees）に、ワークフローを起動した人（Routine の持ち主か、セッションを動かした人）を入れる。
+#   PR の作成者が bot なので、誰の指示の PR かを担当者で示す。担当者に入れられなくても、PR の作成は成功のままにする。
+# - 入力は env で渡し、シェルに直接埋め込まない。ブランチ名は `claude/<名前>` の形（英数字と `.` `_` `/` `-` だけ）を受け付ける（rest-write create-pr と同じ。main は断る）。
+# - App の ID は変数 FACTORY_APP_ID、秘密鍵は secret FACTORY_APP_PRIVATE_KEY（.claude/routines/README.md の「PR を作る bot」）。
+name: Factory create PR
+# 実行の名前にブランチ名を入れる（rest-write create-pr が、自分の起動した実行を見分けるため）
+run-name: PR を作る ${{ inputs.head }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      head:
+        description: PR のブランチ（claude/<名前>）
+        required: true
+      title:
+        description: PR の題名
+        required: true
+      body:
+        description: PR の本文
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: factory-create-pr-${{ inputs.head }}
+
+jobs:
+  create:
+    name: factory-create-pr
+    # main の定義で動いたときだけ作る
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: ブランチ名を確かめる
+        env:
+          HEAD: ${{ inputs.head }}
+        run: |
+          if [[ ! "$HEAD" =~ ^claude/[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$ || "$HEAD" == *..* ]]; then
+            echo "::error::claude/<名前> の形で、英数字と . _ / - だけのブランチ名を受け付ける: $HEAD"
+            exit 1
+          fi
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app-token
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+      - name: draft の PR を作る（もうあれば何もしない）
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          HEAD: ${{ inputs.head }}
+          TITLE: ${{ inputs.title }}
+          BODY: ${{ inputs.body }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          existing=$(gh api "repos/$GITHUB_REPOSITORY/pulls?head=$GITHUB_REPOSITORY_OWNER:$HEAD&state=open" --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then echo "PR はもうある: #$existing"; exit 0; fi
+          number=$(gh api "repos/$GITHUB_REPOSITORY/pulls" -f head="$HEAD" -f base=main -f title="$TITLE" -f body="$BODY" -F draft=true --jq '.number')
+          echo "作った: #$number"
+          # 担当者に、起動した人を入れる（入れられない相手は GitHub が黙って外すので、結果を見て知らせる）
+          assigned=$(gh api "repos/$GITHUB_REPOSITORY/issues/$number/assignees" -f "assignees[]=$ACTOR" --jq '[.assignees[].login] | join(",")') || assigned=""
+          if [ -n "$assigned" ]; then echo "担当者: $assigned"; else echo "::warning::担当者に入れられなかった: $ACTOR"; fi

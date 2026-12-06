@@ -36,7 +36,12 @@ export type WriteRequest = {
   body?: Record<string, unknown>;
   /** 404 を「もう無い」として成功に数える（外すラベルが付いていなかったとき） */
   missingOk?: boolean;
+  awaitPr?: string;
 };
+
+export const CREATE_PR_WORKFLOW = "factory-create-pr.yml";
+
+export const CREATE_PR_MAX_CHARS = 60_000;
 
 const USAGE = [
   "node scripts/factory/claim.ts rest-write comment <番号> --body-file <ファイル>",
@@ -112,19 +117,19 @@ function planLabels(input: WriteInput, base: string): WriteRequest[] {
   return requests;
 }
 
-/** create-pr: 必ず draft で、base は main */
+/** create-pr: 自分では作らず、ワークフローを起動して bot（GitHub App）に作らせる。PR は必ず draft で、base は main */
 function planCreatePr(input: WriteInput, base: string): WriteRequest[] {
+  const head = claudeBranch(input.head);
+  const t = title(input.title);
+  const body = text(input.body, "PR の本文");
+  if (head.length + t.length + body.length > CREATE_PR_MAX_CHARS)
+    fail(`題名と本文が長すぎる（合わせて ${CREATE_PR_MAX_CHARS} 文字まで）`);
   return [
     {
       method: "POST",
-      path: `${base}/pulls`,
-      body: {
-        title: title(input.title),
-        head: claudeBranch(input.head),
-        base: "main",
-        body: text(input.body, "PR の本文"),
-        draft: true,
-      },
+      path: `${base}/actions/workflows/${CREATE_PR_WORKFLOW}/dispatches`,
+      body: { ref: "main", inputs: { head, title: t, body } },
+      awaitPr: head,
     },
   ];
 }
@@ -169,7 +174,7 @@ const PLANNERS: Record<WriteOp, (input: WriteInput, base: string) => WriteReques
 /**
  * rest-write の引数を確かめ、送る REST を順に返す。手順書が書き込むもの以外は例外にする。
  * - labels は、外す（DELETE）を先に、付ける（POST）を後に送る（「外してから付ける」。README の止まり方）。merge:requested は付けられない（人だけ）。
- * - review は COMMENT だけ（Approve はしない）。create-pr は必ず draft で、base は main。
+ * - review は COMMENT だけ（Approve はしない）。create-pr は、ワークフロー（CREATE_PR_WORKFLOW）を起動して bot の名義で作らせる（必ず draft で、base は main）。
  * - draft / ready は、クラウドのプロキシが用意する道（`pulls/<番号>/ccr/...`。REST には draft の切り替えが無い）で送る。
  */
 export function planWrite(input: WriteInput, repo: string): WriteRequest[] {

@@ -203,7 +203,7 @@ describe("REST での書き込み（rest-write）", () => {
       { method: "POST", path: "/repos/o/r/pulls/3/ccr/ready_for_review" },
     ]);
   });
-  it("PR は claude/ のブランチから、必ず draft で main に向けて作る。更新できるのは題名と本文だけ", () => {
+  it("PR は自分で作らず、claude/ のブランチを main の定義のワークフローに渡して bot に作らせる。更新できるのは題名と本文だけ", () => {
     assert.deepEqual(
       planWrite(
         { op: "create-pr", head: "claude/issue-12", title: "一覧で期限を並べ替える", body: "本文" },
@@ -212,14 +212,12 @@ describe("REST での書き込み（rest-write）", () => {
       [
         {
           method: "POST",
-          path: "/repos/o/r/pulls",
+          path: "/repos/o/r/actions/workflows/factory-create-pr.yml/dispatches",
           body: {
-            title: "一覧で期限を並べ替える",
-            head: "claude/issue-12",
-            base: "main",
-            body: "本文",
-            draft: true,
+            ref: "main",
+            inputs: { head: "claude/issue-12", title: "一覧で期限を並べ替える", body: "本文" },
           },
+          awaitPr: "claude/issue-12",
         },
       ],
     );
@@ -243,6 +241,14 @@ describe("REST での書き込み（rest-write）", () => {
       () =>
         planWrite({ op: "create-pr", head: "claude/x", title: "1 行目\n2 行目", body: "b" }, repo),
       /題名を 1 行/,
+    );
+    assert.throws(
+      () =>
+        planWrite(
+          { op: "create-pr", head: "claude/x", title: "t", body: "あ".repeat(60_000) },
+          repo,
+        ),
+      /長すぎる/,
     );
     assert.deepEqual(planWrite({ op: "update-pr", target: "5", body: "新しい本文" }, repo), [
       { method: "PATCH", path: "/repos/o/r/pulls/5", body: { body: "新しい本文" } },
