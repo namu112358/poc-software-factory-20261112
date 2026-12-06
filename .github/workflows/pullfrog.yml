@@ -1,0 +1,44 @@
+# PULLFROG ACTION — DO NOT EDIT EXCEPT WHERE INDICATED
+# Pullfrog（GitHub のイベントで AI エージェントを Actions の上で動かす GitHub App）を試すためのワークフロー（試している段階。本採用は未定）。
+# - Pullfrog の GitHub App が、@pullfrog の呼び出しや、ダッシュボードで有効にした自動化（PR のレビューなど）のときに、このワークフローを起動する。
+#   このファイルだけでは何も起きない（App を入れていないと、だれも起動しない）。どの自動化を動かすかは、Pullfrog のダッシュボードで決める。
+# - App が起動できるのは main にあるこの定義だけ。
+# - モデルの鍵は、リポジトリの Secrets（下の env）か、Pullfrog の側の秘密の置き場（npx pullfrog auth claude）のどちらかに置く。
+name: Pullfrog
+run-name: ${{ inputs.name || github.workflow }}
+on:
+  workflow_dispatch:
+    inputs:
+      prompt:
+        type: string
+        description: Agent prompt
+      name:
+        type: string
+        description: Run name
+
+permissions:
+  contents: read
+
+jobs:
+  pullfrog:
+    runs-on: ubuntu-latest
+    permissions:
+      # Pullfrog が、この実行だけで使える短い期限のトークンを受け取るために使う
+      id-token: write
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+      - name: Run agent
+        uses: pullfrog/pullfrog@v0
+        with:
+          prompt: ${{ inputs.prompt }}
+          # push できるのを、作業用のブランチだけにする（既定は enabled。main は保護のルールでも守られている）
+          push: restricted
+        env:
+          # add any additional keys your agent(s) need
+          # optionally, comment out any you won't use
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
