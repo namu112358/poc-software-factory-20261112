@@ -28,6 +28,9 @@ GitHub のイベントで起動する Claude Code の Routines（scheduled tasks
 
 検査のルールは、[namu112358/check-presets](https://github.com/namu112358/check-presets) のものをそのまま使う（理由はその README の表にある）。整形は Oxfmt の既定の形で、設定（`.oxfmtrc.json`）は check-presets の `typescript/oxfmt.json` と同じ中身に、整形しないファイルだけを足している。このリポジトリでは、ルールを切ったり緩めたりしない。
 
+- check-presets は、tag ではなく commit の SHA で指す（`package.json`）。いまは v1.2.0 の commit。check-presets の README は tag で入れる形を案内しているが、それに従わない。
+  - 理由: tag は持ち主が別の commit に付け替えられ、次に `npm install` や lock の作り直しをしたときに、付け替えた先のコードが入るため。
+
 - 例外は 2 つだけ。
   - タスク一覧の表（`src/app/tasks/task-table.tsx`・`task-row-cells.tsx`）では、`jsx-a11y/prefer-tag-over-role` を切っている（`.oxlintrc.json` の `overrides`）。
     - 理由: 狭い画面で CSS が表の並べ方を変えるので、表として読み上げられるように `role` を重ねて付けているため。

@@ -28,7 +28,8 @@
 ## 入れた形
 
 - ワークフローは、Pullfrog の画面が main に直接コミットした（PR を通っていない）。main の保護には管理者の例外があり、持ち主の名前のコミットとして通った。
-- 中身は Pullfrog の配る形のまま。push の権限は既定（`enabled`）で、Pullfrog の git のトークンは `contents: write` と `workflows: write` を持つ。
+- 中身は Pullfrog の配る形に、整形と、action を tag でなく commit で指す変更だけを加えた。action の版は自動では上がらないので、上げるときは手で commit を替える。
+- push の権限は既定（`enabled`）で、Pullfrog の git のトークンは `contents: write` と `workflows: write` を持つ。
   - main への push は、Pullfrog の App が保護の例外に入っていないので、断られる。Pullfrog は自分のブランチを `pullfrog/<番号>-...` で作る。
 
 ## 手で起動して確かめた
@@ -75,8 +76,9 @@ API キーに替えた後、同じ PR を draft に戻し、`npm ci` と lint �
 
 - 数秒で起動し、約 1 分半で Approve のレビューを書いた。ログに、Pullfrog の側に保存した API キーを選んだと出た（`selected ANTHROPIC_API_KEY`）。費用の表示は 0.31 ドル。
 - レビューは英語で書かれた。1 回目は日本語だった。`AGENTS.md` の「応答は日本語で書く」は、毎回は守られない。
-- 任意の指摘が 1 つ付いた。依存を tag（`#v1.2.0`）ではなく commit で指すべき、というもの。採らなかった。
-  - lock ファイルが commit を持つので、tag が動いても `npm ci` は同じ commit を入れる。development-rule で落ちたのはリポジトリが無くなったためで、commit で指しても防げなかった。
+- 任意の指摘が 1 つ付いた。依存を tag（`#v1.2.0`）ではなく commit で指すべき、というもの。採った。
+  - tag は付け替えられるので、付け替えた先のコードが、次の `npm install` で入りうる。lock ファイルが守るのは `npm ci` だけ。
+  - 同じ理由で、Pullfrog のワークフローの 2 つの action も、動いていた版の commit で指すようにした。Pullfrog の action には API キーが渡るため。
 - その後に commit を push すると、約 10 秒で再レビューが起動した。前のレビューからの差分だけを読み、Approve した。費用の表示は 0.15 ドル。
 
 ## 分かった制約
