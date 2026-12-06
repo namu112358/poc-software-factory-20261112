@@ -21,11 +21,15 @@ export type ApprovalRun = {
 /**
  * Pullfrog の承認のチェック（pullfrog-approval）を、レビューの判定の並び（古い順）にする。
  * - Pullfrog のアプリが付けた、完了したものだけを数える。結論が success なら ok、それ以外（failure など）は changes。
- * - 同じコミットに複数あれば、最後に完了したものだけ（指摘を直して付け直された判定が、前の判定を打ち消す）。
+ * - 1 つのコミットに 1 つの判定。並びの位置は、そのコミットで最後に完了したもの。
+ * - 同じコミットに 1 つでも success 以外があれば、後から success が付いても changes のまま（安全側）。
+ *   指摘を直すと新しいコミットになるので、同じコミットへの success で changes を打ち消す必要は無い。
+ *   打ち消せると、中身を変えずにレビューを何度もやり直して、承認が出るまで回せてしまう。
  * - Pullfrog は、判定の無い新しいコミットに、前の changes を引き継いだ判定を付ける。これも changes の 1 回に数える。
  */
 export function pullfrogVerdicts(runs: ApprovalRun[]): Verdict[] {
-  const byCommit = new Map<string, ApprovalRun>();
+  const latest = new Map<string, ApprovalRun>();
+  const rejected = new Set<string>();
   const done = runs.filter(
     (r) =>
       r.app?.slug === APPROVAL_APP &&
@@ -33,9 +37,12 @@ export function pullfrogVerdicts(runs: ApprovalRun[]): Verdict[] {
       r.status === "completed" &&
       r.completed_at !== null,
   );
-  for (const r of done.sort(byCompletion)) byCommit.set(r.head_sha, r);
-  return [...byCommit.values()].sort(byCompletion).map((r) => ({
-    verdict: r.conclusion === "success" ? "ok" : "changes",
+  for (const r of done.sort(byCompletion)) {
+    latest.set(r.head_sha, r);
+    if (r.conclusion !== "success") rejected.add(r.head_sha);
+  }
+  return [...latest.values()].sort(byCompletion).map((r) => ({
+    verdict: rejected.has(r.head_sha) ? "changes" : "ok",
     commit: r.head_sha,
   }));
 }

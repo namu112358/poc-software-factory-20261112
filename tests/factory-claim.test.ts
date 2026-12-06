@@ -1150,13 +1150,30 @@ describe("Pullfrog の判定の読み方（pullfrogVerdicts）", () => {
       [ngV("aaa"), okV("bbb"), ngV("ccc")],
     );
   });
-  it("同じコミットに複数あれば、最後に完了したものだけを数える（直して付け直された判定が前の判定を打ち消す）", () => {
+  it("同じコミットに success 以外が 1 つでもあれば、後から success が付いても changes のまま（中身を変えずにやり直して承認を取れない）", () => {
     assert.deepEqual(
       pullfrogVerdicts([
         run("aaa", "success", "2026-12-06T02:00:00Z"),
         run("aaa", "failure", "2026-12-06T01:00:00Z"),
       ]),
-      [okV("aaa")],
+      [ngV("aaa")],
+    );
+    assert.deepEqual(
+      pullfrogVerdicts([
+        run("aaa", "success", "2026-12-06T01:00:00Z"),
+        run("aaa", "failure", "2026-12-06T02:00:00Z"),
+      ]),
+      [ngV("aaa")],
+    );
+  });
+  it("1 つのコミットに判定は 1 つ。並びの位置は、そのコミットで最後に完了したもの", () => {
+    assert.deepEqual(
+      pullfrogVerdicts([
+        run("aaa", "success", "2026-12-06T01:00:00Z"),
+        run("bbb", "success", "2026-12-06T02:00:00Z"),
+        run("aaa", "success", "2026-12-06T03:00:00Z"),
+      ]),
+      [okV("bbb"), okV("aaa")],
     );
   });
   it("Pullfrog のアプリ以外が付けた同じ名前のチェックと、終わっていないチェックは数えない", () => {
