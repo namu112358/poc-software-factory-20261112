@@ -1,10 +1,9 @@
-// `claim.ts gate --role implement|review|fix --number <N>`: 実装・レビュー・修正が起動してよいか（decision と、役が行う ops）。
+// `claim.ts gate --role implement --number <N>`: 実装が起動してよいか（decision と、役が行う ops）。
 
-import { gateDecision, settleMergeable, type GateInput } from "../core/gate.ts";
-import { LABEL, START_LABELS, normalizeLabel } from "../core/labels.ts";
+import { gateDecision, type GateInput } from "../core/gate.ts";
+import { START_LABELS, normalizeLabel } from "../core/labels.ts";
 import type { Comment } from "../core/queue.ts";
 import { TRUSTED_ASSOCIATIONS } from "../core/repo.ts";
-import { commitsAfter } from "./commits-after.ts";
 import {
   REPO,
   get,
@@ -12,10 +11,9 @@ import {
   sessionUrl,
   sleep,
   type RawIssue,
-  type RawPull,
   type RawTrustedComment,
 } from "./github.ts";
-import { loadReviewMarks } from "./review-marks.ts";
+import { loadVerdicts } from "./verdicts.ts";
 
 const GATE_WAIT_MS = Number(process.env.FACTORY_GATE_WAIT_MS ?? "60000");
 
@@ -45,11 +43,11 @@ async function loadTrustedComments(n: number): Promise<Comment[]> {
     .map((c): Comment => ({ body: c.body ?? "", createdAt: c.created_at, author: c.user?.login }));
 }
 
-/** PR にレビューの記録（レビューの印か、書き込み権限のある人の factory:review のコメント）があるか */
+/** PR にレビューの記録（Pullfrog の判定か、書き込み権限のある人の factory:review のコメント）があるか */
 async function isReviewed(pr: number): Promise<boolean> {
   const issueComments = await getAll<RawTrustedComment>(`/repos/${REPO}/issues/${pr}/comments`);
   return (
-    (await loadReviewMarks(pr)).length > 0 ||
+    (await loadVerdicts(pr)).length > 0 ||
     issueComments.some(
       (c) =>
         TRUSTED_ASSOCIATIONS.includes(c.author_association) &&
@@ -104,74 +102,9 @@ async function loadImplementGate(n: number): Promise<GateInput> {
   };
 }
 
-type GatePrInfo = Extract<GateInput, { role: "review" }>["pr"];
-
-const readPull = async (n: number) => (await get<RawPull>(`/repos/${REPO}/pulls/${n}`)).data;
-
-/** PR の読み取りを、判定の入力の形にする（404 などで欄が無いときは、空の値にする） */
-function gatePr(full: RawPull): GatePrInfo {
-  return {
-    open: (full as RawPull & { state?: string }).state === "open",
-    draft: full.draft,
-    headRef: full.head?.ref ?? "",
-    headSha: full.head?.sha ?? "",
-    headRepo: full.head?.repo?.full_name ?? null,
-    labels: (full.labels ?? []).map((l) => normalizeLabel(l.name)),
-  };
-}
-
-/**
- * 修正の判定に使う mergeable。マージの直後は計算中（null）のことがあるので、直す対象になりうるときだけ、待って読み直す。
- * 対象になりえない PR は読み直さず、true（衝突なし）として渡す。
- */
-async function loadFixMergeable(n: number, pr: GatePrInfo, full: RawPull): Promise<boolean> {
-  const eligible =
-    pr.open &&
-    pr.draft &&
-    pr.headRef.startsWith("claude/issue-") &&
-    !pr.labels.includes(LABEL.needsHuman);
-  if (!eligible) return true;
-  let usedFirst = false; // 最初の読み取りは、取得済みの値を使う
-  return settleMergeable(
-    async () => {
-      if (usedFirst) return (await readPull(n)).mergeable ?? null;
-      usedFirst = true;
-      return full.mergeable ?? null;
-    },
-    () => sleep(GATE_WAIT_MS),
-  );
-}
-
-async function loadPrGate(role: "review" | "fix", n: number): Promise<GateInput> {
-  const full = await readPull(n);
-  const pr = gatePr(full);
-  if (role === "fix") {
-    const mergeable = await loadFixMergeable(n, pr, full);
-    return {
-      role,
-      number: n,
-      sessionUrl: sessionUrl(),
-      repo: REPO,
-      pr,
-      reviews: await loadReviewMarks(n),
-      mergeable,
-    };
-  }
-  const reviews = await loadReviewMarks(n);
-  const ok = reviews.filter((r) => r.verdict === "ok").at(-1);
-  const afterOk =
-    ok && !pr.headSha.startsWith(ok.commit) ? commitsAfter(n, ok.commit, pr.headSha) : null;
-  const files = (await getAll<{ filename: string }>(`/repos/${REPO}/pulls/${n}/files`)).map(
-    (f) => f.filename,
-  );
-  return { role, number: n, sessionUrl: sessionUrl(), repo: REPO, pr, reviews, afterOk, files };
-}
-
 export async function runGate(role: string | undefined, n: number) {
-  if (role !== "implement" && role !== "review" && role !== "fix")
-    throw new Error("--role implement・review・fix のどれかを指定する");
-  if (!Number.isInteger(n)) throw new Error("--number に Issue か PR の番号を指定する");
-  if (role !== "implement") return gateDecision(await loadPrGate(role, n));
+  if (role !== "implement") throw new Error("--role implement を指定する");
+  if (!Number.isInteger(n)) throw new Error("--number に Issue の番号を指定する");
   const first = gateDecision(await loadImplementGate(n));
   // 鍵（ブランチ）だけがあり PR が無いときは、別のセッションが鍵を作ってから着手のコメントを書くまでのすき間を待って、読み直す
   if (first.decision === "takeover" && first.pr === null) {

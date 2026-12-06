@@ -166,7 +166,7 @@ function goAhead(args: PrecheckArgs, stalledOverlaps: string[]): Decision {
   return {
     decision: "go",
     ahead,
-    note: `${stalledOverlaps.join("・")} は同じファイルを変えるが、status:needs-human・status:blocked-question で人を待っているので待たずに着手する（#255）。後からマージされるほうで衝突したら、割り当て・修正の役が解消する。このことを着手のコメントに書く。`,
+    note: `${stalledOverlaps.join("・")} は同じファイルを変えるが、status:needs-human・status:blocked-question で人を待っているので待たずに着手する（#255）。後からマージされるほうで衝突したら、人か Pullfrog が解消する。このことを着手のコメントに書く。`,
   };
 }
 

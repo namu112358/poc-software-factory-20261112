@@ -11,8 +11,8 @@ Routine（`.claude/routines/`）が使う判定のスクリプトです。判定
 | `pick` | 割り当て・巡回 | 着手させる候補（`pick`）と、待ち先を付け替える Issue（`rewait` とその `comment`）。空き・budget の残り |
 | `precheck <番号> --files a,b` | 割り当て・巡回 | 候補 1 件を着手させてよいか（`go` / `queue` / `error`）と、そのまま行う操作（`actions`） |
 | `relabel --minutes N` | 割り当て（15）・巡回（30） | 起動しなかった実装の付け直しの対象（`relabel`）と、2 回目で人に回すもの（`needsHuman`） |
-| `stalled --role dispatch\|patrol` | 割り当て・巡回 | 止まった実装・PR の片付け。衝突した PR・レビューが動かなかった PR・CI が通ったまま止まった draft・作業中のまま止まった Issue・CI が通らないまま止まった draft・Mergify の時間切れ・閉じた Issue に残った起動のラベルを、行の順に最初に当たった 1 つだけ判定し、`actions`（`target`・`action`・`removeLabels`・`addLabels`・`draft`・`issue`・`comment`）に出す。`mergeable` が `null` の PR は `unknown`（1 分後に 1 回だけ実行し直す）。PR は `claude/` のもの（`claude/issue-` 以外は、衝突と、Ready のまま 10 分レビューが無いときの起こし直しだけ。巡回は起こし直しだけ）。人を待っているもの（`status:needs-human` の PR、Issue に `status:blocked-question`・`status:needs-human`・`kind:epic`）は対象にしない。CI は `app-check` と `design-system-check` をまとめて見る（どちらかが落ちていれば落ちた扱い） |
-| `gate --role implement\|review\|fix --number N` | 実装・レビュー・修正 | 起動してよいか（`decision`: `stop` / `takeover` / `lock` / `go` / `needs-human`）と理由、引き継ぐ PR（`pr`）、ブランチ（`branch`）、そのまま行う書き込み（`ops`）。PR の head がこのリポジトリのブランチでない（フォーク。null を含む）ものは、レビュー・修正が `stop`、実装は引き継がず、着手を止める理由にも数えない。レビューは `light`（軽い再レビュー）と `riskFiles`、修正は `fix`（`changes`・`conflict`・`removeMergeRequested`）と、`changes` のレビューが 3 つ以上なら `needs-human`（`ops`）も返す。実装は、着手のコメントがある・`Closes` の PR がある・ブランチだけがある（60 秒待って読み直す）を順に判定し、どれでもなければ `lock`（役が git push で鍵を作る）。起動のラベルを付けた人は `labeler` に出すだけで、書き込み権限は役が確かめる |
+| `stalled --role dispatch\|patrol` | 割り当て・巡回 | 止まった実装・PR の片付け。衝突した PR（`status:needs-human`）・Pullfrog のレビューが動かなかった PR・Pullfrog の P0・P1 の指摘が 30 分直されない PR（`status:needs-human`）・CI が通ったまま止まった draft・作業中のまま止まった Issue・CI が通らないまま止まった draft・Mergify の時間切れ・閉じた Issue に残った起動のラベルを、行の順に最初に当たった 1 つだけ判定し、`actions`（`target`・`action`・`removeLabels`・`addLabels`・`draft`・`issue`・`comment`）に出す。`mergeable` が `null` の PR は `unknown`（1 分後に 1 回だけ実行し直す）。PR は `claude/` のもの（`claude/issue-` 以外は、衝突と、Ready のまま 10 分 `pullfrog-approval` が無いときの起こし直しだけ。巡回は起こし直しだけ）。人を待っているもの（`status:needs-human` の PR、Issue に `status:blocked-question`・`status:needs-human`・`kind:epic`）は対象にしない。CI は `app-check` と `design-system-check` をまとめて見る（どちらかが落ちていれば落ちた扱い） |
+| `gate --role implement --number N` | 実装 | 起動してよいか（`decision`: `stop` / `takeover` / `lock`）と理由、引き継ぐ PR（`pr`）、ブランチ（`branch`）。PR の head がこのリポジトリのブランチでない（フォーク。null を含む）ものは引き継がず、着手を止める理由にも数えない。実装は、着手のコメントがある・`Closes` の PR がある・ブランチだけがある（60 秒待って読み直す）を順に判定し、どれでもなければ `lock`（役が git push で鍵を作る）。起動のラベルを付けた人は `labeler` に出すだけで、書き込み権限は役が確かめる |
 | `ci-wait --pr N [--minutes 15] [--role implement\|fix]` | 実装・修正 | PR の最新のコミットの `app-check` と `mergeable` を 30 秒ごと（`FACTORY_CI_POLL_MS`）に読み、終わるまで待つ。`result`: `success` / `failure`（`conclusion` が success 以外。`conclusion` も出す）/ `conflict`（`mergeable` が false。null は計算中として待つ）/ `head-changed`（待ち始めと head が変わった）/ `timeout`（時間切れの時刻に最後の読み直しをして、終わっていなければ。`comment` に Issue へ書く全文）/ `error`（読み取りの失敗が続けて 5 回）。1 回に 16 分ほどかかるので、役はバックグラウンドで実行する |
 | `handled --since <時刻>` | 割り当て | ほかの割り当てのセッションが、その時刻より後に処理した Issue・PR |
 | `wait <秒>` | 割り当て・巡回 | 指定の秒数（1〜600 の整数）だけ待ち、`waited` を出す。GitHub は読まない。単独の `sleep` は Claude Code に断られ、`node -e "setTimeout(...)"` はフック（`.claude/hooks/bash-guard.mjs`）に断られるため、30 秒の間隔・1 分の待ちはこれで取る |
@@ -20,8 +20,7 @@ Routine（`.claude/routines/`）が使う判定のスクリプトです。判定
 | `rest-get /repos/<repo>/<パス>` | 巡回・振り返り | このリポジトリの REST を GET で読み、`status` と `data` を出す（一覧は 10 ページまで続けて読む。404 は `data: null`）。`/repos/<repo>/` で始まらない・`..`・`per_page`・`page` を含む・`?` より前に `%`・`\`・`#` を含む（符号化した `..` などで、このリポジトリの外に出られるため）パスは `error`。`gh api`・`curl` は `settings.json` の許可に当たらず、`&` はフックに断られるため |
 | `rest-write <種類> [<番号>] [--add a,b] [--remove c] [--title <題名>] [--head <ブランチ>] [--body-file <ファイル>]` | すべての役 | このリポジトリの Issue・PR に REST で書き込み、済んだ書き込み（`done`）を出す。種類は `comment`・`labels`（外すのが先、付けるのが後。付いていないラベルを外すのは成功に数える）・`review`（COMMENT だけ）・`draft`・`ready`（プロキシの `pulls/<番号>/ccr/...` の道。REST には draft の切り替えが無い）・`create-pr`（`claude/` のブランチから、必ず draft で `main` に向ける）・`update-pr`（題名と本文だけ）。マージ・Approve・削除・`merge:requested` を付けること・ブランチの作成（プロキシが断る）はできない。途中で失敗したら、それまでに済んだ書き込みを `reason` に書いて `error`。クラウドの環境が GitHub MCP を用意しなくなり、役が書き込めずに止まったため（2026-11-30） |
 | `budget` | （確かめ用） | 直近 60 分に `status:in-progress`・`status:in-progress-hard` を付けた回数と、残り |
-| `review-status <PR>` | GitHub Actions（`.github/workflows/factory-review-status.yml`。main の定義で動くきっかけだけで起動する） | レビューを通ったことを表す status（`factory-review`）の値。`merge-check` のレビューの部分と同じ判定で `ok` なら `success`（`risk:high` の PR と、品質のゲート〔CI の動きを決めるファイル・Mergify・手順書・判定のスクリプト・規約・Ruleset。一覧は `GATE_PATHS`〕を変える PR は付けない）、最新のコミットへのレビューが ok でなければ `failure`、それ以外は `null`（付けない）。Mergify は `risk:high` 以外の PR を、これが `success` ならキューに入れる。あわせて `reviewed` に、最新のコミットがレビューを通ったか（status `factory-reviewed`。`merge-check` のレビューの部分と同じ判定で、`risk:high`・品質のゲートでも付く）を返す。Mergify は `merge:requested` の PR を、これが `success` のときだけキューに入れる（#499） |
-| `merge-check <PR>` | 人（`merge:requested` を付ける前） | `merge:requested` を付けてよいか（`ok`）と理由。最新の `factory:review` が `verdict=ok` で、そのコミットより後が「取り込みだけのコミット」（`git show --remerge-diff` の差分が空）だけで、最新のコミットの `app-check`・`design-system-check`・`pr-body-check`（キューに入る条件）が成功していれば `ok` |
+| `merge-check <PR>` | 人（`merge:requested` を付ける前） | `merge:requested` を付けてよいか（`ok`）と理由。Pullfrog の最新の判定（Pullfrog のアプリが付けた `pullfrog-approval`。同じコミットに 1 つでも success 以外があれば changes）が ok で、そのコミットより後が「取り込みだけのコミット」（`git show --remerge-diff` の差分が空）だけで、最新のコミットの `app-check`・`design-system-check`・`pr-body-check` が成功していれば `ok`。キューに入る条件そのものは `.mergify.yml`（最新のコミットに `pullfrog-approval` の success が要る） |
 
 `node scripts/factory/claim.ts <コマンド>` で動かす（Node 22.18 以上。クラウドのプロキシを通すため、自分を `NODE_USE_ENV_PROXY=1` で起動し直す）。`decision` が `error` のときは終了コード 2。
 
@@ -32,8 +31,8 @@ Routine（`.claude/routines/`）が使う判定のスクリプトです。判定
 | 場所 | 置くもの |
 |---|---|
 | `claim.ts` | 入口だけ。引数を見て `cmd/<サブコマンド>.ts` の関数を呼ぶ。手順書・`.claude/settings.json` の許可が `node scripts/factory/claim.ts *` を前提にしているため、名前と置き場所を変えない。足さない |
-| `cmd/<サブコマンド>.ts` | そのサブコマンドの GitHub・git の読み取りと出力（`pick`・`precheck`・`relabel`・`stalled`・`gate`・`ci-wait`・`handled`・`budget`・`merge-check`・`review-status`・`wait`・`session-id`・`rest-get`・`rest-write`）。複数のサブコマンドが共有する読み取りは `github.ts`（REST・引数）・`issues.ts`・`open-prs.ts`・`open-state.ts`・`main-broken.ts`・`commits-after.ts`・`review-marks.ts`・`review-check.ts` |
-| `core/<名前>.ts` | 判定の本体（GitHub・git を読まない純粋な関数）。サブコマンドごとに `pick.ts`・`precheck.ts`・`relabel.ts`・`stalled.ts`・`gate.ts`・`ci-wait.ts`・`handled.ts`・`budget.ts`・`merge-check.ts`・`review-status.ts`・`wait.ts`・`session.ts`・`rest-get.ts`・`rest-write.ts`。共有するもの（ラベル `labels.ts`、待っている Issue の読み方 `queue.ts`、CI のチェック `checks.ts`、信頼の判定 `repo.ts`、コミット `commits.ts`、コメントの印 `marks.ts`） |
+| `cmd/<サブコマンド>.ts` | そのサブコマンドの GitHub・git の読み取りと出力（`pick`・`precheck`・`relabel`・`stalled`・`gate`・`ci-wait`・`handled`・`budget`・`merge-check`・`wait`・`session-id`・`rest-get`・`rest-write`）。複数のサブコマンドが共有する読み取りは `github.ts`（REST・引数）・`issues.ts`・`open-prs.ts`・`open-state.ts`・`main-broken.ts`・`commits-after.ts`・`review-check.ts`・`verdicts.ts`（Pullfrog の判定の読み取り） |
+| `core/<名前>.ts` | 判定の本体（GitHub・git を読まない純粋な関数）。サブコマンドごとに `pick.ts`・`precheck.ts`・`relabel.ts`・`stalled.ts`・`gate.ts`・`ci-wait.ts`・`handled.ts`・`budget.ts`・`merge-check.ts`・`wait.ts`・`session.ts`・`rest-get.ts`・`rest-write.ts`。共有するもの（ラベル `labels.ts`、待っている Issue の読み方 `queue.ts`、CI のチェック `checks.ts`、信頼の判定 `repo.ts`、コミット `commits.ts`、コメントの印 `marks.ts`） |
 | `claim-core.ts` | `core/` の全ファイルの export を、名前を挙げて re-export するだけ（`tests/` など、これまでの import を壊さないため）。判定は足さない。`core/` に export を足したら、ここにも名前を足す |
 
 判定を直すときは、該当する `core/` のファイルとそのテストだけを直す。
@@ -57,12 +56,12 @@ Routine（`.claude/routines/`）が使う判定のスクリプトです。判定
 
 ## 人の手順: merge:requested を付ける前
 
-レビューを通った PR は、`risk:high` と品質のゲートを変える PR 以外は自動でキューに入る（`review-status`）。人が `merge:requested` を付けるのは、`risk:high` の PR・品質のゲートを変える PR・自動で入らなかった PR（キューから外れたものなど）だけ。
+Pullfrog が通した PR は、人が確かめる PR（`risk:high`・高リスクのファイル・品質のゲート・依存を変える PR。条件は `.mergify.yml`）以外は自動でキューに入る。人が `merge:requested` を付けるのは、人が確かめる PR と、自動で入らなかった PR（キューから外れたものなど）だけ。
 
 
-`merge:requested` を付けても、最新のコミットに `factory-reviewed`（レビューを通った）が無ければキューに入らない。付けた後に push すると、レビューで ok になるまで入らない（付けた後の push が未レビューのままマージされたため。#499）。
+`merge:requested` を付けても、最新のコミットに `pullfrog-approval` の success が無ければキューに入らない。付けた後に push すると、Pullfrog の再レビューで success になるまで入らない（付けた後の push が未レビューのままマージされたため。#499）。
 
-PR に `merge:requested` を付ける前に、必ず `node scripts/factory/claim.ts merge-check <PR>` を実行し、`ok` が `true` のときだけ付ける。`false` なら `reason` のとおりにする（レビューを起こし直す、など）。レビューの ok が無いまま `merge:requested` が付いた PR が 4 本あったため（#293）。
+PR に `merge:requested` を付ける前に、必ず `node scripts/factory/claim.ts merge-check <PR>` を実行し、`ok` が `true` のときだけ付ける。`false` なら `reason` のとおりにする（Pullfrog の再レビューを待つ、など）。レビューの ok が無いまま `merge:requested` が付いた PR が 4 本あったため（#293）。
 
 キューを通さずにマージするとき（`.mergify.yml` を変える PR など）も、マージの前に同じように実行する（#323 は、レビューの後に足した衝突の解消が未レビューのままマージされた）。
 

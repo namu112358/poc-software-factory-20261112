@@ -4,10 +4,9 @@
 //   node scripts/factory/claim.ts precheck <Issue> --files a.ts,b.ts   候補 1 件を着手させてよいかの確かめ（actions に、そのまま行う操作）
 //   node scripts/factory/claim.ts relabel --minutes 15                  起動しなかった実装の付け直しの対象（付け直す数は budget の残りまで）
 //   node scripts/factory/claim.ts handled --since <ISO 8601>            ほかの割り当てがもう処理した Issue・PR
-//   node scripts/factory/claim.ts merge-check <PR>                      merge:requested のラベルを付けてよいか（最新のレビューが ok で、その後は取り込みだけか）
-//   node scripts/factory/claim.ts review-status <PR>                    レビューの結果の status の値（state: 自動でキューに入ってよいか〔factory-review〕、reviewed: 最新のコミットがレビューを通ったか〔factory-reviewed〕）。GitHub Actions が使う
+//   node scripts/factory/claim.ts merge-check <PR>                      merge:requested のラベルを付けてよいか（Pullfrog の最新の判定が ok で、その後は取り込みだけか）
 //   node scripts/factory/claim.ts stalled --role dispatch|patrol       止まった実装・PR の片付け（actions に、そのまま行う操作。unknown は 1 分後にもう一度）
-//   node scripts/factory/claim.ts gate --role implement|review|fix --number <N>   実装・レビュー・修正が起動してよいか（decision と、役が行う ops）
+//   node scripts/factory/claim.ts gate --role implement --number <N>   実装が起動してよいか（decision と、役が行う ops）
 //   node scripts/factory/claim.ts ci-wait --pr <N> [--minutes 15] [--role implement|fix]   PR の CI（app-check）が終わるまで待つ（result のとおりに動く。1 回に 16 分ほどかかるのでバックグラウンドで実行する）
 //   node scripts/factory/claim.ts budget                                直近 60 分に status:in-progress を付けた回数と、あと何回付けてよいか
 //   node scripts/factory/claim.ts wait <秒>                              指定の秒数（1〜600）だけ待つ（GitHub は読まない。単独の sleep は Claude Code に断られるため）
@@ -31,7 +30,6 @@ import { runPrecheck } from "./cmd/precheck.ts";
 import { runRelabel } from "./cmd/relabel.ts";
 import { runRestGet } from "./cmd/rest-get.ts";
 import { runRestWrite } from "./cmd/rest-write.ts";
-import { runReviewStatus } from "./cmd/review-status.ts";
 import { runSessionId } from "./cmd/session-id.ts";
 import { runStalled } from "./cmd/stalled.ts";
 import { runWait } from "./cmd/wait.ts";
@@ -56,7 +54,6 @@ const COMMANDS = new Map<string, (num: string) => unknown>([
   ["merge-check", (num) => runMergeCheck(Number(num))],
   ["ci-wait", () => runCiWait()],
   ["gate", () => runGate(arg("role"), Number(arg("number")))],
-  ["review-status", (num) => runReviewStatus(Number(num))],
   ["stalled", () => runStalled(arg("role"))],
   ["relabel", () => runRelabel()],
   ["handled", () => runHandled()],
@@ -71,7 +68,7 @@ async function main(): Promise<unknown> {
   const run = COMMANDS.get(cmd);
   if (run === undefined)
     throw new Error(
-      "pick / precheck / relabel / stalled / gate / ci-wait / handled / budget / merge-check / review-status / wait / session-id / rest-get / rest-write のどれかを指定する",
+      "pick / precheck / relabel / stalled / gate / ci-wait / handled / budget / merge-check / wait / session-id / rest-get / rest-write のどれかを指定する",
     );
   return run(num);
 }

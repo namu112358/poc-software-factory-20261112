@@ -1,13 +1,22 @@
 # Mergify の設定（PoC SF1 で試す）。
-# - レビューの Routine が ok を出した PR は、自動でキューに入る（2026-11-13 のユーザーの決定）。ok は、GitHub Actions
-#   （.github/workflows/factory-review-status.yml）が PR の最新のコミットに付ける status（factory-review）で表す。
-#   ただし risk:high の PR（DB のスキーマ・ログイン・権限など）と、品質のゲート（この設定・.github/・.claude/・scripts/factory/・AGENTS.md・
-#   CLAUDE.md・docs/rulesets/・package.json など。一覧は scripts/factory/claim-core.ts の GATE_PATHS）を変える PR には factory-review を付けないので、人が `merge:requested` のラベルを付けたときだけ入る。
-# - 人が PR に `merge:requested` のラベルを付けたときも、条件を満たしていればキューに入る（pull_request_rules。Workflow Automation が必要）。
-#   ただし最新のコミットに factory-reviewed（レビューを通った）が要る。ラベルを付けた後の push が、レビューを受けないまま入らないようにする（#499）。
+# - PR のレビューは Pullfrog が行う（2026-12-06 のユーザーの決定。Mergify と Pullfrog をこのプロジェクトの既定とする）。
+#   レビューの結果は、Pullfrog がレビューしたコミットに付けるチェック pullfrog-approval で表す。指摘が P2 だけか無ければ success、
+#   P0・P1 があるか、前の Pullfrog の指摘のスレッドが解決されていなければ failure。push の後は、再レビューが付けるまでチェックが無い。
+#   どの PR も、最新のコミットに pullfrog-approval の success が要る（人が merge:requested を付けた PR も、ラベルの後の push が
+#   レビューを受けないまま入らないように。#499）。
+# - Pullfrog の承認は、人の承認と分けて扱う。条件に使うのはチェック pullfrog-approval だけで、GitHub のレビューの Approve は数えない
+#   （Pullfrog の設定「Allow Pullfrog to approve PRs」は off にする）。人の承認は、人だけが付ける merge:requested のラベルで表す。
+# - Pullfrog が通した PR は、自動でキューに入る。ただし次の PR は、人が確かめて merge:requested を付けたときだけ入る。
+#   - risk:high のラベルが付いた PR
+#   - 高リスクのファイル（DB のスキーマ・ログイン・API の入口）を変える PR
+#   - 品質のゲート（この設定・.github/・.claude/・scripts/・AGENTS.md・CLAUDE.md・docs/rulesets/・tsconfig.json・判定のスクリプトのテスト）を変える PR
+#   - 依存を変える PR（どのディレクトリの package.json・package-lock.json・.npmrc も）。Pullfrog は main の依存でレビューするので、
+#     変えた後の依存では確かめられないため（docs/results/pullfrog-poc.md）
+#   ファイルの一覧は、Mergify が GitHub の変更ファイルから読む（名前を変えたファイルは、前と後の両方の名前で数える）。
 # - キューは「その場」方式: 1 件ずつ、PR のブランチに main を取り込んで、PR そのものの上で CI を回し直してから
 #   squash でマージする。一時的な draft の PR は作らない（PR 本文の検査が元の PR の上で走り、Ruleset の strict も残せる）。
 #   その場方式の条件: max_parallel_checks が 1、batch_size が 1、merge_conditions を書かない（queue_conditions と同じ扱い）。
+#   main を取り込むと最新のコミットが変わる。Pullfrog は、取り込みだけで見るものが無い再レビューでは、前の判定を新しいコミットに引き継ぐ。
 # - `merge:requested` のラベルを付けるのは人だけ。
 #   ただし PoC では AI も同じアカウントで動くため、AI がラベルを付けることは手順書でしか止められない。
 #   配る標準では、AI を専用の ID で動かし、人の承認をキューに入る条件に入れる。
@@ -18,34 +27,34 @@ queue_rules:
   - name: default
     merge_method: squash
     # キューの中の CI を待つ時間。既定の auto（最近の CI の時間の 95 パーセンタイル＋余裕）は、CI が 45 秒前後なので 3 分 33 秒になり、
-    # CI の実行機の順番待ちだけでキューから外れた（#318・#328）。実行機の順番待ちも含めて待てる長さにする。
+    # CI の実行機の順番待ちだけでキューから外れた（#318・#328）。実行機の順番待ちと、Pullfrog の再レビューも含めて待てる長さにする。
     checks_timeout: "10 minutes"
     queue_conditions:
       - -draft
       - check-success = app-check
       - check-success = design-system-check
       - check-success = pr-body-check
+      - check-success = pullfrog-approval
       - or:
-          # 人がマージを決めた PR も、最新のコミットがレビューを通っていること（ラベルの後の push が未レビューのまま入らないように。#499）
-          - and:
-              - label = merge:requested
-              - status-success = factory-reviewed
+          - label = merge:requested
           - and:
               - -label = risk:high
-              - status-success = factory-review
+              - -files ~= ^(src/lib/db/migrations\.ts|src/lib/auth\.ts|src/lib/session\.ts|src/lib/api\.ts)$
+              - -files ~= ^(\.mergify\.yml|\.mergify/|\.github/|\.claude/|scripts/|AGENTS\.md$|CLAUDE\.md$|docs/rulesets/|tsconfig\.json$|tests/factory-claim\.test\.ts$)
+              - -files ~= (^|/)(package\.json|package-lock\.json|\.npmrc)$
 
 pull_request_rules:
-  - name: レビューを通った PR（risk:high 以外）と、merge:requested のラベルが付いた PR をキューに入れる
+  - name: Pullfrog が通した PR（人が確かめる PR を除く）と、merge:requested のラベルが付いた PR をキューに入れる
     conditions:
       - -draft
+      - check-success = pullfrog-approval
       - or:
-          # 人がマージを決めた PR も、最新のコミットがレビューを通っていること（ラベルの後の push が未レビューのまま入らないように。#499）
-          - and:
-              - label = merge:requested
-              - status-success = factory-reviewed
+          - label = merge:requested
           - and:
               - -label = risk:high
-              - status-success = factory-review
+              - -files ~= ^(src/lib/db/migrations\.ts|src/lib/auth\.ts|src/lib/session\.ts|src/lib/api\.ts)$
+              - -files ~= ^(\.mergify\.yml|\.mergify/|\.github/|\.claude/|scripts/|AGENTS\.md$|CLAUDE\.md$|docs/rulesets/|tsconfig\.json$|tests/factory-claim\.test\.ts$)
+              - -files ~= (^|/)(package\.json|package-lock\.json|\.npmrc)$
     actions:
       queue:
         name: default

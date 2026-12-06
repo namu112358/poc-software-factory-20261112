@@ -66,12 +66,18 @@ function prAction(pr: StalledPr, part: PrActionPart): StalledAction {
   };
 }
 
-/** PR を人に回す処置 */
-function toHuman(ctx: PrContext, action: string, text: string): StalledAction {
+/** PR を人に回す処置（withCommit なら、印に最新のコミットを書く） */
+function toHuman(ctx: PrContext, action: string, text: string, withCommit = false): StalledAction {
   return prAction(ctx.pr, {
     action,
     addLabels: [LABEL.needsHuman],
-    comment: stalledComment(ctx.role, action, text, ctx.sessionUrl),
+    comment: stalledComment(
+      ctx.role,
+      action,
+      text,
+      ctx.sessionUrl,
+      withCommit ? ctx.pr.headSha.slice(0, 7) : undefined,
+    ),
   });
 }
 
@@ -119,24 +125,21 @@ export function stopIssue(
   };
 }
 
-/** 1・2: Ready の PR が衝突している */
+/** 1・2: Ready の PR が衝突している（直す役は無いので、人に回す） */
 function conflict(ctx: PrContext): StalledAction | null {
   if (ctx.pr.draft || ctx.pr.mergeable !== false) return null;
-  return once(
+  return toHuman(
     ctx,
-    { action: "conflict", draft: "to-draft" },
-    "`main` と衝突しているので draft に戻した。衝突を直して Ready に戻す。",
+    "conflict",
+    "`main` と衝突しているので、人に回す。人が直すか、PR のコメントで `@pullfrog` に衝突の解消を頼む。",
+    true,
   );
 }
 
 /** 1・2: draft の PR が衝突したまま止まっている */
 function conflictKick(ctx: PrContext): StalledAction | null {
   if (!(ctx.pr.draft && ctx.pr.mergeable === false && ctx.idle >= 30)) return null;
-  return once(
-    ctx,
-    { action: "conflict-kick", draft: "ready-then-draft" },
-    "衝突したまま止まっているので、修正の役を起こし直した。",
-  );
+  return toHuman(ctx, "conflict-stuck", "衝突したまま止まっているので、人に回す。", true);
 }
 
 /** 3: レビューが動かなかった（claude/ のすべての PR。レビューの起動の取りこぼしは、出したセッションでは気づきにくい。#482・#518） */
@@ -147,21 +150,22 @@ function rereview(ctx: PrContext): StalledAction | null {
   return once(
     ctx,
     { action: "rereview", draft: "draft-then-ready" },
-    "レビューが動かなかったので起こし直した。",
+    "Pullfrog のレビューが動かなかったので、draft にして Ready に戻した。",
   );
 }
 
-/** 4: 必須の指摘が直されないまま */
+/** 4: Pullfrog の必須の指摘が直されないまま（直す役は無いので、人に回す） */
 function changesStuck(ctx: PrContext): StalledAction | null {
   const { pr, idle } = ctx;
   const latest = pr.reviews.at(-1);
   const stuck =
-    pr.draft &&
-    latest?.verdict === "changes" &&
-    sameCommit(latest.commit, pr.headSha) &&
-    idle >= 30;
+    latest?.verdict === "changes" && sameCommit(latest.commit, pr.headSha) && idle >= 30;
   if (!stuck) return null;
-  return toHuman(ctx, "changes-stuck", "必須の指摘が直されないまま止まっているので、人に回す。");
+  return toHuman(
+    ctx,
+    "changes-stuck",
+    "Pullfrog の必須の指摘（P0・P1）が直されないまま止まっているので、人に回す。レビューの「Fix all」を押すか、直して push する。",
+  );
 }
 
 /** 5: CI が通ったまま止まった draft */
@@ -179,7 +183,7 @@ function readyStalled(ctx: PrContext): StalledAction | null {
           ? { number: issue.number, removeLabels: started, addLabels: [] }
           : null,
     },
-    "CI が通ったまま止まっていたので Ready にした（レビューの役が動く）。",
+    "CI が通ったまま止まっていたので Ready にした（Pullfrog がレビューする）。",
   );
 }
 
