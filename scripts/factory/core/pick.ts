@@ -17,12 +17,13 @@ import {
   type IssueInfo,
   type PrInfo,
 } from "./queue.ts";
+import { isIssueBranch } from "./repo.ts";
 
 /** 開いている PR（自分の PR と、人を待って止まった PR を除く。#255）のうち、files と同じファイルを変えるもの */
 function blockingPr(self: IssueInfo, files: string[], openPrs: PrInfo[]): number | null {
-  const ownRef = `claude/issue-${self.number}`;
   const pr = openPrs.find(
-    (p) => p.headRef !== ownRef && !p.stalled && overlap(files, p.files).length > 0,
+    (p) =>
+      !isIssueBranch(p.headRef, self.number) && !p.stalled && overlap(files, p.files).length > 0,
   );
   return pr ? pr.number : null;
 }
@@ -37,7 +38,7 @@ function blockingInProgress(
   for (const i of inProgress) {
     if (i.number === self.number) continue;
     // 作業中の Issue に PR があれば、着手の記録（見積もり）ではなく PR の実際の変更ファイルで見る（#262）
-    const pr = openPrs.find((p) => p.headRef === `claude/issue-${i.number}`);
+    const pr = openPrs.find((p) => isIssueBranch(p.headRef, i.number));
     if (overlap(files, pr ? pr.files : (latestTouch(i)?.value ?? [])).length > 0) return i.number;
   }
   return null;

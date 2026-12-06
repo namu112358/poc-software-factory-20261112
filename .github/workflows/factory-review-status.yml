@@ -1,23 +1,21 @@
-# レビューの Routine の結果を、PR の最新のコミットの status にする。factory-review は「自動でキューに入ってよい」（risk:high・品質のゲートを変える PR には付かない）、
-# factory-reviewed は「最新のコミットがレビューを通った」（risk:high・品質のゲートでも付く。merge:requested で人が入れる PR にも要る。#499）。
+# Pullfrog のレビューの判定を、PR の最新のコミットの status にする。factory-review は「自動でキューに入ってよい」（risk:high・高リスクのファイル・品質のゲートを変える PR には付かない）、
+# factory-reviewed は「最新のコミットがレビューを通った」（risk:high・高リスクのファイル・品質のゲートでも付く。merge:requested で人が入れる PR にも要る。#499）。
 # Mergify は、risk:high の付いていない PR を「factory-review が success・app-check・design-system-check・pr-body-check が成功・draft でない」でキューに入れる
-# （merge:requested を人が付けなくてよい。risk:high の PR は今までどおり人が merge:requested を付ける）。
-# - 判定は scripts/factory/claim.ts の review-status（merge-check と同じ判定）。最新のレビューの印 <!-- factory:review verdict=ok ... commit=<SHA> -->
-#   が書き込み権限のある人のもので、SHA が最新のコミット（または、その後が main の取り込みだけのコミット）なら success、
-#   最新のコミットへのレビューが ok でなければ failure、それ以外は付けない。
-# - このワークフローは、必ず main の定義で動くきっかけ（pull_request_target・workflow_run・schedule）と、人の手での起動（workflow_dispatch）だけで起動する。PR の側でワークフローや
+# （merge:requested を人が付けなくてよい。自動で入らない PR は、人が merge:requested を付ける）。
+# - 判定は scripts/factory/claim.ts の review-status（merge-check と同じ判定）。Pullfrog のアプリが付けた承認のチェック（pullfrog-approval）の
+#   最新のものが success で、そのコミットが最新のコミット（または、その後が main の取り込みだけのコミット）なら success、
+#   最新のコミットへの判定が success でなければ failure、それ以外は付けない。
+# - このワークフローは、必ず main の定義で動くきっかけ（pull_request_target・check_run・schedule）と、人の手での起動（workflow_dispatch）だけで起動する。PR の側でワークフローや
 #   判定のスクリプトを書き換えても、status は付けられない。PR のコードは実行しない（main を取り出し、PR は git で差分を読むだけ）。
-# - レビューが書かれたときは factory-review-trigger.yml（権限なし）が終わったのをきっかけに動く。
+# - Pullfrog が判定のチェックを付けたとき（check_run の completed）に動く。ほかのチェックの完了では動かない（ジョブの if）。
 # - キューが main を取り込むと最新のコミットが変わるので、PR に push があったときも判定し直して引き継ぐ。
-# - 15 分ごとにも、開いている Ready の PR をすべて判定し直す（起動のイベントが届かなかったとき・#461 より前に作られたブランチで
-#   レビューのきっかけのワークフローが無いときも、15 分以内に拾うため）。今の status と同じなら付け直さない。
+# - 15 分ごとにも、開いている Ready の PR をすべて判定し直す（起動のイベントが届かなかったときも、15 分以内に拾うため）。今の status と同じなら付け直さない。
 name: Factory review status
 
 on:
   pull_request_target:
     types: [opened, reopened, synchronize, ready_for_review, labeled, unlabeled]
-  workflow_run:
-    workflows: ["Factory review trigger"]
+  check_run:
     types: [completed]
   schedule:
     - cron: "7,22,37,52 * * * *"
@@ -28,13 +26,18 @@ on:
 permissions:
   contents: read
   pull-requests: read
+  checks: read
   statuses: write
 
 jobs:
   status:
     name: factory-review-status
     # 手での起動は、main を選んだときだけ動かす（main の定義で動く、という決まりを保つため）。
-    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    # チェックの完了では、Pullfrog のアプリが付けた判定のチェックのときだけ動く。
+    if: >-
+      (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main') &&
+      (github.event_name != 'check_run' ||
+       (github.event.check_run.name == 'pullfrog-approval' && github.event.check_run.app.slug == 'pullfrog'))
     runs-on: ubuntu-latest
     steps:
       - name: 対象の PR を決める
@@ -44,19 +47,20 @@ jobs:
           REPO: ${{ github.repository }}
           EVENT: ${{ github.event_name }}
           PR_FROM_TARGET: ${{ github.event.pull_request.number }}
-          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name }}
-          RUN_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          CHECK_HEAD_SHA: ${{ github.event.check_run.head_sha }}
         run: |
           if [ "$EVENT" = "schedule" ] || [ "$EVENT" = "workflow_dispatch" ]; then
             # 開いている Ready の PR のうち、このリポジトリのブランチのものだけ
             prs=$(gh api "repos/$REPO/pulls?state=open&per_page=100" --jq "[.[] | select(.draft == false and .head.repo.full_name == \"$REPO\") | .number] | join(\" \")")
+          elif [ "$EVENT" = "check_run" ]; then
+            # 判定が付いたコミットの、開いている PR のうち、このリポジトリのブランチのものだけ
+            if [[ ! "$CHECK_HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]; then echo "コミットが読めない"; exit 0; fi
+            prs=$(gh api "repos/$REPO/commits/$CHECK_HEAD_SHA/pulls" --jq "[.[] | select(.state == \"open\" and .head.repo.full_name == \"$REPO\") | .number] | join(\" \")")
           else
             # フォークからの PR は対象にしない（このリポジトリのブランチの PR だけ）
             if [ "$HEAD_REPO" != "$REPO" ]; then echo "フォークの PR は対象にしない"; exit 0; fi
             prs="$PR_FROM_TARGET"
-            if [ -z "$prs" ]; then
-              prs=$(gh api "repos/$REPO/commits/$RUN_HEAD_SHA/pulls" --jq '[.[] | select(.state == "open")][0].number // empty')
-            fi
           fi
           echo "対象: ${prs:-なし}"
           echo "numbers=$prs" >> "$GITHUB_OUTPUT"

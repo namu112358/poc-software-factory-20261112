@@ -1,6 +1,6 @@
 # 割り当ての手順書
 
-`claude/` の PR が閉じたとき（マージを含む）と、Issue に `status:ready` が付いたとき（人の承認）に起動します。待っている Issue に実装を始めさせ、マージの後の衝突・起動しなかった実装・止まった実装を拾います。コードは書きません。
+PR が閉じたとき（マージを含む。ブランチを問わない）と、Issue に `status:ready` が付いたとき（人の承認）に起動します。待っている Issue に実装を始めさせ、マージの後の衝突・起動しなかった実装・止まった実装を拾います。コードは書きません。
 
 以下の `status:in-progress` は `status:in-progress-hard` も含みます。
 
@@ -40,7 +40,9 @@
 
 ## 3. 止まった実装・PR を片付ける
 
-`node scripts/factory/claim.ts stalled --role dispatch` を実行し、`actions` を上から順に（2 件目からは 30 秒あけて）そのとおりにする。`target` の PR か Issue に対し、`removeLabels` を外し、`addLabels` を付け、`draft` の指定どおりに draft と Ready を切り替え（`draft-then-ready` は draft にしてから Ready、`ready-then-draft` は Ready にしてから draft）、`issue` があればその Issue のラベルも同じように変え、`comment` をそのまま書く（`null` ならコメントしない）。`unknown` の PR は、1 分待って（`node scripts/factory/claim.ts wait 60`）1 回だけ実行し直す。
+`node scripts/factory/claim.ts stalled --role dispatch` を実行し、`actions` を上から順に（2 件目からは 30 秒あけて）そのとおりにする。`target` の PR か Issue に対し、`removeLabels` を外し、`addLabels` を付け、`draft` の指定どおりに draft と Ready を切り替え（`to-ready` は Ready に、`draft-then-ready` は draft にしてから Ready に）、`issue` があればその Issue のラベルも同じように変え、`comment` をそのまま書く（`null` ならコメントしない）。`unknown` の PR は、1 分待って（`node scripts/factory/claim.ts wait 60`）1 回だけ実行し直す。
+
+衝突の知らせ（`conflict`）はコメントだけで、PR を購読している実装のセッションがそれを受けて直す。
 
 ## 4. 終える
 

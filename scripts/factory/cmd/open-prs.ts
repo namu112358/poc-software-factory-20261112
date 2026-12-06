@@ -2,7 +2,7 @@
 
 import { STALLED_LABELS } from "../core/labels.ts";
 import type { PrInfo } from "../core/queue.ts";
-import { isOwnClaudePr, type HeadRef } from "../core/repo.ts";
+import { isIssueBranch, isOwnClaudePr, type HeadRef } from "../core/repo.ts";
 import { REPO, getAll, issueOf } from "./github.ts";
 import { isStalled, loadOpen } from "./open-state.ts";
 
@@ -26,10 +26,8 @@ export async function loadOpenPrs(): Promise<PrInfo[]> {
   );
 }
 
+/** その Issue の実装の役のブランチ（誰のものでも）の、開いている PR の番号 */
 export async function ownPr(n: number): Promise<number | null> {
-  const owner = REPO.split("/")[0];
-  const prs = await getAll<{ number: number }>(
-    `/repos/${REPO}/pulls?state=open&head=${owner}:claude/issue-${n}`,
-  );
-  return prs[0]?.number ?? null;
+  const prs = await getAll<{ number: number; head: HeadRef }>(`/repos/${REPO}/pulls?state=open`);
+  return prs.find((p) => isOwnClaudePr(p, REPO) && isIssueBranch(p.head.ref, n))?.number ?? null;
 }

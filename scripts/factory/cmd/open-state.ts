@@ -5,7 +5,7 @@ import { REPO, get, issueOf, type RawIssue } from "./github.ts";
 
 const openCache = new Map<number, boolean>();
 const labelCache = new Map<number, string[]>();
-const prIssueCache = new Map<number, number>(); // PR の番号 → その Issue（claude/issue-<番号>）の番号
+const prIssueCache = new Map<number, number>(); // PR の番号 → その Issue（<ログイン名>/issue-<番号>）の番号
 
 /** 待ち先が PR なら、その Issue のラベルも読む（止まった印は Issue に付くことが多い） */
 async function loadIssueOfPr(n: number): Promise<void> {

@@ -4,7 +4,9 @@ import type { CheckState } from "./checks.ts";
 import type { StalledCommit } from "./commits.ts";
 import { LABEL } from "./labels.ts";
 import { stalledComment } from "./marks.ts";
+import { issueOfBranch } from "./repo.ts";
 import { HUMAN_WAITING, minutesSince, prOutcome, startOf, stopIssue } from "./stalled-pr.ts";
+import type { Verdict } from "./verdicts.ts";
 
 export type StalledPr = {
   number: number;
@@ -16,8 +18,8 @@ export type StalledPr = {
   updatedAt: string; // PR の updated_at
   readyAt: string | null; // 最後に Ready になった時刻（timeline の ready_for_review。無ければ PR を作った時刻）
   appCheck: CheckState; // 最新のコミットの CI（CI_CHECKS: app-check・design-system-check）の最新の実行を combineChecks でまとめたもの
-  reviews: { verdict: string; commit: string }[]; // 書き込み権限のある人の factory:review（古い順）
-  /** レビューのコミット → それより後のコミット（first-parent）。PR の履歴に無ければ null。head と同じなら [] */
+  reviews: Verdict[]; // Pullfrog の判定（古い順。コミットごとに最新の 1 つ）
+  /** 判定のコミット → それより後のコミット（first-parent）。PR の履歴に無ければ null。head と同じなら [] */
   after: Record<string, StalledCommit[] | null>;
   priorMarks: { action: string; commit: string }[]; // 割り当て・巡回の `action=<処置> commit=<sha>` のコメント（書き込み権限のある人のもの）。同じ処置のくり返しを数える
   bodyCheck: CheckState; // 最新のコミットの pr-body-check の最新の実行
@@ -31,17 +33,15 @@ export type StalledAction = {
   action: string;
   removeLabels: string[];
   addLabels: string[];
-  draft: null | "to-draft" | "to-ready" | "draft-then-ready" | "ready-then-draft";
+  draft: null | "to-ready" | "draft-then-ready";
   issue: null | { number: number; removeLabels: string[]; addLabels: string[] };
   comment: string | null;
 };
 
-const ISSUE_BRANCH_RE = /^claude\/issue-(\d+)$/;
-
 /**
  * stalled の入力として、PR ごとに何を読むか（cmd/stalled.ts の loadStalled が使う）。
- * レビューと Ready の時刻は、claude/issue- 以外の PR でも読む（レビューの起こし直しは claude/ のすべての PR が対象。#559）。
- * Ready の時刻は Ready の PR だけ。CI・PR 本文の検査・Mergify の状況は、claude/issue- の PR で mergeable が分かっているときだけ（ほかの行で使う）。
+ * 判定と Ready の時刻は、実装の役以外の PR でも読む（レビューの起こし直しは役のすべての PR が対象。#559）。
+ * Ready の時刻は Ready の PR だけ。CI・PR 本文の検査・Mergify の状況は、実装の役の PR で mergeable が分かっているときだけ（ほかの行で使う）。
  */
 export function stalledLoadPlan(p: { own: boolean; mergeable: boolean | null; draft: boolean }): {
   reviews: boolean;
@@ -76,16 +76,16 @@ function prActions(
   const unknown: { pr: number; reason: string }[] = [];
   const issueByNumber = new Map(input.issues.map((i) => [i.number, i]));
   for (const pr of input.prs) {
-    const m = ISSUE_BRANCH_RE.exec(pr.headRef);
-    const issue = m ? issueByNumber.get(Number(m[1])) : undefined;
-    if (m) handledIssues.add(Number(m[1]));
+    const no = issueOfBranch(pr.headRef);
+    const hasIssueBranch = Number.isInteger(no);
+    const issue = hasIssueBranch ? issueByNumber.get(no) : undefined;
+    if (hasIssueBranch) handledIssues.add(no);
     if (waitsForHuman(pr, issue)) continue;
     const idle = Math.min(
       minutesSince(pr.updatedAt, now),
       issue ? minutesSince(issue.updatedAt, now) : Infinity,
     );
     const started = issue ? startOf(issue.labels) : [];
-    const hasIssueBranch = m !== null;
     const outcome = prOutcome({ role, now, sessionUrl, pr, issue, hasIssueBranch, idle, started });
     if (outcome === "unknown") unknown.push({ pr: pr.number, reason: "mergeable が null" });
     else if (outcome) actions.push(outcome);
@@ -133,7 +133,7 @@ function cleanupActions(closedStarted: StalledInput["closedStarted"]): StalledAc
 /**
  * 止まった実装・PR の判定（dispatch.md・patrol.md の表を 1 つにしたもの）。GitHub には書かず、役が行う操作だけを返す。
  * 1 つの PR・Issue に当てはまる処置は、行の順（1〜9）で最初の 1 つだけ。mergeable が null の PR は unknown に入れ、ほかの行も判定しない。
- * 対象: claude/ の PR（claude/issue- 以外は「衝突」と「レビューが動かなかった」の行だけ。巡回は「レビューが動かなかった」だけ）。PR に status:needs-human、その Issue に blocked-question・needs-human・kind:epic があるものは対象外。
+ * 対象: 役の PR（実装の役の `<ログイン名>/issue-<番号>` と、`claude/` の PR）。実装の役以外は「衝突」と「レビューが動かなかった」の行だけ（巡回は「レビューが動かなかった」だけ）。PR に status:needs-human、その Issue に blocked-question・needs-human・kind:epic があるものは対象外。
  * issues: 開いていて status:in-progress（-hard）が付いた Issue と、PR の Issue（PR の Issue は prs の headRef から引く）。
  * closedStarted: 閉じた Issue のうち、status:in-progress（-hard）が残っているもの（行 10）。
  */

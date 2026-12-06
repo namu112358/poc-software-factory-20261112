@@ -12,7 +12,17 @@ export {
   NOT_STARTABLE_LABELS,
   START_MARK_RE,
 } from "./core/labels.ts";
-export { TRUSTED_ASSOCIATIONS, type HeadRef, isOwnClaudePr, isOwnHead } from "./core/repo.ts";
+export {
+  TRUSTED_ASSOCIATIONS,
+  type HeadRef,
+  ISSUE_BRANCH_RE,
+  issueOfBranch,
+  issueBranch,
+  isIssueBranch,
+  isOwnClaudePr,
+  isOwnHead,
+  sameLogin,
+} from "./core/repo.ts";
 export { READY_EVENTS_PER_HOUR_BUDGET, readyBudget } from "./core/budget.ts";
 export { type StalledCommit, sameCommit } from "./core/commits.ts";
 export { stalledComment } from "./core/marks.ts";
@@ -61,7 +71,22 @@ export {
   ciCheck,
 } from "./core/checks.ts";
 export { mergeCheck } from "./core/merge-check.ts";
-export { GATE_PATHS, touchesGate, reviewStatus, reviewedStatus } from "./core/review-status.ts";
+export {
+  GATE_PATHS,
+  RISK_FILES,
+  touchesGate,
+  touchesRisk,
+  manualMergeReason,
+  reviewStatus,
+  reviewedStatus,
+} from "./core/review-status.ts";
+export {
+  APPROVAL_CHECK,
+  APPROVAL_APP,
+  type Verdict,
+  type ApprovalRun,
+  pullfrogVerdicts,
+} from "./core/verdicts.ts";
 export {
   type StalledPr,
   type StalledIssue,
@@ -70,10 +95,10 @@ export {
   stalledActions,
 } from "./core/stalled.ts";
 export {
-  RISK_FILES,
-  type GateReview,
+  FIX_ROUND_LIMIT,
   type GateInput,
   type GateResult,
+  notMine,
   settleMergeable,
   gateDecision,
 } from "./core/gate.ts";
@@ -86,5 +111,13 @@ export {
 } from "./core/ci-wait.ts";
 export { sessionIdFromUrl } from "./core/session.ts";
 export { parseRestPath } from "./core/rest-get.ts";
-export { WRITE_OPS, type WriteInput, type WriteRequest, planWrite } from "./core/rest-write.ts";
+export {
+  WRITE_OPS,
+  CREATE_PR_WORKFLOW,
+  CREATE_PR_MAX_CHARS,
+  type WriteInput,
+  type WriteRequest,
+  prBranch,
+  planWrite,
+} from "./core/rest-write.ts";
 export { WAIT_MAX_SECONDS, parseWaitSeconds } from "./core/wait.ts";

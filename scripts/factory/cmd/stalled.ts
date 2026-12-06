@@ -20,7 +20,7 @@ import {
   type RawPull,
   type RawTrustedComment,
 } from "./github.ts";
-import { COMMIT_MARK_RE } from "./review-marks.ts";
+import { loadVerdicts } from "./verdicts.ts";
 
 type IssueWithUpdate = RawIssue & { updated_at: string };
 type CheckRun = { status: string; conclusion: string | null; started_at: string };
@@ -33,7 +33,7 @@ type PrDetails = Pick<
 const normalizedLabels = (raw: { labels?: { name: string }[] }) =>
   (raw.labels ?? []).map((l) => normalizeLabel(l.name));
 
-/** 判定に使う Issue を集める: 開いていて作業中の印が付いた Issue と、PR（claude/issue-<番号>）の Issue */
+/** 判定に使う Issue を集める: 開いていて作業中の印が付いた Issue と、PR（`<ログイン名>/issue-<番号>`）の Issue */
 async function loadIssues(list: RawPull[]): Promise<Map<number, StalledIssue>> {
   const issues = new Map<number, StalledIssue>();
   const addIssue = (raw: { number: number; labels?: { name: string }[]; updated_at?: string }) =>
@@ -69,21 +69,12 @@ async function loadPriorMarks(n: number): Promise<StalledPr["priorMarks"]> {
     .map((m) => ({ action: m[1], commit: m[2] }));
 }
 
-/** 書き込み権限のある人のレビューの印（古い順）と、最新のレビュー・最新の ok のコミットより後のコミット */
+/** Pullfrog の判定（古い順）と、最新の判定・最新の ok のコミットより後のコミット */
 async function loadReviews(
   n: number,
   headSha: string,
 ): Promise<Pick<StalledPr, "reviews" | "after">> {
-  const reviews = (
-    await getAll<{ body: string | null; submitted_at: string; author_association: string }>(
-      `/repos/${REPO}/pulls/${n}/reviews`,
-    )
-  )
-    .sort((a, b) => (a.submitted_at < b.submitted_at ? -1 : 1))
-    .filter((r) => TRUSTED_ASSOCIATIONS.includes(r.author_association))
-    .map((r) => COMMIT_MARK_RE.exec(r.body ?? ""))
-    .filter((m): m is RegExpExecArray => m !== null)
-    .map((m) => ({ verdict: m[1], commit: m[2] }));
+  const reviews = await loadVerdicts(n);
   const after: StalledPr["after"] = {};
   for (const commit of new Set([
     reviews.at(-1)?.commit,
@@ -173,7 +164,7 @@ async function loadPrDetails(
   return details;
 }
 
-/** 開いている claude/ の PR を、判定の入力の形にする。読めなかった PR は unknown に入れる */
+/** 開いている役の PR を、判定の入力の形にする。読めなかった PR は unknown に入れる */
 async function loadPrs(
   list: RawPull[],
 ): Promise<{ prs: StalledPr[]; unknown: { pr: number; reason: string }[] }> {

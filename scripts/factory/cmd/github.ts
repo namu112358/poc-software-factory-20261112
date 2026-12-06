@@ -1,6 +1,6 @@
 // GitHub の REST を読む道具と、コマンドの引数・セッションの読み取り（どのサブコマンドも使う）。書き込み（send）を使うのは rest-write だけ。
 
-import type { HeadRef } from "../core/repo.ts";
+import { issueOfBranch, type HeadRef } from "../core/repo.ts";
 import { sessionIdFromUrl } from "../core/session.ts";
 
 export const REPO = process.env.FACTORY_REPO ?? "namu112358/poc-software-factory-20261112";
@@ -88,8 +88,18 @@ export async function getAll<T>(path: string): Promise<T[]> {
   return out;
 }
 
-/** PR のブランチ名 claude/issue-<番号> から Issue の番号を取り出す。それ以外は NaN */
-export const issueOf = (ref: string) => Number(/^claude\/issue-(\d+)$/.exec(ref)?.[1] ?? NaN);
+/** PR のブランチ名 `<ログイン名>/issue-<番号>` から Issue の番号を取り出す。それ以外は NaN */
+export const issueOf = issueOfBranch;
+
+/** このセッションの GitHub のログイン名（Routine の持ち主）。読めなければ null */
+export async function myLogin(): Promise<string | null> {
+  try {
+    const { status, data } = await get<{ login?: string }>("/user");
+    return status === 200 && typeof data.login === "string" ? data.login : null;
+  } catch {
+    return null;
+  }
+}
 
 export function arg(name: string): string | undefined {
   const i = process.argv.indexOf(`--${name}`);

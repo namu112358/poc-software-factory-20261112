@@ -5,7 +5,7 @@
 // 作り方: コマンドは解析しない。次の 2 つだけを見る。
 //   1. 文字の許可リスト: `;` `&` `<` `>` `$` バッククォート `\` `(` `)` `{` `}` 改行 が 1 つでもあれば断る（引用符の中かどうかは区別しない。区別すると解析のずれが生まれるため）。
 //   2. `|` は、`head`・`tail`・`grep`・`wc`・`sort` に渡す形だけ通す。
-//   文字では捕まらないものだけは単語で見る: `rm` の再帰（`-r`・`-R`・`--recursive`。settings.json の `ask` で止まるため）、先頭の `NAME=value` の前置き、git の `-c`・`--config-env`・`--exec-path`・`--git-dir`・`--work-tree`、手元の変更を捨てる git（`checkout ... --`・`checkout .`・`restore`・`reset --hard`・`clean -f`・`checkout claude/<ブランチ>` に続く引数）。
+//   文字では捕まらないものだけは単語で見る: `rm` の再帰（`-r`・`-R`・`--recursive`。settings.json の `ask` で止まるため）、先頭の `NAME=value` の前置き、git の `-c`・`--config-env`・`--exec-path`・`--git-dir`・`--work-tree`、手元の変更を捨てる git（`checkout ... --`・`checkout .`・`restore`・`reset --hard`・`clean -f`・`checkout <名前>/<ブランチ>` に続く引数）。
 //   `--output`・npm の設定の引数などは見ない。settings.json の許可を正確な形にして守る。
 // 断った理由は permissionDecisionReason でエージェントに返る（Claude Code のフックの仕様: 終了コード 0 と JSON の出力）。
 // 判定は check() に置き、tests/bash-guard.test.ts で確かめる。
@@ -39,7 +39,7 @@ const DISCARD_BY_SUBCOMMAND = {
   checkout: (args) =>
     args.includes("--") ||
     args.includes(".") ||
-    (args[0]?.startsWith("claude/") && args.length > 1),
+    (args[0]?.includes("/") && !args[0].startsWith("-") && args.length > 1),
   reset: (args) => args.some((a) => a.startsWith("--ha")),
   clean: (args) => args.some((a) => /^-[a-zA-Z]*f/.test(a) || a.startsWith("--f")),
 };
@@ -51,7 +51,7 @@ function gitSubcommandIndex(words) {
   return i;
 }
 
-/** 手元の変更を捨てる git か（`checkout ... --`・`checkout .`・`restore`・`reset --hard`・`clean -f`・`checkout claude/<ブランチ>` に続く引数） */
+/** 手元の変更を捨てる git か（`checkout ... --`・`checkout .`・`restore`・`reset --hard`・`clean -f`・`checkout <名前>/<ブランチ>` に続く引数） */
 function isGitDiscard(words) {
   if (words[0]?.split("/").pop() !== "git") return false;
   const i = gitSubcommandIndex(words);
@@ -78,7 +78,7 @@ function segmentDenial(words, i) {
     return deny("`rm` の再帰（`-r`・`-R`・`--recursive`。`rm -rf` を含む）");
   if (isGitDiscard(words))
     return deny(
-      "手元の変更を捨てる git（`checkout ... --`・`checkout .`・`restore`・`reset --hard`・`clean -f`、`checkout claude/<ブランチ>` に続く引数）",
+      "手元の変更を捨てる git（`checkout ... --`・`checkout .`・`restore`・`reset --hard`・`clean -f`、`checkout <名前>/<ブランチ>` に続く引数）",
     );
   if (hasBannedGitOption(words))
     return deny("git の `-c`・`--config-env`・`--exec-path`・`--git-dir`・`--work-tree`");

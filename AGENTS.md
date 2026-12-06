@@ -10,7 +10,7 @@ GitHub のイベントで起動する Claude Code の Routines（scheduled tasks
 |---|---|
 | Issue・PR を作る | [docs/github-writing.md](docs/github-writing.md) |
 | 何を Issue にするかを決める | [docs/product.md](docs/product.md)（だれが何のために使うか、次の 1 か月で良くしたいこと） |
-| Routine として動く（実装・レビュー・修正・巡回） | [.claude/routines/README.md](.claude/routines/README.md) と、各役の手順書 |
+| Routine として動く（実装・割り当て・巡回・振り返り）。レビューは Pullfrog | [.claude/routines/README.md](.claude/routines/README.md) と、各役の手順書 |
 | アプリの構成（DB・ログイン・初期ユーザー）を知る | [docs/architecture.md](docs/architecture.md) |
 | デザインシステム（`design-system/`）の部品を作る・直す | 下の「design-system/」の節と [design-system/README.md](design-system/README.md) |
 | 受入条件のシナリオ（`e2e/`）を書く・動かす | 下の「e2e/」の節と [e2e/README.md](e2e/README.md) |

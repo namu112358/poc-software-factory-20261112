@@ -2,6 +2,7 @@
 // 決まりの説明は scripts/factory/README.md。
 
 import { LABEL, STALLED_LABELS } from "./labels.ts";
+import { isIssueBranch } from "./repo.ts";
 
 export const WIP_LIMIT = 4;
 
@@ -15,7 +16,7 @@ export type IssueInfo = {
   labels?: string[]; // いまのラベル（今の名前に直した値。precheck で、付ける直前に読み直した値。#322）
 };
 
-/** stalled: PR か、その Issue（claude/issue-<番号>）に status:needs-human・status:blocked-question が付いて、人を待っている（#255） */
+/** stalled: PR か、その Issue（`<ログイン名>/issue-<番号>`）に status:needs-human・status:blocked-question が付いて、人を待っている（#255） */
 export type PrInfo = { number: number; headRef: string; files: string[]; stalled?: boolean };
 
 export type Wait = number | "slot";
@@ -128,7 +129,7 @@ export function dependencies(issue: IssueInfo): number[] {
 
 /**
  * 番号（Issue か PR）が人を待って止まっているか、を返す関数を作る（#255）。
- * labels: 番号ごとのラベル。prIssue: PR の番号 → その PR の Issue（claude/issue-<番号>）の番号。
+ * labels: 番号ごとのラベル。prIssue: PR の番号 → その PR の Issue（<ログイン名>/issue-<番号>）の番号。
  * PR は、PR 自身か、その Issue のどちらかに印があれば止まっているとみなす（止まるときに印を付けるのは Issue のことが多いため）。
  */
 export function makeIsStalled(
@@ -214,7 +215,7 @@ export function makeCurrentFilesOf(ctx: {
     if (pr) return pr.files;
     const working = ctx.inProgress.find((i) => i.number === n);
     const waiting = ctx.queued.find((i) => i.number === n);
-    const ownPr = ctx.openPrs.find((p) => p.headRef === `claude/issue-${n}`);
+    const ownPr = ctx.openPrs.find((p) => isIssueBranch(p.headRef, n));
     if (!working && !waiting && !ownPr) return null;
     // PR があれば、実際の変更ファイルを使う（factory:touch・files= は着手の前の見積もりで、分けたファイルの古い名前が残ることがある）
     if (ownPr) return ownPr.files;
@@ -234,7 +235,7 @@ export function makeIsActive(ctx: {
   queued: IssueInfo[];
 }): (n: number) => boolean {
   return (n: number) => {
-    if (ctx.openPrs.some((p) => p.number === n || p.headRef === `claude/issue-${n}`)) return true;
+    if (ctx.openPrs.some((p) => p.number === n || isIssueBranch(p.headRef, n))) return true;
     if (ctx.inProgress.some((i) => i.number === n)) return true;
     return !ctx.queued.some((i) => i.number === n);
   };

@@ -41,9 +41,9 @@ export type PrContext = {
   now: string;
   sessionUrl: string | null;
   pr: StalledPr;
-  /** PR の Issue（claude/issue-<番号> の Issue が入力にあるとき） */
+  /** PR の Issue（`<ログイン名>/issue-<番号>` の Issue が入力にあるとき） */
   issue: StalledIssue | undefined;
-  /** ブランチが claude/issue-<番号> か */
+  /** ブランチが `<ログイン名>/issue-<番号>` か */
   hasIssueBranch: boolean;
   /** PR と Issue のうち、後に動いたほうからの分 */
   idle: number;
@@ -119,49 +119,48 @@ export function stopIssue(
   };
 }
 
-/** 1・2: Ready の PR が衝突している */
+/**
+ * 1・2: PR が衝突している（Ready の PR はすぐ、実装の役の draft の PR は 30 分動きが無いとき）。
+ * PR を購読している実装のセッションを、コメントで起こす（購読したセッションには、PR へのコメントが届く）。同じコミットで 2 回目は人に回す。
+ */
 function conflict(ctx: PrContext): StalledAction | null {
-  if (ctx.pr.draft || ctx.pr.mergeable !== false) return null;
+  if (ctx.pr.mergeable !== false) return null;
+  if (ctx.pr.draft && !(ctx.hasIssueBranch && ctx.idle >= 30)) return null;
   return once(
     ctx,
-    { action: "conflict", draft: "to-draft" },
-    "`main` と衝突しているので draft に戻した。衝突を直して Ready に戻す。",
+    { action: "conflict" },
+    "`main` と衝突している。PR を購読している実装のセッションが、`main` を取り込んで衝突を直し、push する。",
   );
 }
 
-/** 1・2: draft の PR が衝突したまま止まっている */
-function conflictKick(ctx: PrContext): StalledAction | null {
-  if (!(ctx.pr.draft && ctx.pr.mergeable === false && ctx.idle >= 30)) return null;
-  return once(
-    ctx,
-    { action: "conflict-kick", draft: "ready-then-draft" },
-    "衝突したまま止まっているので、修正の役を起こし直した。",
-  );
-}
-
-/** 3: レビューが動かなかった（claude/ のすべての PR。レビューの起動の取りこぼしは、出したセッションでは気づきにくい。#482・#518） */
+/**
+ * 3: Pullfrog のレビューが動かなかった（役のすべての PR。Ready になって 10 分たち、10 分動きが無いのに、最新のコミットへの判定が無い。#482・#518）。
+ * draft にして Ready に戻すと、Pullfrog がレビューし直す。
+ */
 function rereview(ctx: PrContext): StalledAction | null {
-  const { pr, now } = ctx;
+  const { pr, now, idle } = ctx;
   if (pr.draft || pr.reviews.some((r) => sameCommit(r.commit, pr.headSha))) return null;
   if (okCoversHead(pr) || !pr.readyAt || !(minutesSince(pr.readyAt, now) >= 10)) return null;
+  if (!(idle >= 10)) return null;
   return once(
     ctx,
     { action: "rereview", draft: "draft-then-ready" },
-    "レビューが動かなかったので起こし直した。",
+    "Pullfrog のレビューが動かなかったので、draft にして Ready に戻した（Pullfrog がレビューし直す）。",
   );
 }
 
-/** 4: 必須の指摘が直されないまま */
+/** 4: Pullfrog の指摘が、60 分直されないまま（PR を購読している実装のセッションが動いていない） */
 function changesStuck(ctx: PrContext): StalledAction | null {
   const { pr, idle } = ctx;
   const latest = pr.reviews.at(-1);
   const stuck =
-    pr.draft &&
-    latest?.verdict === "changes" &&
-    sameCommit(latest.commit, pr.headSha) &&
-    idle >= 30;
+    latest?.verdict === "changes" && sameCommit(latest.commit, pr.headSha) && idle >= 60;
   if (!stuck) return null;
-  return toHuman(ctx, "changes-stuck", "必須の指摘が直されないまま止まっているので、人に回す。");
+  return toHuman(
+    ctx,
+    "changes-stuck",
+    "Pullfrog の指摘が 60 分直されないまま止まっているので、人に回す（PR を購読している実装のセッションが動いていない）。",
+  );
 }
 
 /** 5: CI が通ったまま止まった draft */
@@ -179,7 +178,7 @@ function readyStalled(ctx: PrContext): StalledAction | null {
           ? { number: issue.number, removeLabels: started, addLabels: [] }
           : null,
     },
-    "CI が通ったまま止まっていたので Ready にした（レビューの役が動く）。",
+    "CI が通ったまま止まっていたので Ready にした（Pullfrog がレビューする）。",
   );
 }
 
@@ -218,9 +217,8 @@ function checksTimeout(ctx: PrContext): StalledAction | null {
   );
 }
 
-/** claude/issue- の PR で、衝突（Ready）の次に見る行。上から順に、最初に当たった 1 つだけ */
+/** 実装の役の PR で、衝突の次に見る行。上から順に、最初に当たった 1 つだけ */
 const ISSUE_PR_ROWS: readonly ((ctx: PrContext) => StalledAction | null)[] = [
-  conflictKick,
   rereview,
   changesStuck,
   readyStalled,
@@ -231,12 +229,12 @@ const ISSUE_PR_ROWS: readonly ((ctx: PrContext) => StalledAction | null)[] = [
 
 /** 1 つの PR に当てはまる処置（無ければ null）。mergeable が null で判定できないときは "unknown" */
 export function prOutcome(ctx: PrContext): StalledAction | "unknown" | null {
-  // claude/issue- 以外の PR は、巡回はレビューの起こし直しだけ
+  // 実装の役以外の PR は、巡回はレビューの起こし直しだけ
   if (!ctx.hasIssueBranch && ctx.role !== "dispatch") return rereview(ctx);
   if (ctx.pr.mergeable === null) return "unknown";
   const conflicted = conflict(ctx);
   if (conflicted) return conflicted;
-  // claude/issue- 以外は、衝突とレビューの起こし直しだけ
+  // 実装の役以外は、衝突とレビューの起こし直しだけ
   if (!ctx.hasIssueBranch) return rereview(ctx);
   for (const row of ISSUE_PR_ROWS) {
     const action = row(ctx);

@@ -19,6 +19,7 @@ import {
   type PrInfo,
   type Wait,
 } from "./queue.ts";
+import { isIssueBranch } from "./repo.ts";
 
 export type Decision =
   | { decision: "go"; note?: string; ahead?: number[] }
@@ -31,7 +32,7 @@ function queue(kind: "queue" | "retreat", wait: Wait, files: string[], reason: s
 
 type PrecheckArgs = {
   self: IssueInfo;
-  ownPr?: number | null; // claude/issue-<自分の番号> の開いている PR
+  ownPr?: number | null; // <ログイン名>/issue-<自分の番号> の開いている PR
 
   files: string[];
   inProgress: IssueInfo[];
@@ -96,7 +97,7 @@ function waitForSlot(others: IssueInfo[], files: string[]): Decision | null {
 function waitForOpenPr(args: PrecheckArgs, stalled: string[]): Decision | null {
   const { self, files } = args;
   for (const pr of args.openPrs) {
-    if (pr.headRef === `claude/issue-${self.number}`) continue;
+    if (isIssueBranch(pr.headRef, self.number)) continue;
     const o = overlap(files, pr.files);
     if (o.length === 0) continue;
     if (pr.stalled) {
@@ -166,7 +167,7 @@ function goAhead(args: PrecheckArgs, stalledOverlaps: string[]): Decision {
   return {
     decision: "go",
     ahead,
-    note: `${stalledOverlaps.join("・")} は同じファイルを変えるが、status:needs-human・status:blocked-question で人を待っているので待たずに着手する（#255）。後からマージされるほうで衝突したら、割り当て・修正の役が解消する。このことを着手のコメントに書く。`,
+    note: `${stalledOverlaps.join("・")} は同じファイルを変えるが、status:needs-human・status:blocked-question で人を待っているので待たずに着手する（#255）。後からマージされるほうで衝突したら、割り当てが知らせ、PR を購読している実装のセッションが解消する。このことを着手のコメントに書く。`,
   };
 }
 

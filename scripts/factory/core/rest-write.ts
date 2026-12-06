@@ -1,59 +1,62 @@
 // `claim.ts rest-write` の確かめと、送る REST の組み立て（GitHub は読まない・書かない純粋な関数）。
 // 役が GitHub の Issue・PR に書き込むのは、このサブコマンドだけで行う（クラウドの環境が GitHub MCP を用意しなくなり、役が書き込めずに止まった。2026-11-30 のレビュー）。
-// できるのは、手順書が書き込むものだけ。マージ・Approve・削除・設定の変更・merge:requested を付けることはできない（人がする）。
+// できるのは、手順書が書き込むものだけ。マージ・Approve・レビュー・削除・設定の変更・merge:requested を付けることはできない（人がする。レビューは Pullfrog）。
 // ブランチは作らない（プロキシが REST でのブランチの作成を断る。実装の着手の鍵は git push で作る）。
 
 import { LABEL } from "./labels.ts";
 
+/** 書き込みの種類 */
 export const WRITE_OPS = [
   "comment",
   "labels",
-  "review",
   "draft",
   "ready",
   "create-pr",
   "update-pr",
+  "reply",
+  "resolve",
 ] as const;
 
-/** rest-write の引数（--body-file は読んだ中身を body に入れて渡す） */
+/** PR を bot（GitHub App）の名義で作るワークフロー。main の定義で動く */
+export const CREATE_PR_WORKFLOW = "factory-create-pr.yml";
+
+/** rest-write の引数（--body-file は読んだ中身を body に入れて渡す。comment は reply・resolve の行コメントの ID） */
 export type WriteInput = {
   op: string | undefined;
-  /** Issue・PR の番号（create-pr では使わない） */
   target?: string;
-  /** labels: 付けるラベル・外すラベル（カンマ区切り） */
   add?: string;
   remove?: string;
   title?: string;
-  /** create-pr: PR のブランチ */
   head?: string;
-  /** --body-file の中身 */
   body?: string;
+  comment?: string;
 };
 
+/** 送る REST。missingOk は 404 を「もう無い」として成功に数える。awaitPr は、送った後にそのブランチの PR ができるまで待つ（create-pr） */
 export type WriteRequest = {
   method: "POST" | "PATCH" | "DELETE";
   path: string;
   body?: Record<string, unknown>;
-  /** 404 を「もう無い」として成功に数える（外すラベルが付いていなかったとき） */
   missingOk?: boolean;
+  awaitPr?: string;
 };
 
 const USAGE = [
   "node scripts/factory/claim.ts rest-write comment <番号> --body-file <ファイル>",
   "node scripts/factory/claim.ts rest-write labels <番号> [--remove a,b] [--add c,d]",
-  "node scripts/factory/claim.ts rest-write review <PR> --body-file <ファイル>",
   "node scripts/factory/claim.ts rest-write draft <PR>（ready <PR>）",
-  "node scripts/factory/claim.ts rest-write create-pr --head claude/<名前> --title <題名> --body-file <ファイル>",
+  "node scripts/factory/claim.ts rest-write create-pr --head <ログイン名>/<名前> --title <題名> --body-file <ファイル>",
   "node scripts/factory/claim.ts rest-write update-pr <PR> [--title <題名>] [--body-file <ファイル>]",
+  "node scripts/factory/claim.ts rest-write reply <PR> --comment <行コメントの ID> --body-file <ファイル>",
+  "node scripts/factory/claim.ts rest-write resolve <PR> --comment <行コメントの ID>",
 ].join(" / ");
 
 function fail(why: string): never {
   throw new Error(`${why}（使い方: ${USAGE}）`);
 }
 
-function number(value: string | undefined): number {
-  if (value === undefined || !/^[1-9]\d{0,9}$/.test(value))
-    fail("Issue・PR の番号を正の整数で指定する");
+function number(value: string | undefined, what = "Issue・PR の番号"): number {
+  if (value === undefined || !/^[1-9]\d{0,15}$/.test(value)) fail(`${what}を正の整数で指定する`);
   return Number(value);
 }
 
@@ -67,15 +70,18 @@ function labelNames(value: string | undefined): string[] {
   return names;
 }
 
-/** 役が PR を出してよいブランチ（`claude/` で始まる、git の名前として正しいもの） */
-function claudeBranch(value: string | undefined): string {
+/**
+ * 役が PR を出してよいブランチ: `<ログイン名>/<名前>`（実装の役は `<ログイン名>/issue-<番号>`。有人のセッションの `claude/<名前>` もこの形）で、
+ * git の名前として正しいもの。main など、`/` の無い名前は断る。
+ */
+export function prBranch(value: string | undefined): string {
   const v = value ?? "";
   const ok =
-    /^claude\/[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)*$/.test(v) &&
+    /^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)*$/.test(v) &&
     !v.includes("..") &&
     !/(\.lock|\.)$/.test(v) &&
     !/\/\./.test(v);
-  if (!ok) fail(`claude/ で始まるブランチ名を指定する: ${v}`);
+  if (!ok) fail(`<ログイン名>/<名前> の形のブランチ名を指定する: ${v}`);
   return v;
 }
 
@@ -94,7 +100,6 @@ function title(value: string | undefined): string {
 
 type WriteOp = (typeof WRITE_OPS)[number];
 
-/** labels: 外す（DELETE）を先に、付ける（POST）を後に送る。merge:requested は付けられない（人だけ） */
 function planLabels(input: WriteInput, base: string): WriteRequest[] {
   const n = number(input.target);
   const add = labelNames(input.add);
@@ -112,24 +117,25 @@ function planLabels(input: WriteInput, base: string): WriteRequest[] {
   return requests;
 }
 
-/** create-pr: 必ず draft で、base は main */
+/** workflow_dispatch の入力は、合わせて 65,535 文字まで */
+export const CREATE_PR_MAX_CHARS = 60_000;
+
 function planCreatePr(input: WriteInput, base: string): WriteRequest[] {
+  const head = prBranch(input.head);
+  const t = title(input.title);
+  const body = text(input.body, "PR の本文");
+  if (head.length + t.length + body.length > CREATE_PR_MAX_CHARS)
+    fail(`題名と本文が長すぎる（合わせて ${CREATE_PR_MAX_CHARS} 文字まで）`);
   return [
     {
       method: "POST",
-      path: `${base}/pulls`,
-      body: {
-        title: title(input.title),
-        head: claudeBranch(input.head),
-        base: "main",
-        body: text(input.body, "PR の本文"),
-        draft: true,
-      },
+      path: `${base}/actions/workflows/${CREATE_PR_WORKFLOW}/dispatches`,
+      body: { ref: "main", inputs: { head, title: t, body } },
+      awaitPr: head,
     },
   ];
 }
 
-/** update-pr: 題名と本文のうち、指定されたものだけを変える */
 function planUpdatePr(input: WriteInput, base: string): WriteRequest[] {
   const n = number(input.target);
   const body: Record<string, unknown> = {};
@@ -139,7 +145,6 @@ function planUpdatePr(input: WriteInput, base: string): WriteRequest[] {
   return [{ method: "PATCH", path: `${base}/pulls/${n}`, body }];
 }
 
-/** 書き込みの種類ごとの、送る REST の組み立て（base は `/repos/<repo>`） */
 const PLANNERS: Record<WriteOp, (input: WriteInput, base: string) => WriteRequest[]> = {
   comment: (input, base) => [
     {
@@ -149,13 +154,6 @@ const PLANNERS: Record<WriteOp, (input: WriteInput, base: string) => WriteReques
     },
   ],
   labels: planLabels,
-  review: (input, base) => [
-    {
-      method: "POST",
-      path: `${base}/pulls/${number(input.target)}/reviews`,
-      body: { body: text(input.body, "レビューのコメント"), event: "COMMENT" },
-    },
-  ],
   draft: (input, base) => [
     { method: "POST", path: `${base}/pulls/${number(input.target)}/ccr/convert_to_draft` },
   ],
@@ -164,13 +162,26 @@ const PLANNERS: Record<WriteOp, (input: WriteInput, base: string) => WriteReques
   ],
   "create-pr": planCreatePr,
   "update-pr": planUpdatePr,
+  reply: (input, base) => [
+    {
+      method: "POST",
+      path: `${base}/pulls/${number(input.target)}/comments/${number(input.comment, "行コメントの ID")}/replies`,
+      body: { body: text(input.body, "返信") },
+    },
+  ],
+  resolve: (input, base) => [
+    {
+      method: "POST",
+      path: `${base}/pulls/${number(input.target)}/ccr/comments/${number(input.comment, "行コメントの ID")}/resolve`,
+    },
+  ],
 };
 
 /**
  * rest-write の引数を確かめ、送る REST を順に返す。手順書が書き込むもの以外は例外にする。
  * - labels は、外す（DELETE）を先に、付ける（POST）を後に送る（「外してから付ける」。README の止まり方）。merge:requested は付けられない（人だけ）。
- * - review は COMMENT だけ（Approve はしない）。create-pr は必ず draft で、base は main。
- * - draft / ready は、クラウドのプロキシが用意する道（`pulls/<番号>/ccr/...`。REST には draft の切り替えが無い）で送る。
+ * - create-pr は自分では作らず、ワークフロー（CREATE_PR_WORKFLOW）を起動して bot の名義で作らせる（作成者が人にならないように）。PR は必ず draft で、base は main。
+ * - draft / ready と、行コメントのスレッドの解決（resolve）は、クラウドのプロキシが用意する道（`pulls/<番号>/ccr/...`）で送る。
  */
 export function planWrite(input: WriteInput, repo: string): WriteRequest[] {
   const op = WRITE_OPS.find((o) => o === input.op);

@@ -4,16 +4,16 @@
 //   node scripts/factory/claim.ts precheck <Issue> --files a.ts,b.ts   候補 1 件を着手させてよいかの確かめ（actions に、そのまま行う操作）
 //   node scripts/factory/claim.ts relabel --minutes 15                  起動しなかった実装の付け直しの対象（付け直す数は budget の残りまで）
 //   node scripts/factory/claim.ts handled --since <ISO 8601>            ほかの割り当てがもう処理した Issue・PR
-//   node scripts/factory/claim.ts merge-check <PR>                      merge:requested のラベルを付けてよいか（最新のレビューが ok で、その後は取り込みだけか）
-//   node scripts/factory/claim.ts review-status <PR>                    レビューの結果の status の値（state: 自動でキューに入ってよいか〔factory-review〕、reviewed: 最新のコミットがレビューを通ったか〔factory-reviewed〕）。GitHub Actions が使う
+//   node scripts/factory/claim.ts merge-check <PR>                      merge:requested のラベルを付けてよいか（Pullfrog の最新の判定が ok で、その後は取り込みだけか）
+//   node scripts/factory/claim.ts review-status <PR>                    レビューの結果の status の値（state: 自動でキューに入ってよいか〔factory-review〕、reviewed: 最新のコミットが Pullfrog の判定を通ったか〔factory-reviewed〕）。GitHub Actions が使う
 //   node scripts/factory/claim.ts stalled --role dispatch|patrol       止まった実装・PR の片付け（actions に、そのまま行う操作。unknown は 1 分後にもう一度）
-//   node scripts/factory/claim.ts gate --role implement|review|fix --number <N>   実装・レビュー・修正が起動してよいか（decision と、役が行う ops）
+//   node scripts/factory/claim.ts gate --role implement|fix --number <N>   実装と、購読した PR の指摘の対応が、動いてよいか（decision と、役が行う ops）
 //   node scripts/factory/claim.ts ci-wait --pr <N> [--minutes 15] [--role implement|fix]   PR の CI（app-check）が終わるまで待つ（result のとおりに動く。1 回に 16 分ほどかかるのでバックグラウンドで実行する）
 //   node scripts/factory/claim.ts budget                                直近 60 分に status:in-progress を付けた回数と、あと何回付けてよいか
 //   node scripts/factory/claim.ts wait <秒>                              指定の秒数（1〜600）だけ待つ（GitHub は読まない。単独の sleep は Claude Code に断られるため）
 //   node scripts/factory/claim.ts session-id                            このセッションの ID（session_...）と URL（コメントの最後の行・コミットの Claude-Session: に書く）
 //   node scripts/factory/claim.ts rest-get /repos/<repo>/<パス>          このリポジトリの REST を GET で読む（一覧は全ページ。gh api・curl は許可に当たらないため）
-//   node scripts/factory/claim.ts rest-write <種類> [<番号>] [...]       このリポジトリに、手順書が書き込むもの（コメント・ラベル・レビュー・draft/Ready・PR）だけを書き込む（種類と引数は core/rest-write.ts）
+//   node scripts/factory/claim.ts rest-write <種類> [<番号>] [...]       このリポジトリに、手順書が書き込むもの（コメント・ラベル・draft/Ready・PR・指摘への返信と解決）だけを書き込む（種類と引数は core/rest-write.ts。PR は bot に作らせる）
 // Node 22.18 以上（型を外して .ts をそのまま動かす）。クラウドのプロキシを通すため、NODE_USE_ENV_PROXY=1 で自分を起動し直す。
 //
 // このファイルは入口だけ（引数を見て、サブコマンドごとのファイル cmd/<名前>.ts の関数を呼ぶ）。判定は core/、GitHub の読み取りは cmd/ にある。
