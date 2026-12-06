@@ -18,6 +18,10 @@ export function daysOverdue(dueDate: string, today: string): number {
   return Math.round((Date.parse(today) - Date.parse(dueDate)) / MS_PER_DAY);
 }
 
+export function countOverdueTasks(db: Db = getDb(), today: string = todayInJapan()): number {
+  return listOverdueTasks(db, today).length;
+}
+
 /** 期限が今日（日本時間）より前で、完了以外で、アーカイブしていないタスク。何日過ぎたかの多い順（同じなら ID 順）。 */
 export function listOverdueTasks(db: Db = getDb(), today: string = todayInJapan()): OverdueRow[] {
   const rows = db
