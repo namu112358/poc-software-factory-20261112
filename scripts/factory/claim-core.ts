@@ -88,3 +88,9 @@ export { sessionIdFromUrl } from "./core/session.ts";
 export { parseRestPath } from "./core/rest-get.ts";
 export { WRITE_OPS, type WriteInput, type WriteRequest, planWrite } from "./core/rest-write.ts";
 export { WAIT_MAX_SECONDS, parseWaitSeconds } from "./core/wait.ts";
+export {
+  HEARTBEAT_MONITORS,
+  HEARTBEAT_PING_HOST,
+  heartbeatMonitorFor,
+  pickPingUrl,
+} from "./core/heartbeat.ts";
