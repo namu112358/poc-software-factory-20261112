@@ -39,10 +39,10 @@
 |---|---|---|
 | `--r`（8px） | `--r` | `rounded-md` |
 | `--r-lg`（12px） | `--r-lg` | `rounded-lg` |
-| `border-radius:999px`（タグ） | — | `rounded-full` |
+| `border-radius:999px`（タグ） | なし | `rounded-full` |
 | `--font` | `--font` | `font-sans`（`body` の既定） |
 | `box-shadow: 0 8px 24px rgba(0,0,0,.12)`（浮く要素） | `--shadow` | `shadow-pop` |
-| 文字 11・12・13・14・16・20px | — | `text-2xs`・`text-xs`・`text-sm`・`text-base`・`text-lg`・`text-xl` |
+| 文字 11・12・13・14・16・20px | なし | `text-2xs`・`text-xs`・`text-sm`・`text-base`・`text-lg`・`text-xl` |
 | 余白 4・6・8・10・12・14・16px | `--spacing: 4px` | `p-1`・`p-1.5`・`p-2`・`p-2.5`・`p-3`・`p-3.5`・`p-4` |
 
 ## 写さなかった変数

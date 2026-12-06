@@ -23,12 +23,12 @@ npm run storybook   # http://localhost:6006 で部品を見る
 
 ## 中身
 
-- `src/styles/tokens.css` — トークン（色・角丸・書体）の値の正本。明るい表示と暗い表示。
-- `src/styles/theme.css` — Tailwind v4 のテーマを、トークンだけに絞る。Storybook とタスク管理アプリの両方が読む。
-- `src/styles/globals.css` — Storybook 用の入り口（Tailwind の初期化・トークン・テーマ・body の見た目）。
-- `src/components/<名前>/` — 部品。`<名前>.tsx`・`<名前>.stories.tsx`・`<名前>.mdx`（Docs）の 3 つをそろえる。手本は `button/`。
-- `src/foundations/` — トークンの見本のページ。
-- `docs/tokens.md` — 試作のモックの変数との対応表。
+- `src/styles/tokens.css`: トークン（色・角丸・書体）の値の正本。明るい表示と暗い表示。
+- `src/styles/theme.css`: Tailwind v4 のテーマを、トークンだけに絞る。Storybook とタスク管理アプリの両方が読む。
+- `src/styles/globals.css`: Storybook 用の入り口（Tailwind の初期化・トークン・テーマ・body の見た目）。
+- `src/components/<名前>/`: 部品。`<名前>.tsx`・`<名前>.stories.tsx`・`<名前>.mdx`（Docs）の 3 つをそろえる。手本は `button/`。
+- `src/foundations/`: トークンの見本のページ。
+- `docs/tokens.md`: 試作のモックの変数との対応表。
 
 ## 作り方の決まり
 

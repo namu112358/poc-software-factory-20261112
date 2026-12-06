@@ -51,8 +51,8 @@ flowchart LR
 | 修正 | Pull request → Converted to draft | Head branch starts with `claude/issue-` | [fix.md](fix.md) |
 | 割り当て | Pull request → Closed | Head branch starts with `claude/` | [dispatch.md](dispatch.md) |
 | 割り当て（承認） | Issue → ラベル付き | Labels is one of `status:ready` | [dispatch.md](dispatch.md) |
-| 巡回 | 1 時間ごと（Schedule。リポジトリを選んでおく） | — | [patrol.md](patrol.md) |
-| 振り返り | 1 日 1 回（Schedule） | — | [retro.md](retro.md) |
+| 巡回 | 1 時間ごと（Schedule。リポジトリを選んでおく） | なし | [patrol.md](patrol.md) |
+| 振り返り | 1 日 1 回（Schedule） | なし | [retro.md](retro.md) |
 
 ## どの役にも共通の決まり
 
