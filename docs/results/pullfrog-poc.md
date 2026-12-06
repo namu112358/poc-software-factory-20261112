@@ -8,7 +8,7 @@
 - **ただ、確かめの深さは Routine に届いていない。** 依存パッケージを入れられず、型チェック・ビルド・lint を流せなかった。流せたのは、依存の要らない単体テストのファイル 1 つだけ。
 - **いまのマージの流れには、そのままではつながらない。** Pullfrog のレビューは、Mergify がキューに入れる条件（`factory-review`）にならない。
 - **PR が Ready になると、約 2 秒で自動のレビューが起動した。** draft のあいだは起動しなかった。
-- **Claude のサブスクの鍵で動かす形は、続けられない。** Anthropic の規約では、サブスクの鍵を外の道具で使うことも、組織で 1 つのアカウントを分け合うこともできない（下の「分かった制約」）。続けるなら、API キーに替える。
+- **Claude のサブスクの鍵から、API キーに替えた。** Anthropic の規約では、サブスクの鍵を外の道具で使うことも、組織でアカウントを分け合うこともできない（下の「分かった制約」）。API キーでのレビュー 1 回の費用は、0.31 ドルと表示された。
 
 ## Pullfrog の仕組み
 
@@ -22,6 +22,7 @@
   - どのイベントで動くか（`review.mode`・`review.drafts`・`issue.mode` など）、書き込み権限の無い人に応えるか（`*.non-collaborators`）、Approve してよいか（`review.approve`）などがある。
   - 項目の一覧は `npx pullfrog config keys` で出る（通信なしで出せる）。
 - モデルは Claude の契約で動かした（`npx pullfrog auth claude` で鍵を Pullfrog の側に保存）。モデルは Opus 5.5 が選ばれた。
+  - 後で、Claude Console の API キーに替えた（下の「分かった制約」）。
 - 料金は、個人のアカウントのリポジトリと公開のリポジトリなら無料（README の「Pricing」）。モデルの使用量は、Claude の契約から引かれる。
 
 ## 入れた形
@@ -70,6 +71,13 @@ Actions の画面から、依頼文を渡して 2 回起動した。
 - Approve が有効になっていた。AI の承認を人の承認と分けるなら、`review.approve` を `false` にする。
 - PR のチェックに `pullfrog` と `pullfrog-approval` が足された。
 
+API キーに替えた後、同じ PR を draft に戻し、`npm ci` と lint を直す変更を足してから、もう一度 Ready にした。
+
+- 数秒で起動し、約 1 分半で Approve のレビューを書いた。ログに、Pullfrog の側に保存した API キーを選んだと出た（`selected ANTHROPIC_API_KEY`）。費用の表示は 0.31 ドル。
+- レビューは英語で書かれた。1 回目は日本語だった。`AGENTS.md` の「応答は日本語で書く」は、毎回は守られない。
+- 任意の指摘が 1 つ付いた。依存を tag（`#v1.2.0`）ではなく commit で指すべき、というもの。採らなかった。
+  - lock ファイルが commit を持つので、tag が動いても `npm ci` は同じ commit を入れる。development-rule で落ちたのはリポジトリが無くなったためで、commit で指しても防げなかった。
+
 ## 分かった制約
 
 - **Claude のサブスクの鍵は使えない。** Anthropic の文書と規約から、次のように読める。続けるなら、Claude Console の API キー（Commercial Terms）で動かす。
@@ -78,6 +86,9 @@ Actions の画面から、依頼文を渡して 2 回起動した。
 - **依存パッケージを入れられなかった。** `npm ci` が、`namu112358/development-rule` を git で取るところで `Permission denied (publickey)` になり、Pullfrog は依存なしで動いた。
   - CI の `app-check` も、2026-12-04 から同じ誤りで落ちていた（Pullfrog を入れる前から）。development-rule は check-presets に置き換わり、指していた commit が無くなっていた。
   - 依存を check-presets に替えて、`npm ci` と lint が通るようにした。check-presets で増えたルールの違反は、コードのものを一覧に載せて据え置き、文書のものは直した。
+- **Pullfrog は、PR ではなく main の依存を入れる。** ワークフローを main で起動し、PR のブランチへ切り替える前に `npm ci` を流すため。
+  - 上の直しを足した PR のレビューでも、`npm ci` は main の古い依存で落ちた。直しが main に入るまでは、Pullfrog は依存なしで動く。
+  - 依存を変える PR を、変えた後の依存で確かめることはできない。
 - **レビューの結果が、Mergify の条件にならない。** レビューを通った PR も、自動ではキューに入らず、`merge:requested` を付けても条件（`factory-reviewed`）を満たさない。Pullfrog は結論をチェックとして出せる（`review.approval-check`）ので、条件をそれに置き換える道はある（試していない）。
 - **Pullfrog の PR は、Routine の起動の条件に当たらない。** ブランチが `claude/` で始まらないので、Routine を動かしていても、Pullfrog の PR はレビューも修正もされない。
 
