@@ -13,6 +13,11 @@
 #   - 依存を変える PR（どのディレクトリの package.json・package-lock.json・.npmrc も）。Pullfrog は main の依存でレビューするので、
 #     変えた後の依存では確かめられないため（docs/results/pullfrog-poc.md）
 #   ファイルの一覧は、Mergify が GitHub の変更ファイルから読む（名前を変えたファイルは、前と後の両方の名前で数える）。
+#   tsconfig.json・AGENTS.md・CLAUDE.md・依存のファイルは、どのディレクトリにあっても数える。
+# - pullfrog-approval は、Pullfrog のアプリが付けたものだけを数える（@pullfrog/）。ほかのアプリや PR の側のワークフローが
+#   同じ名前のチェックを付けても、条件を満たさない。
+# - Mergify が見るのは、最新のコミットの最新の pullfrog-approval だけ。claim.ts（merge-check・巡回）は、同じコミットに 1 つでも
+#   failure があれば通さない（中身を変えずにレビューを頼み直して通すのを、人の手順で止めるため）。食い違ったときは、人が確かめる。
 # - キューは「その場」方式: 1 件ずつ、PR のブランチに main を取り込んで、PR そのものの上で CI を回し直してから
 #   squash でマージする。一時的な draft の PR は作らない（PR 本文の検査が元の PR の上で走り、Ruleset の strict も残せる）。
 #   その場方式の条件: max_parallel_checks が 1、batch_size が 1、merge_conditions を書かない（queue_conditions と同じ扱い）。
@@ -34,27 +39,27 @@ queue_rules:
       - check-success = app-check
       - check-success = design-system-check
       - check-success = pr-body-check
-      - check-success = pullfrog-approval
+      - check-success = @pullfrog/pullfrog-approval
       - or:
           - label = merge:requested
           - and:
               - -label = risk:high
               - -files ~= ^(src/lib/db/migrations\.ts|src/lib/auth\.ts|src/lib/session\.ts|src/lib/api\.ts)$
-              - -files ~= ^(\.mergify\.yml|\.mergify/|\.github/|\.claude/|scripts/|AGENTS\.md$|CLAUDE\.md$|docs/rulesets/|tsconfig\.json$|tests/factory-claim\.test\.ts$)
-              - -files ~= (^|/)(package\.json|package-lock\.json|\.npmrc)$
+              - -files ~= ^(\.mergify\.yml|\.mergify/|\.github/|\.claude/|scripts/|docs/rulesets/|tests/factory-claim\.test\.ts$)
+              - -files ~= (^|/)(package\.json|package-lock\.json|\.npmrc|tsconfig\.json|AGENTS\.md|CLAUDE\.md)$
 
 pull_request_rules:
   - name: Pullfrog が通した PR（人が確かめる PR を除く）と、merge:requested のラベルが付いた PR をキューに入れる
     conditions:
       - -draft
-      - check-success = pullfrog-approval
+      - check-success = @pullfrog/pullfrog-approval
       - or:
           - label = merge:requested
           - and:
               - -label = risk:high
               - -files ~= ^(src/lib/db/migrations\.ts|src/lib/auth\.ts|src/lib/session\.ts|src/lib/api\.ts)$
-              - -files ~= ^(\.mergify\.yml|\.mergify/|\.github/|\.claude/|scripts/|AGENTS\.md$|CLAUDE\.md$|docs/rulesets/|tsconfig\.json$|tests/factory-claim\.test\.ts$)
-              - -files ~= (^|/)(package\.json|package-lock\.json|\.npmrc)$
+              - -files ~= ^(\.mergify\.yml|\.mergify/|\.github/|\.claude/|scripts/|docs/rulesets/|tests/factory-claim\.test\.ts$)
+              - -files ~= (^|/)(package\.json|package-lock\.json|\.npmrc|tsconfig\.json|AGENTS\.md|CLAUDE\.md)$
     actions:
       queue:
         name: default

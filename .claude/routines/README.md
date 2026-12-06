@@ -25,7 +25,7 @@ flowchart LR
   - 次の PR は自動で入らず、人が確かめて `merge:requested` を付ける。`.mergify.yml` を変える PR は、人がキューを通さずにマージする。
     - `risk:high` の PR
     - 高リスクのファイルを変える PR: `src/lib/db/migrations.ts`・`src/lib/auth.ts`・`src/lib/session.ts`・`src/lib/api.ts`
-    - 品質のゲートを変える PR: `.mergify.yml`・`.github/`・`.claude/`・`scripts/`・`AGENTS.md`・`CLAUDE.md`・`docs/rulesets/`・`tsconfig.json`
+    - 品質のゲートを変える PR: `.mergify.yml`・`.github/`・`.claude/`・`scripts/`・`docs/rulesets/`、どのディレクトリの `AGENTS.md`・`CLAUDE.md`・`tsconfig.json` も
     - 依存を変える PR: どのディレクトリの `package.json`・`package-lock.json`・`.npmrc` も。Pullfrog は `main` の依存でレビューするので、変えた後の依存では確かめられないため
   - `merge:requested` の PR も、最新のコミットに `pullfrog-approval` の success が要る。
 - Pullfrog の指摘（P0・P1）を直す役は無い。人がレビューの「Fix all」を押して Pullfrog に直させるか、自分で直して push する。30 分直されなければ、割り当て・巡回が `status:needs-human` を付ける。
