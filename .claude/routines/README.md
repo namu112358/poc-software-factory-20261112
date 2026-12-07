@@ -67,6 +67,8 @@ flowchart LR
 
 Pullfrog の設定は、リポジトリのファイルではなく Pullfrog の画面（Automations）にある。この流れは、次の設定を前提にする。
 
+レビュー・見立て・ラベル付けの指示の本文は、[.pullfrog/](../../.pullfrog/README.md) に置く。画面のカスタム指示には、そこのファイルを `main` の版で読むようにとだけ書く。
+
 | 画面の項目 | 値 | 理由 |
 |---|---|---|
 | Review PRs | on（Ready になった PR。draft はレビューしない） | PR のレビューを受け持つ |
