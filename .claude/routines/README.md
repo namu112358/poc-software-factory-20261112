@@ -105,6 +105,8 @@ Pullfrog の設定は、リポジトリのファイルではなく Pullfrog の�
   - レビュー: `rest-write review <PR> --body-file <ファイル>`（COMMENT で書く。Approve はしない）
   - draft と Ready の切り替え: `rest-write draft <PR>`・`rest-write ready <PR>`
   - PR の作成: `rest-write create-pr --head claude/<名前> --title <題名> --body-file <ファイル>`（必ず draft で、`main` に向ける。題名に `(`・`)` などフックが断る文字があるときは、全角にする）。題名・本文の書き直しは `rest-write update-pr <PR> [--title <題名>] [--body-file <ファイル>]`
+    - 題名は、引用符で囲んで 1 つの引数で渡す（例: `--title "担当者ごとの件数を API で取れるようにする"`）。囲まないと、題名が最初の空白で切れ、残りは誤りにならずに捨てられる（#648・#649・#653）。
+    - PR を作ったら `rest-get` で PR を読み、`title` が渡した題名と同じかを確かめる。違えば `update-pr <PR> --title` で直す。
   - マージ・Approve・`merge:requested` を付けること・削除は、`rest-write` ではできない（人がする）。
   - `claim.ts` が `rest-write` を知らない（「… のどれかを指定する」と返す）ときは、取り出しているブランチが `rest-write` より前の版（PR のイベントで起動した役は、その PR の head から始まる）。`git fetch origin main` の後に `git switch --detach origin/main` して実行し直し、PR のブランチが要る作業が残っていれば、そのブランチに戻る。
   - 権限を読む REST（`collaborators`）はプロキシが断る。起動のラベルを付けた人（`labeler`）が読めれば、書き込み権限があるものとする（この個人のリポジトリで Issue にラベルを付けられるのは、書き込み権限のある人と、入れたアプリだけ。テンプレートが自動で付けるのは `type:` だけ）。組織のリポジトリに移す・triage の役割を使うときは、この扱いを見直す。
