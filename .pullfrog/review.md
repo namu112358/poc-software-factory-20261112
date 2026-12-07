@@ -20,7 +20,7 @@ Pullfrog が PR をレビューするときの指示です。画面の「Review 
 ## 触らないもの
 
 - ラベルは付けない・外さない。特に `risk:*` と `merge:requested` は、人と仕組みが付ける。
-- Approve しない。チェックの判定（`pullfrog-approval`）だけで結論を表す。
+- 判定（承認するかどうか）は、組み込みの手順のとおりに出す。`pullfrog-approval` のチェックは、この判定から作られる。GitHub の Approve として残すかは、画面の設定（Allow Pullfrog to approve PRs）で決まる。
 - 次のファイルを変える PR では、「人が確かめてから `merge:requested` を付ける PR」とレビューの冒頭に 1 行書く（`.mergify.yml` の条件）。変更そのものの重さは、ふつうに付ける。
   - 品質のゲート: `.mergify.yml`・`.github/`・`.claude/`・`scripts/`・`docs/rulesets/`
   - どのディレクトリにあっても: `AGENTS.md`・`CLAUDE.md`・`tsconfig.json`・`package.json`・`package-lock.json`・`.npmrc`
