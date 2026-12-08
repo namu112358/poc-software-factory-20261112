@@ -48,6 +48,14 @@ queue_rules:
               - -files ~= ^(\.mergify\.yml|\.mergify/|\.github/|\.claude/|scripts/|docs/rulesets/|tests/factory-claim\.test\.ts$)
               - -files ~= (^|/)(package\.json|package-lock\.json|\.npmrc|tsconfig\.json|AGENTS\.md|CLAUDE\.md)$
 
+# 不具合の直し（type:fix）を、ほかの PR より先にキューで確かめる（main を壊した直しが、ほかの PR の後ろで待たないように。#363）。
+# キューは 1 つのままなので、その場方式は変わらない。どれにも当たらない PR は medium。
+priority_rules:
+  - name: 不具合の直しを先に
+    conditions:
+      - label = type:fix
+    priority: high
+
 pull_request_rules:
   - name: Pullfrog が通した PR（人が確かめる PR を除く）と、merge:requested のラベルが付いた PR をキューに入れる
     conditions:
