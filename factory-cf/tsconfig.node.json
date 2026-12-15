@@ -1,0 +1,15 @@
+{
+  "extends": ["textlint-rule-preset-check-presets/typescript/tsconfig.json"],
+  "compilerOptions": {
+    "target": "ES2024",
+    "lib": ["ES2024"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "allowJs": true,
+    "maxNodeModuleJsDepth": 1,
+    "types": ["node"]
+  },
+  "include": ["vitest.config.ts", "src/core/**/*.ts", "test/core/**/*.ts"]
+}
