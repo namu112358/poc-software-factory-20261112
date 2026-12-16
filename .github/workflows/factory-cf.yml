@@ -1,0 +1,57 @@
+name: Factory CF
+
+# Cloudflare 基盤の PoC（factory-cf/。Epic #665）の検査。
+# すべての PR で動く（paths で絞らない）。factory-cf-check を Mergify のキューに入る条件に足したときに、
+# factory-cf/ を変えない PR でも結果（success）を返せるようにするため。変更が無ければ、検査を飛ばしてすぐ終える。
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    # Mergify のキューに入る条件（.mergify.yml）に足すときは、この name で指定する。変更しないこと
+    name: factory-cf-check
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: factory-cf
+    env:
+      # wrangler の利用の記録を Cloudflare へ送らない
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: factory-cf/ が変わったかを見る
+        id: changes
+        working-directory: .
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # 比べる元が無い（新しいブランチの最初の push など）ときは、変わったものとして検査する
+          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          elif git diff --quiet "$BASE" HEAD -- factory-cf .github/workflows/factory-cf.yml; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "factory-cf/ の変更が無いので、検査を飛ばす。"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.changes.outputs.changed == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: factory-cf/package-lock.json
+      - if: steps.changes.outputs.changed == 'true'
+        run: npm ci
+      - if: steps.changes.outputs.changed == 'true'
+        run: npm run typecheck
+      - if: steps.changes.outputs.changed == 'true'
+        run: npm run lint
+      - if: steps.changes.outputs.changed == 'true'
+        run: npm test

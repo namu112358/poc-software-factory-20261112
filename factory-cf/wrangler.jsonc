@@ -1,0 +1,47 @@
+// Cloudflare 基盤の PoC（Epic #665）の Worker の設定。
+// 「仮」と書いた値は、デプロイの前に人が置き換える（README の「デプロイの前に人がすること」）。
+// 秘密の値（Webhook の秘密の値など）は、ここに書かない。`wrangler secret put` で Cloudflare に置く。
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "factory-cf",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // 仮: Cloudflare のアカウントの ID
+  "account_id": "00000000000000000000000000000000",
+  // wrangler の利用の記録を Cloudflare へ送らない
+  "send_metrics": false,
+
+  // 指揮の Durable Object（Issue ごとの番と期限を SQLite に持つ）
+  "durable_objects": {
+    "bindings": [{ "name": "DIRECTOR", "class_name": "Director" }],
+  },
+  "exports": {
+    "Director": { "type": "durable-object", "storage": "sqlite" },
+  },
+
+  "queues": {
+    "producers": [
+      // Routine の起動の依頼
+      { "binding": "FIRE_QUEUE", "queue": "factory-cf-fire" },
+      // GitHub への写し（ラベル・コメント）
+      { "binding": "GITHUB_SYNC_QUEUE", "queue": "factory-cf-github-sync" },
+    ],
+    "consumers": [{ "queue": "factory-cf-fire" }, { "queue": "factory-cf-github-sync" }],
+  },
+
+  // 分析のための出来事・知らせ・移り・回
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "factory-cf",
+      // 仮: `wrangler d1 create factory-cf` が返す ID
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations",
+    },
+  ],
+
+  // 毎時、GitHub と突き合わせる
+  "triggers": {
+    "crons": ["0 * * * *"],
+  },
+}

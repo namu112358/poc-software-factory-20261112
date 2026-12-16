@@ -1,0 +1,25 @@
+{
+  "name": "poc-factory-cf",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Issue の番と期限を Cloudflare（Worker・Durable Object・Queues・D1）に持たせる基盤の PoC（Epic #665）",
+  "type": "module",
+  "scripts": {
+    "types": "wrangler types",
+    "typecheck": "wrangler types && tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
+    "lint": "wrangler types && oxlint -c oxlint.config.json",
+    "test": "npm run test:core && npm run test:worker",
+    "test:core": "node --experimental-strip-types --no-warnings --test \"test/core/*.test.ts\"",
+    "test:worker": "vitest run"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.11.3",
+    "@types/node": "22.20.5",
+    "oxlint": "1.96.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "textlint-rule-preset-check-presets": "github:namu112358/check-presets#939012d4aa74ab08d8b641f2a6f583d93c39cc58",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2",
+    "wrangler": "4.173.1"
+  }
+}
